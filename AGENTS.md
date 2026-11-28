@@ -1,58 +1,58 @@
 # AGENTS.md — Logitech G502 HERO Profile Manager
 
-Administrador avanzado de perfiles de hardware y motor de automatización reactivo para el ratón Logitech G502 HERO en Linux, construido con arquitectura limpia y GUI nativa en GTK4 / Libadwaita.
+Advanced hardware profile manager and reactive automation engine for the Logitech G502 mouse family on Linux, built with Clean Architecture and a native GTK4 / Libadwaita GUI.
 
-## Stack y estructura
-- **Lenguaje y Entorno:** Python 3.9+ en Linux (X11 y Wayland).
-- **Interfaz y Gráficos:** GTK4, Libadwaita, PyGObject y Cairo Canvas (vectorial interactivo).
-- **Sistema y Hardware:** `libratbag` (`ratbagctl`), D-Bus (`Gio.DBusConnection` para StatusNotifierItem) y demonio de usuario `systemd`.
-- **Estructura clave:**
-  - `src/domain/`: Entidades y Value Objects puros desacoplados (Profile, Button, Action, Dpi).
-  - `src/storage/`: Persistencia atómica en JSON (`JsonProfileRepository`) tolerante a fallos.
-  - `src/adapters/`: Comunicación con hardware (`RatbagDeviceAdapter`) y auto-descubrimiento (Steam VDF, Epic, Desktop XDG).
-  - `src/gui/`: Ventana Libadwaita, diagrama Cairo (`mouse_diagram.py`) y bandeja D-Bus (`tray.py`).
-  - `src/engine.py`: Motor de monitoreo en hilo secundario para conmutación reactiva de perfiles.
-  - `tests/`: Suite de pruebas unitarias con mocks puros.
+## Stack & Structure
+- **Language & Environment:** Python 3.9+ on Linux (X11 and Wayland).
+- **UI & Graphics:** GTK4, Libadwaita, PyGObject, and Cairo Canvas (interactive vector diagram).
+- **System & Hardware:** `libratbag` (`ratbagctl`), D-Bus (`Gio.DBusConnection` for StatusNotifierItem), and `systemd` user daemon.
+- **Key Structure:**
+  - `src/domain/`: Pure decoupled Entities and Value Objects (`Profile`, `Button`, `Action`, `Dpi`).
+  - `src/storage/`: Fault-tolerant atomic JSON persistence (`JsonProfileRepository`).
+  - `src/adapters/`: Hardware communication (`RatbagDeviceAdapter`) and auto-discovery (Steam VDF, Epic, XDG Desktop).
+  - `src/gui/`: Libadwaita window, Cairo diagram (`mouse_diagram.py`), and D-Bus tray (`tray.py`).
+  - `src/engine.py`: Background monitoring thread for reactive profile switching.
+  - `tests/`: Unit test suite with pure mocks.
 
-## Comandos
-- **Ejecutar pruebas unitarias:** `python3 -m unittest discover -s tests -v`
-- **Lanzar interfaz gráfica:** `python3 src/cli.py gui`
-- **Iniciar motor por consola:** `python3 src/cli.py auto`
-- **Verificar estado de perfiles y mouse:** `python3 src/cli.py status`
-- **Revisar logs del servicio systemd:** `journalctl --user -u g502-profile-manager.service -f`
+## Commands
+- **Run unit tests:** `python3 -m unittest discover -s tests -v`
+- **Launch GUI:** `python3 src/cli.py gui`
+- **Start CLI automation engine:** `python3 src/cli.py auto`
+- **Check profile and mouse status:** `python3 src/cli.py status`
+- **Inspect systemd service logs:** `journalctl --user -u g502-profile-manager.service -f`
 
-## Convenciones
-- **Tipado estricto:** Usar siempre `from __future__ import annotations` y type hints.
-- **Desacoplamiento:** La capa GUI o de dominio NUNCA ejecuta comandos de sistema directamente; todo pasa por adaptadores inyectables.
-- **Idioma:** Código, variables y pruebas en inglés o español técnico según el módulo preexistente; comentarios y docstrings explicativos en español.
+## Conventions
+- **Strict typing:** Always use `from __future__ import annotations` and type hints.
+- **Decoupling:** The GUI and domain layers NEVER execute system commands directly; everything goes through injectable adapters.
+- **Language:** Code, identifiers, comments, docstrings, and tests in English. Keep Spanish strictly for `i18n` user translations and `README.es.md`.
 
-## Reglas de dominio / Trampas conocidas
-1. **Mapeo de teclas y compatibilidad de juegos en `libratbag`:**
-   - Teclas modificadoras (`Shift`, `Ctrl`, `Alt`, `Meta`): Usar obligatoriamente `button X action set key <KEY>`. El protocolo HID++ 2.0 rechaza modificadores en macros con `-22 (EINVAL)` y `key` permite mantener presionado (*hold*) para correr/sprint, esquivar o canalizar habilidades.
-   - Teclas alfanuméricas y símbolos (`1`, `2`, `q`, `e`, `.`, etc.): Usar `button X action set macro <KEY>`. Genera la secuencia completa `↕KEY` que reconocen los motores de juego (Unreal Engine en AION 2, Wine/Proton) y neutraliza modificadores residuales pegados de `libratbag 0.18`.
-   - Macros complejas (`binding_type == "macro"`): Usar `button X action set macro <MACRO_VAL>`.
-   - Para símbolos y puntuación (`.`, `,`, `-`, etc.): Mapear siempre a su identificador de input-event-codes (`KEY_DOT`, `KEY_COMMA`, etc.) antes de invocar `ratbagctl`.
-2. **Concurrencia e Hilos en GTK4:**
-   - El bucle de eventos de GTK4 corre en el hilo principal. El motor `AutomationEngine` corre en un `threading.Thread` secundario.
-   - Toda actualización a la interfaz desde el motor DEBE despacharse exclusivamente mediante `GLib.idle_add(...)`.
-3. **Aislamiento de memoria física (Modelo G-HUB):**
-   - Cualquier botón físico no asignado en un perfil debe restaurarse explícitamente a su valor de fábrica (`button 1..5`, `resolution-alternate`, etc.) para evitar contaminación de teclas entre juegos.
-4. **Cumplimiento Anti-Cheat:**
-   - Mapeo estricto de hardware 1:1. Prohibido implementar temporizadores o bucles de pulsaciones automáticas que puedan detonar sanciones de software antitrampas (EAC, BattlEye).
-5. **Bandeja del sistema (Tray):**
-   - Usar D-Bus nativo (`org.kde.StatusNotifierItem`). PROHIBIDO importar `AppIndicator3` (GTK3), ya que colisiona con el contexto de memoria de GTK4.
+## Domain Rules / Known Pitfalls
+1. **Key Mapping & Game Compatibility in `libratbag`:**
+   - Modifier keys (`Shift`, `Ctrl`, `Alt`, `Meta`): Must use `button X action set key <KEY>`. HID++ 2.0 rejects modifiers inside macros with `-22 (EINVAL)`, and `key` enables holding (*hold*) for sprinting, dodging, or channeling skills.
+   - Alphanumeric keys & symbols (`1`, `2`, `q`, `e`, `.`, etc.): Use `button X action set macro <KEY>`. This generates the full `↕KEY` sequence recognized by game engines (Unreal Engine in AION 2, Wine/Proton) and clears sticky residual modifiers in `libratbag 0.18`.
+   - Complex macros (`binding_type == "macro"`): Use `button X action set macro <MACRO_VAL>`.
+   - Symbols & punctuation (`.`, `,`, `-`, etc.): Always map to their `input-event-codes` identifier (`KEY_DOT`, `KEY_COMMA`, etc.) before calling `ratbagctl`.
+2. **Concurrency & Threads in GTK4:**
+   - The GTK4 event loop runs on the main thread. `AutomationEngine` runs on a secondary `threading.Thread`.
+   - Any UI update triggered from the engine MUST be dispatched exclusively via `GLib.idle_add(...)`.
+3. **Physical Memory Isolation (G-HUB Model):**
+   - Any physical button not assigned in a profile must be explicitly restored to its factory default (`button 1..5`, `resolution-alternate`, etc.) to prevent key leakage between games.
+4. **Anti-Cheat Compliance:**
+   - Strict 1:1 hardware mapping. Never implement timers or automated key-press loops that could trigger anti-cheat bans (EAC, BattlEye).
+5. **System Tray:**
+   - Use native D-Bus (`org.kde.StatusNotifierItem`). NEVER import `AppIndicator3` (GTK3), as it collides with GTK4's memory context.
 
-## Forma de trabajar
-- **Pensar antes de programar:** Declarar suposiciones y exponer trade-offs antes de alterar código.
-- **Cambios quirúrgicos:** Tocar únicamente las líneas necesarias para el objetivo solicitado. No refactorizar código adyacente que ya funciona.
-- **Simplicidad:** La solución más directa y limpia posible, sin sobreingeniería especulativa.
-- **Mantenimiento documental continuo:** Al completar cambios significativos o resolver bugs técnicos no evidentes, actualizar inmediatamente `MEMORY.md` (o `AGENTS.md` si cambiaron las reglas), manteniéndolo siempre conciso (máximo ~50 líneas) y sin redundancias.
+## Workflow
+- **Think before coding:** State assumptions and expose trade-offs before modifying code.
+- **Surgical changes:** Touch only the lines required for the requested goal. Do not refactor working adjacent code.
+- **Simplicity:** Choose the cleanest, most direct solution without speculative over-engineering.
+- **Continuous documentation maintenance:** When completing significant changes or resolving non-obvious technical bugs, update `MEMORY.md` (or `AGENTS.md` if rules changed), keeping it concise (~50 lines max) and free of redundancies.
 
-## Límites
-- 🟢 **Siempre:** Ejecutar la suite completa de pruebas (`python3 -m unittest discover -s tests`, debe terminar en `OK` con código de salida 0) antes de dar por terminada una tarea.
-- ⚠️ **Pregunta antes:** Modificar el esquema de almacenamiento JSON, tocar las definiciones D-Bus del Tray o alterar el comportamiento del interruptor de auto-detección.
-- 🚫 **Nunca:** Escribir directamente en `~/.config/g502-profiles.json` sin usar la capa de persistencia atómica; agregar dependencias pesadas no estándar sin autorización.
+## Boundaries
+- 🟢 **Always:** Run the full test suite (`python3 -m unittest discover -s tests`, must finish with `OK` and exit code 0) before marking a task complete.
+- ⚠️ **Ask first:** Modifying the JSON storage schema, changing Tray D-Bus definitions, or altering the auto-detection switch behavior.
+- 🚫 **Never:** Write directly to `~/.config/g502-profiles.json` without using the atomic persistence layer; add heavy non-standard dependencies without authorization.
 
-## Verificación
-- Todos los cambios deben validarse ejecutando la suite completa de pruebas:
-  `python3 -m unittest discover -s tests -v` (debe concluir en `OK` con código de salida 0 y 0 errores).
+## Verification
+- All changes must be validated by running the full test suite:
+  `python3 -m unittest discover -s tests -v` (must conclude with `OK`, exit code 0, and 0 errors).

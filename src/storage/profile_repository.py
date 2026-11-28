@@ -1,5 +1,5 @@
 """
-Módulo de almacenamiento y persistencia para perfiles.
+Storage and persistence module for profiles.
 """
 
 from __future__ import annotations
@@ -21,12 +21,12 @@ logger = logging.getLogger("g502.storage")
 
 
 class CorruptedProfileRepositoryError(RuntimeError):
-    """Excepción lanzada cuando el archivo de perfiles está corrupto y no puede sobrescribirse."""
+    """Exception raised when the profiles file is corrupted and cannot be overwritten."""
     pass
 
 
 class ProfileLockError(RuntimeError):
-    """Error al adquirir o liberar el bloqueo de archivo del repositorio de perfiles."""
+    """Error acquiring or releasing the profile repository file lock."""
     pass
 
 from domain import Action, Button, DpiConfiguration, Profile
@@ -34,76 +34,76 @@ from domain import Action, Button, DpiConfiguration, Profile
 
 class ProfileRepository(Protocol):
     """
-    Contrato base para repositorios de perfiles.
+    Base contract for profile repositories.
     """
 
     def save(self, profile: Profile) -> None:
-        """Guarda o actualiza un perfil."""
+        """Save or update a profile."""
         ...
 
     def get_by_id(self, profile_id: str) -> Profile | None:
-        """Recupera un perfil por su ID único."""
+        """Retrieve a profile by its unique ID."""
         ...
 
     def get_by_application(self, application_id: str) -> tuple[Profile, ...]:
-        """Recupera todos los perfiles asociados a una aplicación."""
+        """Retrieve all profiles associated with an application."""
         ...
 
     def list_all(self) -> tuple[Profile, ...]:
-        """Lista todos los perfiles guardados."""
+        """List all saved profiles."""
         ...
 
     def get_default_profile_id(self, application_id: str) -> str | None:
-        """Devuelve el ID del perfil predeterminado para una aplicación."""
+        """Return the default profile ID for an application."""
         ...
 
     def set_default_profile_id(self, application_id: str, profile_id: str) -> None:
-        """Establece el ID del perfil predeterminado para una aplicación."""
+        """Set the default profile ID for an application."""
         ...
 
     def delete(self, profile_id: str) -> bool:
-        """Elimina un perfil por su ID."""
+        """Delete a profile by its ID."""
         ...
 
     def export_data(self, application_id: str | None = None) -> dict:
-        """Exporta perfiles y predeterminados a un diccionario serializable."""
+        """Export profiles and defaults to a serializable dictionary."""
         ...
 
     def import_data(self, data: dict, overwrite: bool = False) -> tuple[int, int]:
-        """Importa perfiles desde un diccionario o respaldo JSON."""
+        """Import profiles from a dictionary or JSON backup."""
         ...
 
     def get_notifications_enabled(self) -> bool:
-        """Indica si las notificaciones OSD están habilitadas."""
+        """Return whether OSD notifications are enabled."""
         ...
 
     def set_notifications_enabled(self, enabled: bool) -> None:
-        """Establece y persiste si las notificaciones OSD están habilitadas."""
+        """Set and persist whether OSD notifications are enabled."""
         ...
 
     def get_theme_accent(self) -> str:
-        """Indica el acento de color de la interfaz ('crimson' o 'cyan')."""
+        """Return the UI accent color ('crimson' or 'cyan')."""
         ...
 
     def set_theme_accent(self, accent: str) -> None:
-        """Establece y persiste el acento de color de la interfaz ('crimson' o 'cyan')."""
+        """Set and persist the UI accent color ('crimson' or 'cyan')."""
         ...
 
 
 def get_default_profiles_file() -> Path:
-    """Fuente canónica y dinámica del archivo de perfiles en disco."""
+    """Canonical dynamic source for the on-disk profiles file."""
     return Path.home() / ".config/g502-profiles.json"
 
-# Obsoleto / compatibilidad legacy: usar get_default_profiles_file() dinámicamente
+# Deprecated / legacy compatibility: use get_default_profiles_file() dynamically
 DEFAULT_PROFILES_FILE = get_default_profiles_file()
 
 
 class JsonProfileRepository:
     """
-    Implementación de persistencia local basada en archivos JSON.
+    Local persistence implementation backed by JSON files.
 
-    Garantiza escritura atómica para evitar corrupción de datos
-    y serializa limpiamente hacia y desde entidades puras de dominio.
+    Guarantees atomic writes to prevent data corruption and cleanly
+    serializes to and from pure domain entities.
     """
 
     def __init__(self, file_path: str | Path | None = None):
@@ -121,22 +121,22 @@ class JsonProfileRepository:
 
     @property
     def is_corrupted(self) -> bool:
-        """Indica si el archivo de perfiles en disco está corrupto."""
+        """Whether the on-disk profiles file is corrupted."""
         with self._lock:
             return self._is_corrupted
 
     @property
     def corrupt_backup_path(self) -> Path | None:
-        """Ruta al archivo de respaldo del JSON corrupto si existió."""
+        """Path to the corrupted JSON backup file if one was created."""
         with self._lock:
             return self._corrupt_backup_path
 
     @contextmanager
     def _file_lock(self):
-        """Bloqueo exclusivo a nivel de archivo para coordinar CLI y GUI (inter-proceso).
+        """Exclusive file-level lock to coordinate CLI and GUI (inter-process).
 
-        Implementa política Fail-Closed: si no se puede abrir el lockfile o adquirir
-        el bloqueo exclusivo fcntl, lanza ProfileLockError para proteger la integridad.
+        Implements Fail-Closed policy: if the lockfile cannot be opened or the
+        exclusive fcntl lock cannot be acquired, raises ProfileLockError to protect integrity.
         """
         lock_path = self._file_path.with_name(f"{self._file_path.name}.lock")
         try:
@@ -164,7 +164,7 @@ class JsonProfileRepository:
 
     @property
     def file_path(self) -> Path:
-        """Ruta al archivo JSON de persistencia."""
+        """Path to the persistence JSON file."""
         return self._file_path
 
     def _handle_corrupted_file(self, err: Exception) -> None:
@@ -193,7 +193,7 @@ class JsonProfileRepository:
             )
 
     def _reload_if_needed(self) -> None:
-        """Recarga perfiles desde disco si otro proceso modificó el archivo."""
+        """Reload profiles from disk if another process modified the file."""
         if not self._file_path.exists():
             return
         try:
@@ -205,7 +205,7 @@ class JsonProfileRepository:
 
     def save(self, profile: Profile) -> None:
         """
-        Guarda o actualiza el perfil en memoria y lo sincroniza atómicamente a disco.
+        Save or update the profile in memory and atomically sync to disk.
         """
         if not isinstance(profile, Profile):
             raise TypeError("profile debe ser una instancia de Profile.")
@@ -234,7 +234,7 @@ class JsonProfileRepository:
 
     def get_by_id(self, profile_id: str) -> Profile | None:
         """
-        Obtiene un perfil por su ID.
+        Fetch a profile by its ID.
         """
         if not isinstance(profile_id, str):
             return None
@@ -244,7 +244,7 @@ class JsonProfileRepository:
 
     def get_by_application(self, application_id: str) -> tuple[Profile, ...]:
         """
-        Devuelve todos los perfiles asociados a la aplicación dada.
+        Return all profiles associated with the given application.
         """
         if not isinstance(application_id, str):
             return ()
@@ -260,7 +260,7 @@ class JsonProfileRepository:
 
     def list_all(self) -> tuple[Profile, ...]:
         """
-        Devuelve todos los perfiles almacenados.
+        Return all stored profiles.
         """
         with self._lock:
             self._reload_if_needed()
@@ -268,7 +268,7 @@ class JsonProfileRepository:
 
     def get_default_profile_id(self, application_id: str) -> str | None:
         """
-        Devuelve el ID del perfil predeterminado para una aplicación.
+        Return the default profile ID for an application.
         """
         if not isinstance(application_id, str):
             return None
@@ -278,7 +278,7 @@ class JsonProfileRepository:
 
     def set_default_profile_id(self, application_id: str, profile_id: str) -> None:
         """
-        Establece el ID del perfil predeterminado para una aplicación.
+        Set the default profile ID for an application.
         """
         if not isinstance(application_id, str) or not application_id.strip():
             raise ValueError("application_id no puede estar vacío.")
@@ -299,7 +299,7 @@ class JsonProfileRepository:
                 app_id = application_id.strip().casefold()
                 p_id = profile_id.strip()
 
-                # Validar que el perfil exista y corresponda a la aplicación
+                # Validate that the profile exists and belongs to the application
                 profile = self.get_by_id(p_id)
                 if profile is None:
                     raise ValueError(f"El perfil con ID '{p_id}' no existe en el repositorio.")
@@ -322,7 +322,7 @@ class JsonProfileRepository:
 
     def delete(self, profile_id: str) -> bool:
         """
-        Elimina un perfil por su ID único y actualiza el archivo atómicamente.
+        Delete a profile by its unique ID and atomically update the file.
         """
         if not isinstance(profile_id, str):
             return False
@@ -360,8 +360,8 @@ class JsonProfileRepository:
 
     def export_data(self, application_id: str | None = None) -> dict:
         """
-        Exporta los perfiles y mapeos predeterminados a un diccionario serializable.
-        Si se especifica application_id, filtra únicamente dicha aplicación.
+        Export profiles and default mappings to a serializable dictionary.
+        If application_id is specified, filters to that application only.
         """
         with self._lock:
             self._reload_if_needed()
@@ -390,7 +390,7 @@ class JsonProfileRepository:
 
     def import_data(self, data: dict | list, overwrite: bool = False) -> tuple[int, int]:
         """
-        Importa perfiles desde una estructura de datos exportada.
+        Import profiles from an exported data structure.
         """
         if isinstance(data, list):
             profiles_raw = data
@@ -443,8 +443,8 @@ class JsonProfileRepository:
 
     def _load(self) -> None:
         """
-        Carga los datos desde el archivo JSON si existe.
-        Preserva y respalda el archivo original ante corrupción o errores de sintaxis.
+        Load data from the JSON file if it exists.
+        Preserves and backs up the original file on corruption or syntax errors.
         """
         if not self._file_path.exists():
             return
@@ -472,7 +472,7 @@ class JsonProfileRepository:
         self._profiles.clear()
         self._default_profiles.clear()
 
-        # Cargar perfiles
+        # Load profiles
         profiles_list = data.get("profiles", [])
         if isinstance(profiles_list, list):
             for item in profiles_list:
@@ -482,14 +482,14 @@ class JsonProfileRepository:
                 except (KeyError, ValueError, TypeError):
                     continue
 
-        # Cargar defaults
+        # Load defaults
         defaults_map = data.get("default_profiles", {})
         if isinstance(defaults_map, dict):
             for app_id, prof_id in defaults_map.items():
                 if isinstance(app_id, str) and isinstance(prof_id, str):
                     self._default_profiles[app_id.casefold()] = prof_id
 
-        # Cargar configuración global (notificaciones OSD, acento de tema, etc.)
+        # Load global settings (OSD notifications, theme accent, etc.)
         settings = data.get("settings", {})
         if isinstance(settings, dict):
             self._settings = {
@@ -500,13 +500,13 @@ class JsonProfileRepository:
             self._settings = {"notifications_enabled": True, "theme_accent": "crimson"}
 
     def get_notifications_enabled(self) -> bool:
-        """Indica si las notificaciones OSD están habilitadas en la configuración."""
+        """Return whether OSD notifications are enabled in settings."""
         with self._lock:
             self._reload_if_needed()
             return bool(self._settings.get("notifications_enabled", True))
 
     def set_notifications_enabled(self, enabled: bool) -> None:
-        """Establece y persiste si las notificaciones OSD están habilitadas."""
+        """Set and persist whether OSD notifications are enabled."""
         with self._lock:
             with self._file_lock():
                 self._reload_if_needed()
@@ -527,14 +527,14 @@ class JsonProfileRepository:
                     raise
 
     def get_theme_accent(self) -> str:
-        """Indica el acento de color de la interfaz ('crimson' o 'cyan')."""
+        """Return the UI accent color ('crimson' or 'cyan')."""
         with self._lock:
             self._reload_if_needed()
             val = str(self._settings.get("theme_accent", "crimson")).lower()
             return "cyan" if val == "cyan" else "crimson"
 
     def set_theme_accent(self, accent: str) -> None:
-        """Establece y persiste el acento de color de la interfaz ('crimson' o 'cyan')."""
+        """Set and persist the UI accent color ('crimson' or 'cyan')."""
         clean_accent = "cyan" if str(accent).lower() == "cyan" else "crimson"
         with self._lock:
             with self._file_lock():
@@ -557,8 +557,8 @@ class JsonProfileRepository:
 
     def _flush(self) -> None:
         """
-        Escribe de forma atómica el estado actual al archivo JSON.
-        Lanza CorruptedProfileRepositoryError si el archivo original estaba corrupto.
+        Atomically write the current state to the JSON file.
+        Raises CorruptedProfileRepositoryError if the original file was corrupted.
         """
         if self._is_corrupted:
             msg = (

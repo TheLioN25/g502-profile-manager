@@ -1,8 +1,8 @@
 """
-Módulo del dominio de perfiles para G502 Profile Manager.
+Profile domain module for G502 Profile Manager.
 
-Contiene las entidades y objetos de valor relacionados con las preferencias
-del usuario para una aplicación determinada (Profile, Assignment, DpiConfiguration).
+Contains entities and value objects related to user preferences
+for a given application (Profile, Assignment, DpiConfiguration).
 """
 
 from __future__ import annotations
@@ -19,11 +19,11 @@ from .device import Button
 @dataclass(frozen=True)
 class DpiConfiguration:
     """
-    Objeto de valor que representa la configuración de sensibilidad (DPI).
+    Value object representing sensitivity (DPI) configuration.
 
-    Extensiones:
-    - dpi: Sensibilidad activa principal.
-    - shift_dpi: Sensibilidad temporal al mantener el botón francotirador/sniper del G502.
+    Extensions:
+    - dpi: Primary active sensitivity.
+    - shift_dpi: Temporary sensitivity while holding the G502 sniper button.
     """
 
     dpi: int
@@ -52,7 +52,7 @@ class DpiConfiguration:
 @dataclass(frozen=True)
 class Assignment:
     """
-    Representa la relación entre una Action y un Button dentro de un Profile.
+    Represents the binding between an Action and a Button inside a Profile.
     """
 
     button: Button
@@ -70,19 +70,19 @@ VALID_LED_MODES: frozenset[str] = frozenset({"on", "breathing", "cycle", "off"})
 
 class Profile:
     """
-    Entidad agregada que representa las preferencias de interacción del usuario
-    para una aplicación determinada.
+    Aggregate root representing user interaction preferences
+    for a given application.
 
-    Garantiza las invariantes de negocio:
-    - 1 botón solo puede tener 1 acción a la vez.
-    - 1 acción solo puede estar asignada a 1 botón a la vez dentro del mismo perfil.
-    - No depende de infraestructura física ni del sistema operativo.
+    Enforces business invariants:
+    - 1 button can only have 1 action at a time.
+    - 1 action can only be assigned to 1 button at a time within the same profile.
+    - Independent of physical infrastructure or operating system.
 
-    Extensiones:
-    - led_color: Color RGB en formato hexadecimal ('#RRGGBB') para feedback visual en el hardware.
-    - led_mode: Modo de iluminación ('on', 'breathing', 'cycle', 'off').
-    - led_duration: Duración/velocidad del efecto en ms (para 'breathing' y 'cycle').
-    - created_at / updated_at: Marcas temporales ISO para trazabilidad.
+    Extensions:
+    - led_color: RGB color in hex format ('#RRGGBB') for hardware visual feedback.
+    - led_mode: Lighting mode ('on', 'breathing', 'cycle', 'off').
+    - led_duration: Effect duration/speed in ms (for 'breathing' and 'cycle').
+    - created_at / updated_at: ISO timestamps for traceability.
     """
 
     def __init__(
@@ -123,52 +123,52 @@ class Profile:
 
     @property
     def id(self) -> str:
-        """Identificador técnico único e inmutable del perfil."""
+        """Unique, immutable technical identifier of the profile."""
         return self._id
 
     @property
     def name(self) -> str:
-        """Nombre legible del perfil."""
+        """Human-readable profile name."""
         return self._name
 
     @property
     def application_id(self) -> str:
-        """Identificador de la aplicación asociada a este perfil."""
+        """Identifier of the application associated with this profile."""
         return self._application_id
 
     @property
     def dpi(self) -> DpiConfiguration:
-        """Configuración de DPI actual del perfil."""
+        """Current DPI configuration of the profile."""
         return self._dpi
 
     @property
     def led_color(self) -> str | None:
-        """Color RGB en formato '#RRGGBB', o None si no está configurado."""
+        """RGB color in '#RRGGBB' format, or None if not configured."""
         return self._led_color
 
     @property
     def led_mode(self) -> str:
-        """Modo de iluminación ('on', 'breathing', 'cycle', 'off')."""
+        """Lighting mode ('on', 'breathing', 'cycle', 'off')."""
         return self._led_mode
 
     @property
     def led_duration(self) -> int | None:
-        """Duración/velocidad del efecto en milisegundos (para 'breathing' y 'cycle')."""
+        """Effect duration/speed in milliseconds (for 'breathing' and 'cycle')."""
         return self._led_duration
 
     @property
     def created_at(self) -> str:
-        """Marca de tiempo ISO de creación del perfil."""
+        """ISO creation timestamp of the profile."""
         return self._created_at
 
     @property
     def updated_at(self) -> str:
-        """Marca de tiempo ISO de la última modificación del perfil."""
+        """ISO timestamp of the last profile modification."""
         return self._updated_at
 
     def change_name(self, new_name: str) -> None:
         """
-        Modifica el nombre del perfil, asegurando que no esté vacío.
+        Update the profile name, ensuring it is not empty.
         """
         if not isinstance(new_name, str) or not new_name.strip():
             raise ValueError("El nombre del perfil no puede estar vacío.")
@@ -177,7 +177,7 @@ class Profile:
 
     def set_dpi(self, dpi: int | DpiConfiguration) -> None:
         """
-        Actualiza el valor de DPI validando los rangos admisibles.
+        Update the DPI value while validating allowed ranges.
         """
         if isinstance(dpi, DpiConfiguration):
             self._dpi = dpi
@@ -187,7 +187,7 @@ class Profile:
 
     def set_led_color(self, color: str | None) -> None:
         """
-        Establece el color LED en formato '#RRGGBB' o None para deshabilitarlo.
+        Set the LED color in '#RRGGBB' format, or None to disable it.
         """
         if color is None:
             self._led_color = None
@@ -205,8 +205,8 @@ class Profile:
 
     def set_led_mode(self, mode: str, duration: int | None = None) -> None:
         """
-        Establece el modo de iluminación LED y su duración/velocidad opcional.
-        Modos válidos: 'on', 'breathing', 'cycle', 'off'.
+        Set the LED lighting mode and optional duration/speed.
+        Valid modes: 'on', 'breathing', 'cycle', 'off'.
         """
         if not isinstance(mode, str):
             raise TypeError("led_mode debe ser una cadena de texto.")
@@ -232,12 +232,12 @@ class Profile:
 
     def assign(self, button: Button, action: Action) -> None:
         """
-        Asigna una acción a un botón.
+        Assign an action to a button.
 
-        Cumple las invariantes:
-        1. Si la acción ya estaba asignada a otro botón, ese botón anterior queda libre.
-        2. Si el botón ya tenía otra acción, se reemplaza.
-        3. La acción debe pertenecer a la misma aplicación que el perfil.
+        Enforces invariants:
+        1. If the action was already assigned to another button, that previous button is freed.
+        2. If the button already had another action, it is replaced.
+        3. The action must belong to the same application as the profile.
         """
         if not isinstance(button, Button):
             raise TypeError("button debe ser una instancia de Button.")
@@ -250,17 +250,17 @@ class Profile:
                 f"en un perfil perteneciente a '{self._application_id}'."
             )
 
-        # Invariante 1: Si la acción ya estaba en otro botón, liberamos ese botón
+        # Invariant 1: If the action was already on another button, free that button
         self.unassign_action(action)
 
-        # Invariante 2: Asignar al nuevo botón (si tenía una acción previa, se sobrescribe)
+        # Invariant 2: Assign to the new button (overwrites any previous action)
         self._assignments[button.button_id] = Assignment(button=button, action=action)
         self._touch()
 
     def unassign_button(self, button: Button | str) -> bool:
         """
-        Libera un botón de su acción actual.
-        Devuelve True si había una asignación y se eliminó, False en caso contrario.
+        Unassign the current action from a button.
+        Return True if an assignment existed and was removed, False otherwise.
         """
         button_id = button.button_id if isinstance(button, Button) else button
         if button_id in self._assignments:
@@ -271,8 +271,8 @@ class Profile:
 
     def unassign_action(self, action: Action | str) -> bool:
         """
-        Desvincula una acción de cualquier botón asignado dentro de este perfil.
-        Devuelve True si estaba asignada y se liberó, False en caso contrario.
+        Unbind an action from any assigned button within this profile.
+        Return True if it was assigned and freed, False otherwise.
         """
         action_id = action.action_id if isinstance(action, Action) else action
         target_button_id: str | None = None
@@ -291,14 +291,14 @@ class Profile:
 
     def get_assignment_for_button(self, button: Button | str) -> Assignment | None:
         """
-        Obtiene la asignación actual de un botón, o None si está libre.
+        Return the current assignment of a button, or None if unassigned.
         """
         button_id = button.button_id if isinstance(button, Button) else button
         return self._assignments.get(button_id)
 
     def get_button_for_action(self, action: Action | str) -> Button | None:
         """
-        Obtiene el botón al que está asignada una acción, o None si no está asignada.
+        Return the button assigned to an action, or None if unassigned.
         """
         action_id = action.action_id if isinstance(action, Action) else action
         for assignment in self._assignments.values():
@@ -308,13 +308,13 @@ class Profile:
 
     def list_assignments(self) -> tuple[Assignment, ...]:
         """
-        Devuelve una tupla inmutable con todas las asignaciones activas.
+        Return an immutable tuple of all active assignments.
         """
         return tuple(self._assignments.values())
 
     def clear_assignments(self) -> None:
         """
-        Elimina todas las asignaciones activas del perfil, restableciéndolo a un estado limpio.
+        Remove all active assignments from the profile, resetting it to a clean state.
         """
         self._assignments.clear()
         self._touch()

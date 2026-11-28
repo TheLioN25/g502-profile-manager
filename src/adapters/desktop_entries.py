@@ -1,8 +1,8 @@
 """
-Descubrimiento de aplicaciones gráficas instaladas en Linux.
+Discovery of installed graphical applications on Linux.
 
-Este módulo lee archivos .desktop y extrae información básica
-que posteriormente utilizará el clasificador de procesos.
+This module reads .desktop files and extracts basic metadata
+used downstream by the process classifier.
 """
 
 from dataclasses import dataclass
@@ -29,10 +29,10 @@ class DesktopEntry:
 
 def extract_exec_name(exec_value, startup_wm_class: str | None = None):
     """
-    Extrae el nombre del ejecutable desde el campo Exec de un archivo .desktop.
+    Extract the executable name from the Exec field of a .desktop file.
 
-    Soporta comandos directos, comandos env con asignaciones
-    de variables de entorno y comandos de emulación Wine/Proton.
+    Supports direct commands, env commands with environment variable
+    assignments, and Wine/Proton emulation commands.
     """
 
     if not exec_value:
@@ -57,7 +57,7 @@ def extract_exec_name(exec_value, startup_wm_class: str | None = None):
 
     binary_name = Path(tokens[0]).name
 
-    # Si la invocación se realiza a través de Wine, resolver el ejecutable destino
+    # If invoked through Wine, resolve the target executable
     if binary_name.lower() in ("wine", "wine64"):
         if startup_wm_class:
             return startup_wm_class
@@ -77,10 +77,10 @@ def extract_exec_name(exec_value, startup_wm_class: str | None = None):
 
 def parse_desktop_entry(desktop_file, lang: str | None = None):
     """
-    Lee un archivo .desktop y devuelve un DesktopEntry.
+    Read a .desktop file and return a DesktopEntry.
 
-    Ignora archivos inválidos, entradas ocultas y entradas que no
-    contienen Name o Exec.
+    Ignores invalid files, hidden entries, and entries missing
+    Name or Exec.
     """
 
     parser = configparser.ConfigParser(
@@ -114,7 +114,7 @@ def parse_desktop_entry(desktop_file, lang: str | None = None):
     if not executable:
         return None
 
-    # Resolución de nombre localizado según idioma (estándar FreeDesktop XDG)
+    # Localized name resolution by language (FreeDesktop XDG standard)
     target_lang = lang
     if target_lang is None:
         try:
@@ -126,19 +126,19 @@ def parse_desktop_entry(desktop_file, lang: str | None = None):
 
     name = None
     if target_lang == "es":
-        # Priorizar variantes en español: Name[es_XX], Name[es]
+        # Prioritize Spanish variants: Name[es_XX], Name[es]
         for key in entry.keys():
             if key.lower().startswith("name[es"):
                 name = entry[key].strip()
                 break
     elif target_lang == "en":
-        # Priorizar variantes en inglés: Name[en_XX], Name[en]
+        # Prioritize English variants: Name[en_XX], Name[en]
         for key in entry.keys():
             if key.lower().startswith("name[en"):
                 name = entry[key].strip()
                 break
 
-    # Fallback al Name estándar (por especificación XDG es siempre inglés/neutral)
+    # Fallback to standard Name (per XDG spec, always English/neutral)
     if not name:
         name = entry.get("Name", "").strip()
 
@@ -200,9 +200,9 @@ def parse_desktop_entry(desktop_file, lang: str | None = None):
 
 def discover_desktop_entries(directories=DESKTOP_DIRECTORIES):
     """
-    Descubre archivos .desktop instalados en el sistema de forma recursiva.
+    Recursively discover installed .desktop files on the system.
 
-    Devuelve sus rutas desduplicadas preservando el orden.
+    Return deduplicated paths preserving discovery order.
     """
 
     desktop_files = []

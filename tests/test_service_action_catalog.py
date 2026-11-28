@@ -1,5 +1,5 @@
 """
-Pruebas unitarias para ActionCatalogService y sistema de plugins de acciones.
+Unit tests for ActionCatalogService and the action plugin system.
 """
 
 import json
@@ -22,11 +22,11 @@ class TestActionCatalogService(unittest.TestCase):
         self.catalog = ActionCatalogService()
 
     def test_load_builtin_catalogs(self):
-        # Solo juegos/aplicaciones realmente presentes
+        # Only actually present games/applications
         self.assertTrue(self.catalog.has_catalog("steam:230410"))  # Warframe
         self.assertTrue(self.catalog.has_catalog("steam:1284210"))  # GW2
         self.assertTrue(self.catalog.has_catalog("desktop:general"))
-        # CS2 y Dota 2 eliminados por no estar instalados
+        # CS2 and Dota 2 removed because they are not installed
         self.assertFalse(self.catalog.has_catalog("steam:730"))
         self.assertFalse(self.catalog.has_catalog("steam:570"))
 
@@ -65,7 +65,7 @@ class TestActionCatalogService(unittest.TestCase):
         self.assertEqual(self.catalog.get_categories_for_application("steam:999999"), {})
 
     def test_sync_with_installed_applications_dynamic_generation(self):
-        # Simula un nuevo juego descargado desde Epic Games
+        # Simulates a new game downloaded from Epic Games
         new_epic_game = Application(application_id="epic:Fortnite", name="Fortnite")
         self.assertFalse(self.catalog.has_catalog("epic:Fortnite"))
 
@@ -84,7 +84,7 @@ class TestActionCatalogService(unittest.TestCase):
         self.assertGreaterEqual(added, 10)
         self.assertTrue(app.has_action("wf_melee"))
 
-        # Segunda llamada no debe duplicar
+        # Second call must not create duplicates
         added_second = self.catalog.populate_application_actions(app)
         self.assertEqual(added_second, 0)
 
@@ -96,18 +96,18 @@ class TestActionCatalogService(unittest.TestCase):
         self.assertNotIn("steam:1284210", app_ids)
 
     def test_aion2_catalog_and_alias_resolution(self):
-        # Coincidencia con catálogo nativo
+        # Match against native catalog
         self.assertTrue(self.catalog.has_catalog("steam:3393110"))
         self.assertEqual(self.catalog.get_application_name("steam:3393110"), "AION 2")
         
-        # Coincidencia por alias directos y variantes comunes
+        # Match via direct aliases and common variants
         aliases = ["steam:261430", "desktop:aion2", "desktop:aion", "aion2", "aion", "Aion Classic"]
         for alias in aliases:
             self.assertTrue(self.catalog.has_catalog(alias), f"Fallo al resolver alias {alias}")
             actions = self.catalog.get_actions_for_application(alias)
             self.assertEqual(len(actions), 77, f"Se esperaban 77 acciones para {alias}")
 
-        # Verificar categorías especializadas de MMORPG
+        # Verify specialized MMORPG categories
         categories = self.catalog.get_categories_for_application("steam:3393110")
         self.assertIn("Combate y Fijación de Objetivos", categories)
         self.assertIn("Habilidades Principales", categories)
@@ -116,7 +116,7 @@ class TestActionCatalogService(unittest.TestCase):
         self.assertIn("Interacción y Consumibles", categories)
         self.assertIn("Interfaz y Menús", categories)
 
-        # Sincronización no genera shooter actions si el juego coincide por nombre
+        # Sync does not generate shooter actions if the game matches by name
         detected_app = Application(application_id="wine:aion_custom", name="AION 2 - Online")
         synced = self.catalog.sync_with_installed_applications([detected_app], persist=False)
         self.assertEqual(synced, [])
@@ -169,7 +169,7 @@ class TestActionCatalogService(unittest.TestCase):
         self.assertIn("sf_light_attack", combat_ids)
         self.assertIn("sf_block_parry", combat_ids)
 
-        # Verificar alias para acceso directo de Steam (Non-Steam game)
+        # Verify alias for Steam shortcut (Non-Steam game)
         self.assertTrue(self.catalog.has_catalog("steam:3519040750"))
         self.assertEqual(self.catalog.get_application_name("steam:3519040750"), "Soulframe")
         steam_actions = self.catalog.get_actions_for_application("steam:3519040750")
@@ -213,7 +213,7 @@ class TestActionCatalogService(unittest.TestCase):
                 self.assertEqual((root_icons / name).read_bytes(), (pkg_icons / name).read_bytes())
 
     def test_resolve_builtin_presets_dir_requires_existing_directory_with_json(self):
-        """Verifica que _resolve_builtin_presets_dir requiera tanto que exista como que tenga *.json."""
+        """Verify that _resolve_builtin_presets_dir requires both directory existence and *.json files."""
         from services.action_catalog import _resolve_builtin_presets_dir
         mock_path = MagicMock(spec=Path)
         mock_path.exists.return_value = False
@@ -225,14 +225,14 @@ class TestActionCatalogService(unittest.TestCase):
                 self.assertNotEqual(res, mock_path)
 
     def test_generate_default_game_actions_empty_or_symbols_fallback_to_game_prefix(self):
-        """Verifica que si el nombre del juego no tiene caracteres válidos, use el prefijo 'game'."""
+        """Verify that if the game name has no valid characters, it falls back to the 'game' prefix."""
         from services.action_catalog import generate_default_game_actions
         actions = generate_default_game_actions("test:symbols", "!@#$%^&*")
         self.assertGreater(len(actions), 0)
         self.assertTrue(all(a.action_id.startswith("game_") for a in actions))
 
     def test_parse_and_register_manifest_invalid_application_id_safely_ignored(self):
-        """[M-01] Verifica que IDs inválidos (None o espacios vacíos) se descarten sin error ni inserción corrupta."""
+        """[M-01] Verify invalid IDs (None or blank spaces) are discarded without error or corrupt insertion."""
         service = ActionCatalogService(search_paths=[])
         service._parse_and_register_manifest({"application_id": None})
         service._parse_and_register_manifest({"application_id": "   "})
@@ -241,13 +241,13 @@ class TestActionCatalogService(unittest.TestCase):
         self.assertNotIn("none", service._catalogs)
 
     def test_parse_and_register_manifest_updates_name_when_distinct_from_id(self):
-        """[M-02] Verifica que si llega un manifiesto con un nombre legible (name != id), actualice el catálogo."""
+        """[M-02] Verify that if a manifest arrives with a readable name (name != id), it updates the catalog."""
         service = ActionCatalogService(search_paths=[])
-        # Primero registrar con name igual a application_id
+        # First register with name equal to application_id
         service._parse_and_register_manifest({"application_id": "game:test", "name": "game:test"})
         self.assertEqual(service._catalogs["game:test"]["name"], "game:test")
 
-        # Segundo registro con nombre humano legible distinto de application_id
+        # Second registration with human-readable name distinct from application_id
         service._parse_and_register_manifest({"application_id": "game:test", "name": "Juego Legendario"})
         self.assertEqual(service._catalogs["game:test"]["name"], "Juego Legendario")
 

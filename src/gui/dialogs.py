@@ -1,5 +1,5 @@
 """
-Diálogos modales para la interfaz gráfica G502 Profile Manager.
+Modal dialogs for the G502 Profile Manager GUI.
 """
 
 from __future__ import annotations
@@ -18,8 +18,8 @@ from i18n import _
 
 class ActionPickerDialog(Adw.Window):
     """
-    Diálogo modal para seleccionar una acción del catálogo o asignar una tecla personalizada
-    a un botón específico del ratón G502 HERO.
+    Modal dialog to pick a catalog action or assign a custom key
+    to a specific Logitech G502 HERO mouse button.
     """
 
     def __init__(
@@ -47,7 +47,7 @@ class ActionPickerDialog(Adw.Window):
         self._categories = categories
         self._on_action_selected = on_action_selected
 
-        # Contenedor principal
+        # Main container
         main_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         self.set_content(main_box)
 
@@ -59,7 +59,7 @@ class ActionPickerDialog(Adw.Window):
         )
         header.set_title_widget(title_widget)
 
-        # Botón Desasignar en la cabecera
+        # Clear assignment button in header
         clear_btn = Gtk.Button(label=_("Quitar Asignación"))
         clear_btn.add_css_class("destructive-action")
         clear_btn.connect("clicked", self._on_clear_clicked)
@@ -67,7 +67,7 @@ class ActionPickerDialog(Adw.Window):
 
         main_box.append(header)
 
-        # Buscador de acciones
+        # Action search bar
         search_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
         search_box.set_margin_start(16)
         search_box.set_margin_end(16)
@@ -80,20 +80,20 @@ class ActionPickerDialog(Adw.Window):
         search_box.append(self._search_entry)
         main_box.append(search_box)
 
-        # ScrolledWindow con las acciones
+        # ScrolledWindow holding actions
         scrolled = Gtk.ScrolledWindow()
         scrolled.set_vexpand(True)
         scrolled.set_hexpand(True)
         main_box.append(scrolled)
 
-        # Página de preferencias con grupos por categoría
+        # Preferences page grouped by category
         self._pref_page = Adw.PreferencesPage()
         scrolled.set_child(self._pref_page)
 
         self._rows: list[tuple[Adw.ActionRow, Action]] = []
         self._build_action_categories()
 
-        # Grupo inferior: Asignación personalizada
+        # Bottom group: Custom key assignment
         custom_group = Adw.PreferencesGroup(
             title=_("Asignación Personalizada"),
             description=_("Asigna directamente cualquier tecla del teclado"),
@@ -145,20 +145,20 @@ class ActionPickerDialog(Adw.Window):
                 )
                 row.set_activatable(True)
 
-                # Chip que muestra la tecla/comando
+                # Chip displaying the key/command
                 badge = Gtk.Label(label=f"[{action.binding_value}]")
                 badge.add_css_class("action-chip")
                 badge.set_valign(Gtk.Align.CENTER)
                 row.add_suffix(badge)
 
-                # Botón de asignación directa
+                # Direct assign button
                 select_btn = Gtk.Button(label=_("Asignar"))
                 select_btn.set_valign(Gtk.Align.CENTER)
                 select_btn.add_css_class("suggested-action")
                 select_btn.connect("clicked", self._make_select_handler(action))
                 row.add_suffix(select_btn)
 
-                # Permitir hacer clic en toda la fila para asignar
+                # Allow clicking the entire row to assign
                 row.connect("activated", self._make_select_handler(action))
 
                 group.add(row)
@@ -210,7 +210,7 @@ class ActionPickerDialog(Adw.Window):
 
 class NewProfileDialog(Adw.Window):
     """
-    Diálogo modal para crear un nuevo perfil con un nombre personalizado.
+    Modal dialog to create a new profile with a custom name.
     """
 
     def __init__(
@@ -246,7 +246,7 @@ class NewProfileDialog(Adw.Window):
 
         main_box.append(header)
 
-        # Formulario
+        # Form
         pref_page = Adw.PreferencesPage()
         pref_group = Adw.PreferencesGroup(
             title=_("Detalles del Perfil"),

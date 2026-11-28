@@ -1,5 +1,5 @@
 """
-Capa de almacenamiento y persistencia para G502 Profile Manager.
+Storage and persistence layer for G502 Profile Manager.
 """
 
 from .profile_repository import (

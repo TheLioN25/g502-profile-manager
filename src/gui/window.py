@@ -1,5 +1,5 @@
 """
-Ventana principal de la interfaz gráfica G502 Profile Manager (GTK4 + Libadwaita).
+Main window of the G502 Profile Manager GUI (GTK4 + Libadwaita).
 """
 
 from __future__ import annotations
@@ -80,7 +80,7 @@ QUICK_DPIS = [800, 1200, 1600, 2400, 3200, 8000, 12000, 16000]
 
 class MainWindow(Adw.ApplicationWindow):
     """
-    Ventana principal de configuración de perfiles para el ratón Logitech G502 HERO.
+    Main profile configuration window for the Logitech G502 HERO mouse.
     """
 
     def __init__(
@@ -133,7 +133,7 @@ class MainWindow(Adw.ApplicationWindow):
         self._button_pref_groups: list[tuple[Adw.PreferencesGroup, str]] = []
         self._button_row_widgets: dict[str, tuple[Adw.ActionRow, Gtk.Label, Gtk.Button, str]] = {}
 
-        # Inicializar acento de interfaz (Carmesí Iron Man / Cian J.A.R.V.I.S.)
+        # Initialize UI accent (Iron Man Crimson / J.A.R.V.I.S. Cyan)
         self._current_theme_accent: str = "crimson"
         if hasattr(self._profile_manager, "get_theme_accent"):
             self._current_theme_accent = self._profile_manager.get_theme_accent()
@@ -142,7 +142,7 @@ class MainWindow(Adw.ApplicationWindow):
         else:
             self.add_css_class("theme-crimson")
 
-        # Inicializar indicador de bandeja del sistema (System Tray)
+        # Initialize system tray indicator
         try:
             self._tray = TrayIndicator(
                 on_activate=self._on_tray_activate,
@@ -151,26 +151,26 @@ class MainWindow(Adw.ApplicationWindow):
         except Exception:
             self._tray = None
 
-        # Contenedor Toast para notificaciones visuales
+        # Toast container for visual notifications
         self._toast_overlay = Adw.ToastOverlay()
         self.set_content(self._toast_overlay)
 
-        # Estructura de división horizontal (Panel izquierdo y derecho)
+        # Horizontal split structure (left and right panels)
         paned = Gtk.Paned(orientation=Gtk.Orientation.HORIZONTAL)
         paned.set_position(320)
         paned.set_shrink_start_child(False)
         paned.set_shrink_end_child(False)
         self._toast_overlay.set_child(paned)
 
-        # Construir panel izquierdo (Buscador y lista de juegos)
+        # Build left panel (search bar and games list)
         left_panel = self._build_sidebar()
         paned.set_start_child(left_panel)
 
-        # Construir panel derecho (Cabecera, pestañas y configuración)
+        # Build right panel (header, tabs, and configuration)
         right_panel = self._build_main_content()
         paned.set_end_child(right_panel)
 
-        # Cargar datos iniciales
+        # Load initial data
         self._load_applications()
         self._update_mouse_hardware_status()
         self._check_systemd_service_status()
@@ -178,13 +178,13 @@ class MainWindow(Adw.ApplicationWindow):
             self._auto_switch.set_active(True)
 
     # -------------------------------------------------------------------------
-    # Panel Izquierdo: Sidebar de Juegos
+    # Left Panel: Games Sidebar
     # -------------------------------------------------------------------------
     def _build_sidebar(self) -> Gtk.Widget:
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         box.set_size_request(300, -1)
 
-        # Cabecera de la barra lateral (sin borde azul residual)
+        # Sidebar header (without residual blue border)
         sidebar_header = Adw.HeaderBar()
         sidebar_header.add_css_class("sidebar-header")
         sidebar_header.set_show_end_title_buttons(False)
@@ -198,22 +198,22 @@ class MainWindow(Adw.ApplicationWindow):
         sidebar_header.pack_start(refresh_btn)
         box.append(sidebar_header)
 
-        # Línea divisoria láser sobre la lista de juegos (encima de Escritorio / Sistema)
+        # Laser divider line above the games list (above Desktop / System)
         sidebar_top_sep = Gtk.Separator(orientation=Gtk.Orientation.HORIZONTAL)
         sidebar_top_sep.add_css_class("laser-divider")
         box.append(sidebar_top_sep)
 
-        # Divisor interactivo vertical (Paned) para redimensionar la caja de juegos configurados
+        # Interactive vertical paned divider to resize the configured games box
         sidebar_paned = Gtk.Paned(orientation=Gtk.Orientation.VERTICAL)
         sidebar_paned.set_vexpand(True)
         sidebar_paned.set_hexpand(True)
-        sidebar_paned.set_position(260)  # Posición inicial cómoda, arrastrable libremente con la línea roja
+        sidebar_paned.set_position(260)  # Comfortable initial position, freely draggable via the red line
         sidebar_paned.set_shrink_start_child(False)
         sidebar_paned.set_shrink_end_child(False)
         sidebar_paned.set_resize_start_child(True)
         sidebar_paned.set_resize_end_child(True)
 
-        # 1. Sección Superior: Perfiles Configurados (hijo superior redimensionable)
+        # 1. Top Section: Configured Profiles (resizable top child)
         configured_scrolled = Gtk.ScrolledWindow()
         configured_scrolled.set_vexpand(True)
         configured_scrolled.set_hexpand(True)
@@ -224,10 +224,10 @@ class MainWindow(Adw.ApplicationWindow):
         configured_scrolled.set_child(self._configured_list_box)
         sidebar_paned.set_start_child(configured_scrolled)
 
-        # 2. Sección Inferior: Buscador y aplicaciones no configuradas
+        # 2. Bottom Section: Search bar and unconfigured applications
         lower_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
 
-        # 3. Buscador de aplicaciones disponibles
+        # 3. Search bar for available applications
         search_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL)
         search_box.set_margin_start(12)
         search_box.set_margin_end(12)
@@ -240,7 +240,7 @@ class MainWindow(Adw.ApplicationWindow):
         search_box.append(self._app_search_entry)
         lower_box.append(search_box)
 
-        # 4. Sección Inferior: Aplicaciones no configuradas
+        # 4. Bottom Section: Unconfigured applications
         unconfigured_scrolled = Gtk.ScrolledWindow()
         unconfigured_scrolled.set_vexpand(True)
         unconfigured_scrolled.set_hexpand(True)
@@ -254,34 +254,34 @@ class MainWindow(Adw.ApplicationWindow):
         sidebar_paned.set_end_child(lower_box)
         box.append(sidebar_paned)
 
-        # Mantener referencia por compatibilidad
+        # Keep reference for compatibility
         self._app_list_box = self._configured_list_box
 
         return box
 
     # -------------------------------------------------------------------------
-    # Panel Derecho: Contenido Principal
+    # Right Panel: Main Content
     # -------------------------------------------------------------------------
     def _build_main_content(self) -> Gtk.Widget:
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
 
-        # HeaderBar del panel principal
+        # Main panel HeaderBar
         self._main_header = Adw.HeaderBar()
         self._window_title = Adw.WindowTitle(title=_("G502 Profile Manager"), subtitle=_("Selecciona una aplicación"))
         self._main_header.set_title_widget(self._window_title)
 
-        # Indicador de estado del mouse
+        # Mouse status indicator
         self._mouse_status_label = Gtk.Label(label=_("Buscando mouse..."))
         self._mouse_status_label.set_margin_end(8)
         self._main_header.pack_start(self._mouse_status_label)
 
-        # Separador visual
+        # Visual separator
         header_sep = Gtk.Separator(orientation=Gtk.Orientation.VERTICAL)
         header_sep.set_margin_start(4)
         header_sep.set_margin_end(6)
         self._main_header.pack_start(header_sep)
 
-        # Interruptor de Auto-Detección de Juegos
+        # Game Auto-Detection Switch
         self._auto_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
         self._auto_box.add_css_class("auto-switch-box")
         self._auto_box.set_tooltip_text(_("Conmutación automática de perfiles según el juego o aplicación activa"))
@@ -301,16 +301,16 @@ class MainWindow(Adw.ApplicationWindow):
 
         self._main_header.pack_start(self._auto_box)
 
-        # Botón Aplicar al Mouse
+        # Apply to Mouse button
         self._apply_mouse_btn = Gtk.Button(label=_("Aplicar al Ratón"), tooltip_text=_("Escribir perfil directamente al G502 HERO"))
         self._apply_mouse_btn.add_css_class("suggested-action")
         self._apply_mouse_btn.connect("clicked", self._on_apply_to_mouse_clicked)
 
-        # Botón Guardar
+        # Save button
         self._save_btn = Gtk.Button(label=_("Guardar"), tooltip_text=_("Guardar cambios del perfil"))
         self._save_btn.connect("clicked", self._on_save_profile_clicked)
 
-        # Controles de Gestión de Perfiles
+        # Profile Management Controls
         profile_controls = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=4)
         profile_controls.set_margin_end(6)
 
@@ -355,7 +355,7 @@ class MainWindow(Adw.ApplicationWindow):
         self._profile_menu_btn.set_popover(self._profile_popover)
         profile_controls.append(self._profile_menu_btn)
 
-        # Selector de Idioma (ES / EN)
+        # Language selector (ES / EN)
         self._lang_menu_btn = Gtk.MenuButton(
             icon_name="preferences-desktop-locale-symbolic",
             tooltip_text=_("Cambiar idioma"),
@@ -380,7 +380,7 @@ class MainWindow(Adw.ApplicationWindow):
         self._lang_popover.set_child(lang_box)
         self._lang_menu_btn.set_popover(self._lang_popover)
 
-        # Selector de Tema / Acento de Interfaz (Carmesí Iron Man / Cian J.A.R.V.I.S.)
+        # Theme / UI Accent selector (Iron Man Crimson / J.A.R.V.I.S. Cyan)
         self._theme_menu_btn = Gtk.MenuButton(
             icon_name="color-select-symbolic",
             tooltip_text=_("Acento de Interfaz / Energía"),
@@ -405,7 +405,7 @@ class MainWindow(Adw.ApplicationWindow):
         self._theme_popover.set_child(theme_box)
         self._theme_menu_btn.set_popover(self._theme_popover)
 
-        # Botón de Notificaciones OSD (Activar / Silenciar)
+        # OSD Notifications button (Enable / Mute)
         self._notif_btn = Gtk.ToggleButton()
         self._notif_btn.add_css_class("flat")
         initial_notif_active = self._notification_adapter.enabled
@@ -422,11 +422,11 @@ class MainWindow(Adw.ApplicationWindow):
 
         box.append(self._main_header)
 
-        # Banner de repositorio corrupto (alerta persistente)
+        # Corrupted repository banner (persistent alert)
         self._corrupt_banner = Adw.Banner(title="", revealed=False)
         box.append(self._corrupt_banner)
 
-        # Barra de cambio de vista (ViewSwitcher)
+        # View switcher bar (ViewSwitcher)
         self._view_stack = Adw.ViewStack()
         self._view_stack.set_vexpand(True)
 
@@ -438,12 +438,12 @@ class MainWindow(Adw.ApplicationWindow):
         switcher_bar.set_margin_bottom(6)
         box.append(switcher_bar)
 
-        # Separador láser horizontal debajo del bloque de pestañas
+        # Horizontal laser divider below the tabs block
         switcher_sep = Gtk.Separator(orientation=Gtk.Orientation.HORIZONTAL)
         switcher_sep.add_css_class("laser-divider")
         box.append(switcher_sep)
 
-        # 1. Vista de Botones
+        # 1. Buttons View
         buttons_view = self._build_buttons_view()
         self._buttons_stack_page = self._view_stack.add_titled_with_icon(
             buttons_view,
@@ -452,7 +452,7 @@ class MainWindow(Adw.ApplicationWindow):
             "input-mouse-symbolic",
         )
 
-        # 2. Vista de Rendimiento (DPI)
+        # 2. Performance (DPI) View
         perf_view = self._build_performance_view()
         self._perf_stack_page = self._view_stack.add_titled_with_icon(
             perf_view,
@@ -461,7 +461,7 @@ class MainWindow(Adw.ApplicationWindow):
             "speedometer-symbolic",
         )
 
-        # 3. Vista de Iluminación (LED RGB)
+        # 3. Lighting (RGB LED) View
         lighting_view = self._build_lighting_view()
         self._lighting_stack_page = self._view_stack.add_titled_with_icon(
             lighting_view,
@@ -474,7 +474,7 @@ class MainWindow(Adw.ApplicationWindow):
         return box
 
     # -------------------------------------------------------------------------
-    # Vistas de Contenido: Botones (Esquema Visual + Lista de Preferencias)
+    # Content Views: Buttons (Visual Diagram + Preferences List)
     # -------------------------------------------------------------------------
     def _build_buttons_view(self) -> Gtk.Widget:
         paned = Gtk.Paned(orientation=Gtk.Orientation.HORIZONTAL)
@@ -488,7 +488,7 @@ class MainWindow(Adw.ApplicationWindow):
         paned.set_resize_start_child(True)
         paned.set_resize_end_child(True)
 
-        # Columna Izquierda: Esquema Visual del Ratón Logitech G502 HERO
+        # Left Column: Logitech G502 HERO Visual Diagram
         diagram_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
         diagram_box.set_size_request(380, -1)
         diagram_box.set_hexpand(True)
@@ -519,7 +519,7 @@ class MainWindow(Adw.ApplicationWindow):
         diagram_box.append(self._mouse_diagram)
         paned.set_start_child(diagram_box)
 
-        # Columna Derecha: Lista de Botones por Preferencias
+        # Right Column: Button Preferences List
         scrolled = Gtk.ScrolledWindow()
         scrolled.set_vexpand(True)
         scrolled.set_hexpand(True)
@@ -543,13 +543,13 @@ class MainWindow(Adw.ApplicationWindow):
                 row.set_subtitle_lines(1)
                 row.add_prefix(Gtk.Image.new_from_icon_name(icon_name))
 
-                # Pasar el cursor por la fila resalta el botón en el esquema del ratón
+                # Hovering over the row highlights the button on the mouse diagram
                 motion = Gtk.EventControllerMotion()
                 motion.connect("enter", lambda _c, _x, _y, bid=btn_id: self._mouse_diagram.highlight_button(bid))
                 motion.connect("leave", lambda _c, bid=btn_id: self._mouse_diagram.highlight_button(None))
                 row.add_controller(motion)
 
-                # Chip que muestra la acción asignada
+                # Chip showing the assigned action
                 chip = Gtk.Label(label=_("Sin asignar"))
                 chip.add_css_class("action-chip-empty")
                 chip.set_valign(Gtk.Align.CENTER)
@@ -557,7 +557,7 @@ class MainWindow(Adw.ApplicationWindow):
                 chip.set_max_width_chars(18)
                 row.add_suffix(chip)
 
-                # Botón para asignar/cambiar
+                # Button to assign/change
                 assign_btn = Gtk.Button(label=_("Cambiar"))
                 assign_btn.set_valign(Gtk.Align.CENTER)
                 assign_btn.connect("clicked", lambda _b, bid=btn_id, bname=btn_name: self._open_assign_dialog(bid, bname))
@@ -567,7 +567,7 @@ class MainWindow(Adw.ApplicationWindow):
                 self._button_rows[btn_id] = (row, chip)
                 self._button_row_widgets[btn_id] = (row, chip, assign_btn, btn_name)
 
-        # Banner / Tarjeta de Soporte Comunitario para la familia Logitech
+        # Community Support Banner / Card for the Logitech family
         self._community_group = Adw.PreferencesGroup()
         self._community_group.set_title(_("Comunidad y Calibración"))
         self._community_group.set_margin_top(24)
@@ -588,7 +588,7 @@ class MainWindow(Adw.ApplicationWindow):
         return paned
 
     # -------------------------------------------------------------------------
-    # Vistas de Contenido: Rendimiento (DPI)
+    # Content Views: Performance (DPI)
     # -------------------------------------------------------------------------
     def _build_performance_view(self) -> Gtk.Widget:
         scrolled = Gtk.ScrolledWindow()
@@ -602,7 +602,7 @@ class MainWindow(Adw.ApplicationWindow):
         dpi_group = self._dpi_group
         pref_page.add(dpi_group)
 
-        # Fila con valor actual grande
+        # Row with large current value
         self._dpi_row = Adw.ActionRow(title=_("Sensibilidad Principal"))
         dpi_row = self._dpi_row
         self._dpi_display_label = Gtk.Label(label="8000 DPI")
@@ -611,7 +611,7 @@ class MainWindow(Adw.ApplicationWindow):
         dpi_row.add_suffix(self._dpi_display_label)
         dpi_group.add(dpi_row)
 
-        # Deslizador de DPI
+        # DPI Slider
         slider_row = Adw.PreferencesRow()
         slider_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
         slider_box.set_margin_start(16)
@@ -626,7 +626,7 @@ class MainWindow(Adw.ApplicationWindow):
         self._dpi_scale.connect("value-changed", self._on_dpi_slider_changed)
         slider_box.append(self._dpi_scale)
 
-        # Botones de presets rápidos de DPI
+        # Quick DPI preset buttons
         preset_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
         preset_box.set_halign(Gtk.Align.CENTER)
         for dpi in QUICK_DPIS:
@@ -658,7 +658,7 @@ class MainWindow(Adw.ApplicationWindow):
         return scrolled
 
     # -------------------------------------------------------------------------
-    # Vistas de Contenido: Iluminación LED
+    # Content Views: LED Lighting
     # -------------------------------------------------------------------------
     def _build_lighting_view(self) -> Gtk.Widget:
         scrolled = Gtk.ScrolledWindow()
@@ -672,14 +672,14 @@ class MainWindow(Adw.ApplicationWindow):
         self._led_group = led_group
         pref_page.add(led_group)
 
-        # 1. Selector de Modo de Iluminación
+        # 1. Lighting Mode Selector
         self._led_mode_row = Adw.ComboRow(title=_("Efecto de Iluminación"))
         mode_strings = [_(name) for _mid, name in LED_MODE_OPTIONS]
         self._led_mode_row.set_model(Gtk.StringList.new(mode_strings))
         self._led_mode_row.connect("notify::selected", self._on_led_mode_row_changed)
         led_group.add(self._led_mode_row)
 
-        # 2. Fila de color actual y selector interactivo
+        # 2. Current color row and interactive picker
         self._color_row = Adw.ActionRow(
             title=_("Color de Iluminación"),
             subtitle=_("Haz clic en la muestra para abrir la paleta o introduce el código hexadecimal"),
@@ -700,7 +700,7 @@ class MainWindow(Adw.ApplicationWindow):
         self._color_row.add_suffix(self._color_hex_entry)
         led_group.add(self._color_row)
 
-        # 3. Presets rápidos de color (calibrados para G502 HERO)
+        # 3. Quick color presets (calibrated for G502 HERO)
         self._palette_row = Adw.PreferencesRow()
         palette_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
         palette_box.set_margin_start(16)
@@ -718,7 +718,7 @@ class MainWindow(Adw.ApplicationWindow):
             btn = Gtk.Button(tooltip_text=f"{name} ({hex_code})")
             btn.add_css_class("quick-color-btn")
 
-            # Cuadrado coloreado dentro del botón
+            # Colored swatch inside the button
             swatch = Gtk.Box()
             swatch.set_size_request(24, 24)
             self._apply_box_background(swatch, hex_code)
@@ -731,7 +731,7 @@ class MainWindow(Adw.ApplicationWindow):
         self._palette_row.set_child(palette_box)
         led_group.add(self._palette_row)
 
-        # 4. Velocidad / Duración del Efecto (para Respiración y Ciclo de Espectro)
+        # 4. Effect Speed / Duration (for Breathing and Color Cycle)
         self._duration_row = Adw.ActionRow(
             title=_("Velocidad del Efecto"),
             subtitle=_("Duración de cada pulsación o ciclo de color"),
@@ -765,7 +765,7 @@ class MainWindow(Adw.ApplicationWindow):
         self._duration_scale.connect("value-changed", self._on_duration_slider_changed)
         duration_box.append(self._duration_scale)
 
-        # Botones de presets de velocidad
+        # Speed preset buttons
         duration_presets_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
         duration_presets_box.set_halign(Gtk.Align.CENTER)
         self._duration_preset_buttons = []
@@ -791,7 +791,7 @@ class MainWindow(Adw.ApplicationWindow):
         return scrolled
 
     # -------------------------------------------------------------------------
-    # Lógica de Datos y Eventos
+    # Data and Event Logic
     # -------------------------------------------------------------------------
     def _create_app_row(self, app: Application, is_configured: bool) -> Gtk.ListBoxRow:
         row = Gtk.ListBoxRow()
@@ -834,7 +834,7 @@ class MainWindow(Adw.ApplicationWindow):
         return row
 
     def _check_corrupted_repository_status(self) -> bool:
-        """Verifica si el repositorio de perfiles está corrupto y actualiza el estado de la GUI."""
+        """Checks whether the profile repository is corrupted and updates the GUI state."""
         is_corrupt = getattr(self._profile_manager, "is_corrupted", False)
         if is_corrupt:
             backup_path = getattr(self._profile_manager, "corrupt_backup_path", None)
@@ -853,7 +853,7 @@ class MainWindow(Adw.ApplicationWindow):
 
     def _load_applications(self, select_app_id: str | None = None, force_refresh: bool = False):
         self._check_corrupted_repository_status()
-        """Descubre juegos instalados y organiza las secciones de configuradas (arriba) y no configuradas (abajo)."""
+        """Discovers installed games and organizes configured (top) and unconfigured (bottom) sections."""
         while child := self._configured_list_box.get_first_child():
             self._configured_list_box.remove(child)
         while child := self._unconfigured_list_box.get_first_child():
@@ -941,7 +941,7 @@ class MainWindow(Adw.ApplicationWindow):
         self._populate_profiles_dropdown(app.application_id, select_profile_id=select_profile_id)
 
     def select_application_by_id(self, app_id: str, profile_id: str | None = None) -> bool:
-        """Selecciona una aplicación por su ID en la barra lateral y carga su perfil en la interfaz."""
+        """Selects an application by ID in the sidebar and loads its profile into the UI."""
         target_row = None
         target_app = None
         is_configured = False
@@ -980,7 +980,7 @@ class MainWindow(Adw.ApplicationWindow):
         return True
 
     def _populate_profiles_dropdown(self, application_id: str, select_profile_id: str | None = None):
-        """Llena el desplegable de perfiles asociados a la aplicación."""
+        """Populates the profiles dropdown associated with the application."""
         self._updating_profile_dropdown = True
         try:
             profiles = list(self._profile_manager.get_profiles_for_application(application_id))
@@ -1027,10 +1027,10 @@ class MainWindow(Adw.ApplicationWindow):
             self._updating_profile_dropdown = False
 
     def _load_profile_into_ui(self, profile: Profile):
-        """Carga los datos de un perfil en todos los widgets de la interfaz."""
+        """Loads a profile's data into all UI widgets."""
         self._current_profile = profile
 
-        # Actualizar campos en la interfaz
+        # Update UI fields
         self._dpi_adjustment.set_value(profile.dpi.dpi)
         self._dpi_display_label.set_text(f"{profile.dpi.dpi} DPI")
 
@@ -1059,7 +1059,7 @@ class MainWindow(Adw.ApplicationWindow):
         finally:
             self._updating_lighting_ui = False
 
-        # Actualizar botones y esquema vectorial
+        # Update buttons and vector diagram
         self._refresh_button_assignments()
         self._sync_tray()
 
@@ -1163,7 +1163,7 @@ class MainWindow(Adw.ApplicationWindow):
             mode = LED_MODE_OPTIONS[selected_idx][0] if selected_idx < len(LED_MODE_OPTIONS) else "on"
             self._update_lighting_sensitivity(mode)
 
-        # Activar banner de soporte experimental solo si no es el G502 HERO (o modo vista previa local)
+        # Enable experimental support banner only if not G502 HERO (or local preview mode)
         if hasattr(self, "_community_banner"):
             show_banner = (variant.key != "g502_hero") or getattr(self, "_preview_hero_banner", False)
             if show_banner:
@@ -1404,7 +1404,7 @@ class MainWindow(Adw.ApplicationWindow):
         if not self._selected_app or not self._current_profile:
             return
 
-        # Guardar en repositorio
+        # Save to repository
         try:
             saved_profile = self._profile_manager.save_profile(self._current_profile)
             self._populate_profiles_dropdown(self._selected_app.application_id, select_profile_id=saved_profile.id)
@@ -1560,7 +1560,7 @@ class MainWindow(Adw.ApplicationWindow):
         self._show_toast(_("Idioma cambiado exitosamente."))
 
     def _on_change_theme_accent(self, accent: str) -> None:
-        """Cambia el acento de color de la interfaz en caliente y lo persiste."""
+        """Hot-swaps the UI color accent and persists it."""
         if hasattr(self, "_theme_popover") and self._theme_popover:
             self._theme_popover.popdown()
         clean_accent = "cyan" if accent == "cyan" else "crimson"
@@ -1584,7 +1584,7 @@ class MainWindow(Adw.ApplicationWindow):
                 logger.warning(f"No se pudo persistir el acento de interfaz: {e}")
 
     def _update_ui_texts(self) -> None:
-        # Títulos de ventana y cabecera
+        # Window and header titles
         if hasattr(self, "_window_title"):
             self._window_title.set_title(_("G502 Profile Manager"))
             if not self._selected_app:
@@ -1637,7 +1637,7 @@ class MainWindow(Adw.ApplicationWindow):
                 self._community_banner.set_title(_("Soporte experimental: Ayúdanos a calibrar este modelo reportando cualquier anomalía."))
             self._community_banner.set_button_label(_("Dar Feedback / Reportar"))
 
-        # Pestañas del ViewStack
+        # ViewStack Tabs
         if hasattr(self, "_buttons_stack_page"):
             self._buttons_stack_page.set_title(_("Botones"))
         if hasattr(self, "_perf_stack_page"):
@@ -1645,7 +1645,7 @@ class MainWindow(Adw.ApplicationWindow):
         if hasattr(self, "_lighting_stack_page"):
             self._lighting_stack_page.set_title(_("Iluminación LED"))
 
-        # Sidebar y búsqueda
+        # Sidebar and search
         if hasattr(self, "_sidebar_title"):
             self._sidebar_title.set_title(_("Mis Juegos y Apps"))
             self._sidebar_title.set_subtitle(_("Instalados en el sistema"))
@@ -1654,13 +1654,13 @@ class MainWindow(Adw.ApplicationWindow):
         if hasattr(self, "_app_search_entry"):
             self._app_search_entry.set_placeholder_text(_("Buscar juego o app..."))
 
-        # Diagrama y textos
+        # Diagram and labels
         if hasattr(self, "_diagram_title"):
             self._diagram_title.set_label(_("Esquema Interactivo G502 HERO"))
         if hasattr(self, "_diagram_subtitle"):
             self._diagram_subtitle.set_label(_("Haz clic en cualquier botón del ratón para asignar una acción"))
 
-        # Actualizar grupos y filas de la columna de botones
+        # Update button column groups and rows
         if hasattr(self, "_button_pref_groups"):
             for grp, gtitle in self._button_pref_groups:
                 grp.set_title(_(gtitle))
@@ -1670,7 +1670,7 @@ class MainWindow(Adw.ApplicationWindow):
                 assign_btn.set_label(_("Cambiar"))
         self._refresh_button_assignments()
 
-        # Actualizar vista de DPI
+        # Update DPI view
         if hasattr(self, "_dpi_group"):
             self._dpi_group.set_title(_("Sensibilidad del Sensor HERO 25K"))
             self._dpi_group.set_description(_("Ajusta los puntos por pulgada (DPI) para una puntería precisa"))
@@ -1682,7 +1682,7 @@ class MainWindow(Adw.ApplicationWindow):
         if hasattr(self, "_shift_row"):
             self._shift_row.set_title(_("DPI de Francotirador"))
 
-        # Actualizar vista de Iluminación LED
+        # Update LED Lighting view
         if hasattr(self, "_led_group"):
             self._led_group.set_title(_("Iluminación LIGHTSYNC RGB"))
             self._led_group.set_description(_("Personaliza el modo, color y efectos del logotipo G e indicador DPI"))
@@ -1702,7 +1702,7 @@ class MainWindow(Adw.ApplicationWindow):
             self._duration_row.set_title(_("Velocidad del Efecto"))
             self._duration_row.set_subtitle(_("Duración de cada pulsación o ciclo de color"))
 
-        # Actualizar paleta calibrada y botones de velocidad
+        # Update calibrated palette and speed buttons
         if hasattr(self, "_palette_label"):
             self._palette_label.set_label(_("Colores Calibrados G502:"))
         if hasattr(self, "_color_dialog_btn"):
@@ -1713,14 +1713,14 @@ class MainWindow(Adw.ApplicationWindow):
         if hasattr(self, "_current_variant") and self._current_variant:
             self._adapt_ui_to_variant(self._current_variant)
 
-        # Redibujar diagrama vectorial
+        # Redraw vector diagram
         if hasattr(self, "_mouse_diagram"):
             self._mouse_diagram.queue_draw()
 
-        # Refrescar sidebar (para insignias Configured / Configurado)
+        # Refresh sidebar (for Configured / Configurado badges)
         self._load_applications()
 
-        # Actualizar indicador de hardware en la cabecera
+        # Update hardware status indicator in the header
         self._update_mouse_hardware_status()
 
     def _on_app_search_changed(self, entry: Gtk.SearchEntry):

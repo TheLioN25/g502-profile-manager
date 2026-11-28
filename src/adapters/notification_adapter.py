@@ -1,8 +1,8 @@
 """
-Adaptador de notificaciones de escritorio y OSD para G502 Profile Manager.
+Desktop and OSD notification adapter for G502 Profile Manager.
 
-Proporciona notificaciones discretas mediante D-Bus nativo (org.freedesktop.Notifications)
-y fallback a notify-send para informar al usuario de cambios de perfil en pantalla completa.
+Provides discrete notifications over native D-Bus (org.freedesktop.Notifications)
+with a notify-send fallback to inform the user of profile switches in fullscreen.
 """
 
 from __future__ import annotations
@@ -19,9 +19,9 @@ from i18n import _
 
 class DesktopNotificationAdapter:
     """
-    Adaptador para el despacho de notificaciones OSD al conmutar perfiles.
-    Utiliza Gio.DBusConnection directamente para rendimiento de microsegundos,
-    con fallback a notify-send en caso de ser necesario.
+    Adapter for dispatching OSD notifications when switching profiles.
+    Uses Gio.DBusConnection directly for microsecond performance,
+    falling back to notify-send when necessary.
     """
 
     def __init__(
@@ -49,7 +49,7 @@ class DesktopNotificationAdapter:
         self._last_notification_key: tuple[str, str] | None = None
         self._last_notification_time: float = 0.0
 
-        # Parámetros del Cortacircuitos (Circuit Breaker)
+        # Circuit Breaker parameters
         self._max_burst_count = max_burst_count
         self._burst_window_sec = burst_window_sec
         self._circuit_cooldown_sec = circuit_cooldown_sec
@@ -58,7 +58,7 @@ class DesktopNotificationAdapter:
 
     @property
     def enabled(self) -> bool:
-        """Determina si las notificaciones OSD están habilitadas."""
+        """Whether OSD notifications are enabled."""
         return self._enabled
 
     @enabled.setter
@@ -66,7 +66,7 @@ class DesktopNotificationAdapter:
         self._enabled = bool(value)
 
     def _get_dbus_connection(self):
-        """Devuelve la conexión al bus de sesión, reintentando tras un fallo transitorio."""
+        """Return the session bus connection, retrying after transient failures."""
         if self._dbus_conn is not None:
             return self._dbus_conn
         now = time.monotonic()
@@ -92,16 +92,16 @@ class DesktopNotificationAdapter:
         force: bool = False,
     ) -> bool:
         """
-        Envía una notificación discreta de escritorio.
-        Configura hints transitorios para no interferir con juegos a pantalla completa.
-        Incluye protección debounce y cortacircuitos (circuit breaker) anti-ráfaga.
+        Send a discrete desktop notification.
+        Configures transient hints to avoid interfering with fullscreen games.
+        Includes debounce and anti-burst circuit-breaker protection.
         """
         if not self._enabled:
             return False
 
         now = time.monotonic()
 
-        # 1. Cortacircuitos (Circuit Breaker): supresión si el circuito está abierto
+        # 1. Circuit Breaker: suppress if the circuit is open
         if not force and now < self._circuit_open_until:
             logger.warning(
                 "Notificación OSD suprimida por Cortacircuitos (abierto por %.1fs más)",
@@ -109,14 +109,14 @@ class DesktopNotificationAdapter:
             )
             return False
 
-        # 2. Protección anti-spam / debounce para evitar bucles o mensajes idénticos consecutivos
+        # 2. Anti-spam / debounce protection to prevent loops or duplicate consecutive messages
         key = (title, body)
         if not force and self._last_notification_key == key:
             if (now - self._last_notification_time) < self._debounce_window_sec:
                 logger.debug("Notificación duplicada suprimida por debounce (%s)", key)
                 return True
 
-        # 3. Control de ráfagas para el cortacircuitos
+        # 3. Burst control for the circuit breaker
         if not force:
             self._notification_timestamps = [
                 t for t in self._notification_timestamps if (now - t) <= self._burst_window_sec
@@ -137,7 +137,7 @@ class DesktopNotificationAdapter:
 
         app_icon = icon or self._icon
 
-        # 1. Intento primario vía llamada D-Bus personalizada o Gio.DBusConnection nativo
+        # 1. Primary attempt via custom D-Bus call or native Gio.DBusConnection
         if self._custom_dbus_call is not None:
             try:
                 self._custom_dbus_call(title, body, app_icon, timeout_ms, synchronous_id)
@@ -185,7 +185,7 @@ class DesktopNotificationAdapter:
                 except Exception as e:
                     logger.debug("Error enviando notificación vía Gio D-Bus: %s", e)
 
-        # 2. Fallback secundario vía comando notify-send
+        # 2. Secondary fallback via notify-send command
         try:
             cmd = [
                 "notify-send",
@@ -216,7 +216,7 @@ class DesktopNotificationAdapter:
         force: bool = False,
     ) -> bool:
         """
-        Notifica al usuario que se activó un perfil para una aplicación/juego.
+        Notify the user that a profile was activated for an application or game.
         """
         title = f"🎯 {app_name}"
         body = f"{_('Perfil:')} {profile_name}  •  {dpi:,} DPI"
@@ -230,7 +230,7 @@ class DesktopNotificationAdapter:
 
     def notify_desktop_restored(self, dpi: int | None = None, force: bool = False) -> bool:
         """
-        Notifica que se restauró el perfil estándar de escritorio.
+        Notify that the standard desktop profile was restored.
         """
         title = f"🖥️ {_('Modo Escritorio')}"
         body = f"{_('Perfil de escritorio restaurado')}"

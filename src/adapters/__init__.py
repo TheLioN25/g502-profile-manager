@@ -1,5 +1,5 @@
 """
-Capa de adaptadores e integraciones para G502 Profile Manager.
+Adapters and integrations layer for G502 Profile Manager.
 """
 
 from .action_presets import (

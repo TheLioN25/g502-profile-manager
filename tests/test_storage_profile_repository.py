@@ -1,5 +1,5 @@
 """
-Pruebas unitarias para JsonProfileRepository.
+Unit tests for JsonProfileRepository.
 """
 
 import sys
@@ -105,7 +105,7 @@ class TestJsonProfileRepository(unittest.TestCase):
 
 
     def test_persistence_across_instances(self):
-        """Comprueba que una nueva instancia cargue exactamente los datos guardados en disco."""
+        """Verify that a new instance loads the exact data saved on disk."""
         self.repo.save(self.profile)
 
         new_repo = JsonProfileRepository(self.file_path)
@@ -144,7 +144,7 @@ class TestJsonProfileRepository(unittest.TestCase):
         self.repo.set_default_profile_id(self.app_id, "p-1234")
         self.assertEqual(self.repo.get_default_profile_id(self.app_id), "p-1234")
 
-        # Comprobar persistencia del default en nueva instancia
+        # Verify default persistence in new instance
         new_repo = JsonProfileRepository(self.file_path)
         self.assertEqual(new_repo.get_default_profile_id(self.app_id), "p-1234")
 
@@ -166,7 +166,7 @@ class TestJsonProfileRepository(unittest.TestCase):
     def test_dynamic_reload_on_external_modification(self):
         self.repo.save(self.profile)
 
-        # Simular otro proceso modificando el archivo JSON externamente
+        # Simulate another process modifying the JSON file externally
         other_repo = JsonProfileRepository(self.file_path)
         external_profile = Profile(
             name="External Update",
@@ -176,7 +176,7 @@ class TestJsonProfileRepository(unittest.TestCase):
         )
         other_repo.save(external_profile)
 
-        # La instancia original self.repo debe detectar el cambio y recargar
+        # Original instance self.repo must detect the change and reload
         fetched = self.repo.get_by_id("p-ext-99")
         self.assertIsNotNone(fetched)
         self.assertEqual(fetched.name, "External Update")
@@ -187,13 +187,13 @@ class TestJsonProfileRepository(unittest.TestCase):
         self.repo.set_default_profile_id(self.app_id, self.profile.id)
         self.assertEqual(self.repo.get_default_profile_id(self.app_id), self.profile.id)
 
-        # Eliminar
+        # Delete
         deleted = self.repo.delete(self.profile.id)
         self.assertTrue(deleted)
         self.assertIsNone(self.repo.get_by_id(self.profile.id))
         self.assertIsNone(self.repo.get_default_profile_id(self.app_id))
 
-        # Intentar eliminar de nuevo debe retornar False
+        # Attempting to delete again must return False
         self.assertFalse(self.repo.delete(self.profile.id))
         self.assertFalse(self.repo.delete("id_inexistente"))
 
@@ -211,12 +211,12 @@ class TestJsonProfileRepository(unittest.TestCase):
         self.assertTrue(repo.corrupt_backup_path.exists())
         self.assertEqual(repo.corrupt_backup_path.read_bytes(), raw_bytes)
 
-        # save() debe lanzar CorruptedProfileRepositoryError y no pisar el archivo corrupto
+        # save() must raise CorruptedProfileRepositoryError and not overwrite the corrupt file
         new_prof = Profile(name="New", application_id="test:app", dpi=800, profile_id="p-safe")
         with self.assertRaises(CorruptedProfileRepositoryError):
             repo.save(new_prof)
 
-        # El archivo original sigue intacto
+        # Original file remains intact
         self.assertEqual(corrupt_path.read_bytes(), raw_bytes)
 
     def test_concurrent_save_and_list(self):
@@ -236,7 +236,7 @@ class TestJsonProfileRepository(unittest.TestCase):
                         profile_id=f"p-th-{thread_idx}-{i}",
                     )
                     self.repo.save(p)
-                    # Lectura concurrente
+                    # Concurrent read
                     all_p = self.repo.list_all()
                     self.assertTrue(len(all_p) > 0)
             except Exception as e:
@@ -255,7 +255,7 @@ class TestJsonProfileRepository(unittest.TestCase):
     def test_multiprocess_concurrent_save_with_barrier(self):
         import multiprocessing
         file_path = Path(self.temp_dir.name) / "mp_profiles.json"
-        # Inicializar repositorio limpio
+        # Initialize clean repository
         repo = JsonProfileRepository(file_path)
 
         num_procs = 3
@@ -287,7 +287,7 @@ class TestJsonProfileRepository(unittest.TestCase):
     def test_file_lock_failure_raises_profile_lock_error(self):
         from storage.profile_repository import ProfileLockError
         lock_path = self.file_path.with_name(f"{self.file_path.name}.lock")
-        # Simular fallo creando un directorio con el nombre del lockfile para impedir open()
+        # Simulate failure by creating a directory with the lockfile name to block open()
         lock_path.mkdir(parents=True, exist_ok=True)
         try:
             p = Profile(name="LockFail", application_id="test:app", dpi=800, profile_id="p-lock")
@@ -321,7 +321,7 @@ class TestJsonProfileRepository(unittest.TestCase):
             with self.assertRaises(OSError):
                 self.repo.save(p)
                 
-        # Verificar que el perfil no quedó en memoria
+        # Verify the profile did not remain in memory
         self.assertIsNone(self.repo.get_by_id("p-rollback"))
 
     def test_delete_rollback_on_io_error(self):
@@ -352,34 +352,34 @@ class TestJsonProfileRepository(unittest.TestCase):
         self.assertEqual(self.repo.get_default_profile_id("test:app"), p1.id)
 
     def test_notifications_enabled_persistence(self):
-        # 1. Por defecto debe estar habilitado
+        # 1. Enabled by default
         self.assertTrue(self.repo.get_notifications_enabled())
 
-        # 2. Modificar y persistir
+        # 2. Modify and persist
         self.repo.set_notifications_enabled(False)
         self.assertFalse(self.repo.get_notifications_enabled())
 
-        # 3. Validar recarga desde una nueva instancia independiente
+        # 3. Validate reload from a new independent instance
         new_repo = JsonProfileRepository(self.repo.file_path)
         self.assertFalse(new_repo.get_notifications_enabled())
 
     def test_theme_accent_persistence(self):
-        # 1. Por defecto debe ser 'crimson'
+        # 1. Default must be 'crimson'
         self.assertEqual(self.repo.get_theme_accent(), "crimson")
 
-        # 2. Modificar y persistir 'cyan'
+        # 2. Modify and persist 'cyan'
         self.repo.set_theme_accent("cyan")
         self.assertEqual(self.repo.get_theme_accent(), "cyan")
 
-        # 3. Validar recarga desde una nueva instancia independiente
+        # 3. Validate reload from a new independent instance
         new_repo = JsonProfileRepository(self.repo.file_path)
         self.assertEqual(new_repo.get_theme_accent(), "cyan")
 
-        # 4. Volver a 'crimson'
+        # 4. Switch back to 'crimson'
         self.repo.set_theme_accent("crimson")
         self.assertEqual(self.repo.get_theme_accent(), "crimson")
 
-        # 4. Reactivar
+        # 4. Re-enable
         new_repo.set_notifications_enabled(True)
         self.assertTrue(new_repo.get_notifications_enabled())
         self.assertTrue(self.repo.get_notifications_enabled())
@@ -392,11 +392,11 @@ class TestJsonProfileRepository(unittest.TestCase):
             with self.assertRaises(OSError):
                 self.repo.set_notifications_enabled(False)
 
-        # Debe conservar el valor previo en memoria tras el fallo de escritura
+        # Must preserve previous in-memory value after write failure
         self.assertTrue(self.repo.get_notifications_enabled())
 
     def test_profile_repository_import_data_signature_defaults_to_overwrite_false(self):
-        """[M-01] Verifica que el protocolo ProfileRepository y JsonProfileRepository tengan overwrite=False por defecto."""
+        """[M-01] Verify that ProfileRepository protocol and JsonProfileRepository default to overwrite=False."""
         import inspect
         from storage.profile_repository import ProfileRepository
         sig_proto = inspect.signature(ProfileRepository.import_data)
@@ -405,7 +405,7 @@ class TestJsonProfileRepository(unittest.TestCase):
         self.assertFalse(sig_impl.parameters["overwrite"].default)
 
     def test_file_lock_creates_nested_parent_directories(self):
-        """[M-02] Verifica que _file_lock cree directorios padres recursivamente (parents=True)."""
+        """[M-02] Verify that _file_lock creates parent directories recursively (parents=True)."""
         nested_path = Path(self.temp_dir.name) / "deep" / "nested" / "dir" / "profiles.json"
         repo = JsonProfileRepository(nested_path)
         p = Profile("Test Nested", "app:nested", 1000)
@@ -413,7 +413,7 @@ class TestJsonProfileRepository(unittest.TestCase):
         self.assertTrue(nested_path.exists())
 
     def test_handle_corrupted_file_when_copy_fails_sets_backup_created_false(self):
-        """[M-03] Verifica que si shutil.copy2 falla durante _handle_corrupted_file, backup_path sea None."""
+        """[M-03] Verify that if shutil.copy2 fails during _handle_corrupted_file, backup_path is None."""
         from unittest.mock import patch
         with patch("shutil.copy2", side_effect=OSError("Read-only filesystem")):
             self.repo._handle_corrupted_file(ValueError("JSON corrupto"))

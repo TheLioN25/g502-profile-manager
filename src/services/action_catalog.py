@@ -1,10 +1,10 @@
 """
-Servicio de catálogo y plugins de acciones para aplicaciones y juegos.
+Action catalog and plugin service for applications and games.
 
-Inspirado en el sistema de asignaciones de Logitech G-HUB:
-- Organiza las acciones por categorías (Habilidades, Combate, Movimiento, Interfaz, Macros).
-- Carga manifiestos de presets modulares desde presets/ y ~/.config/g502-profile-manager/presets/.
-- Soporta el registro de acciones personalizadas por aplicación.
+Inspired by Logitech G HUB's assignment system:
+- Organizes actions by category (Abilities, Combat, Movement, Interface, Macros).
+- Loads modular preset manifests from presets/ and ~/.config/g502-profile-manager/presets/.
+- Supports registering custom actions per application.
 """
 
 from __future__ import annotations
@@ -17,7 +17,7 @@ from domain import Action, Application
 
 
 def _resolve_builtin_presets_dir() -> Path:
-    """Resuelve la ruta a los presets integrados tanto en desarrollo como en paquete instalado."""
+    """Resolve the path to built-in presets for both development and installed packages."""
     try:
         import importlib.resources as pkg_resources
         pkg_presets = Path(str(pkg_resources.files("services").joinpath("presets")))
@@ -49,32 +49,32 @@ IGNORED_GAME_PATTERNS = (
 
 def generate_default_game_actions(app_id: str, game_name: str) -> list[Action]:
     """
-    Genera automáticamente un catálogo estándar de acciones categorizadas para juegos
-    (Combate, Movimiento, Habilidades, Interacción) cuando se descarga un juego nuevo
-    de Steam o Epic Games.
+    Automatically generate a standard catalog of categorized game actions
+    (Combat, Movement, Abilities, Interaction) when a new Steam or Epic Games
+    title is detected.
     """
     safe_prefix = "".join(c if c.isalnum() else "_" for c in game_name.lower())[:8].strip("_") or "game"
     return [
-        # Combate
+        # Combat
         Action(f"{safe_prefix}_fire", "Disparo Principal", app_id, "Acción de ataque o disparo primario", "special", "button 1", "Combate"),
         Action(f"{safe_prefix}_aim", "Apuntar / Secundario", app_id, "Apuntar con mira o ataque alternativo", "special", "button 2", "Combate"),
         Action(f"{safe_prefix}_melee", "Ataque Cuerpo a Cuerpo", app_id, "Golpe cuerpo a cuerpo rápido", "key", "e", "Combate"),
         Action(f"{safe_prefix}_reload", "Recargar", app_id, "Recargar munición", "key", "r", "Combate"),
         Action(f"{safe_prefix}_weapon_switch", "Cambiar Arma", app_id, "Alternar armamento", "key", "q", "Combate"),
 
-        # Habilidades
+        # Abilities
         Action(f"{safe_prefix}_skill_1", "Habilidad 1", app_id, "Primera habilidad", "key", "1", "Habilidades"),
         Action(f"{safe_prefix}_skill_2", "Habilidad 2", app_id, "Segunda habilidad", "key", "2", "Habilidades"),
         Action(f"{safe_prefix}_skill_3", "Habilidad 3", app_id, "Tercera habilidad", "key", "3", "Habilidades"),
         Action(f"{safe_prefix}_ultimate", "Habilidad Definitiva (Ult)", app_id, "Habilidad de élite o definitiva", "key", "4", "Habilidades"),
 
-        # Movimiento
+        # Movement
         Action(f"{safe_prefix}_jump", "Saltar", app_id, "Saltar obstáculo", "key", "space", "Movimiento"),
         Action(f"{safe_prefix}_crouch", "Agacharse / Deslizarse", app_id, "Agacharse o deslizarse", "key", "leftctrl", "Movimiento"),
         Action(f"{safe_prefix}_sprint", "Correr", app_id, "Correr a gran velocidad", "key", "leftshift", "Movimiento"),
         Action(f"{safe_prefix}_dodge", "Esquivar", app_id, "Rodar o esquivar", "key", "c", "Movimiento"),
 
-        # Interacción
+        # Interaction
         Action(f"{safe_prefix}_interact", "Usar / Interactuar", app_id, "Abrir, saquear o interactuar", "key", "f", "Interacción"),
         Action(f"{safe_prefix}_map", "Mapa", app_id, "Abrir mapa de navegación", "key", "m", "Interacción"),
         Action(f"{safe_prefix}_inventory", "Inventario", app_id, "Abrir mochila o inventario", "key", "tab", "Interacción"),
@@ -84,8 +84,8 @@ def generate_default_game_actions(app_id: str, game_name: str) -> list[Action]:
 
 class ActionCatalogService:
     """
-    Gestiona el descubrimiento, categorización y carga de bibliotecas de acciones
-    para videojuegos y aplicaciones de software (Steam, Epic Games y escritorio).
+    Manages discovery, categorization, and loading of action libraries
+    for video games and software applications (Steam, Epic Games, and desktop).
     """
 
     def __init__(self, search_paths: Sequence[Path] | None = None):
@@ -94,16 +94,16 @@ class ActionCatalogService:
         else:
             self._search_paths = [Path(p) for p in search_paths]
 
-        # Estructura: app_id (casefold) -> {"name": str, "description": str, "actions": dict[str, Action]}
+        # Structure: app_id (casefold) -> {"name": str, "description": str, "actions": dict[str, Action]}
         self._catalogs: dict[str, dict] = {}
         self._alias_map: dict[str, str] = {}
         self.reload()
 
     def reload(self) -> None:
         """
-        Escanea las rutas configuradas y carga todos los manifiestos JSON de presets.
-        Los manifiestos encontrados en rutas posteriores sobreescriben o complementan
-        los anteriores (permitiendo al usuario personalizar presets integrados).
+        Scan configured paths and load all JSON preset manifests.
+        Manifests found in later paths override or extend earlier ones
+        (allowing users to customize built-in presets).
         """
         self._catalogs.clear()
         self._alias_map.clear()
@@ -121,7 +121,7 @@ class ActionCatalogService:
                     continue
 
     def _parse_and_register_manifest(self, data: dict) -> None:
-        """Parsea un diccionario de manifiesto y registra sus acciones."""
+        """Parse a manifest dictionary and register its actions."""
         if not isinstance(data, dict):
             return
 
@@ -179,10 +179,10 @@ class ActionCatalogService:
         self, application_id: str, exact_alias_only: bool = False
     ) -> str | None:
         """
-        Resuelve un identificador de aplicación o alias hacia la clave canónica del catálogo.
-        Soporta coincidencias exactas, prefijos (steam:, desktop:, etc.), alias registrados
-        y búsqueda por similitud normalizada para variantes de nombres o lanzadores.
-        Si exact_alias_only es True, solo admite coincidencia exacta o con prefijo/alias explícito.
+        Resolve an application identifier or alias to the canonical catalog key.
+        Supports exact matches, prefixes (steam:, desktop:, etc.), registered aliases,
+        and normalized similarity matching for launcher/name variants.
+        If exact_alias_only is True, only exact or explicit prefix/alias matches are allowed.
         """
         if not isinstance(application_id, str):
             return None
@@ -220,21 +220,21 @@ class ActionCatalogService:
         return None
 
     def get_alias_map(self) -> dict[str, str]:
-        """Devuelve una copia del mapa de alias a identificadores canónicos del catálogo."""
+        """Return a copy of the alias-to-canonical-catalog-ID map."""
         return dict(self._alias_map)
 
     def resolve_application_id(
         self, application_id: str, exact_alias_only: bool = False
     ) -> str | None:
-        """Resuelve un identificador de aplicación o alias hacia la clave canónica del catálogo."""
+        """Resolve an application identifier or alias to the canonical catalog key."""
         return self._resolve_app_key(application_id, exact_alias_only=exact_alias_only)
 
     def has_catalog(self, application_id: str) -> bool:
-        """Determina si existe un catálogo cargado para el identificador dado o sus alias."""
+        """Determine whether a catalog is loaded for the given ID or its aliases."""
         return self._resolve_app_key(application_id) is not None
 
     def get_application_name(self, application_id: str) -> str | None:
-        """Obtiene el nombre representativo del juego o aplicación en el catálogo."""
+        """Get the display name of the game or application in the catalog."""
         resolved = self._resolve_app_key(application_id)
         if not resolved:
             return None
@@ -243,7 +243,7 @@ class ActionCatalogService:
 
     def get_actions_for_application(self, application_id: str) -> tuple[Action, ...]:
         """
-        Retorna la lista completa de acciones disponibles para una aplicación.
+        Return the complete list of available actions for an application.
         """
         resolved = self._resolve_app_key(application_id)
         if not resolved:
@@ -257,8 +257,8 @@ class ActionCatalogService:
         self, application_id: str
     ) -> dict[str, list[Action]]:
         """
-        Retorna las acciones agrupadas por sus categorías (estilo Logitech G-HUB).
-        Ejemplo: {'Habilidades': [Action(...), ...], 'Combate': [...]}
+        Return actions grouped by category (Logitech G HUB style).
+        Example: {'Abilities': [Action(...), ...], 'Combat': [...]}
         """
         actions = self.get_actions_for_application(application_id)
         categories: dict[str, list[Action]] = {}
@@ -278,8 +278,8 @@ class ActionCatalogService:
         persist_user_preset: bool = False,
     ) -> bool:
         """
-        Registra una acción personalizada en el catálogo en tiempo de ejecución.
-        Opcionalmente la persiste en el directorio de usuario ~/.config/g502-profile-manager/presets/.
+        Register a custom action in the catalog at runtime.
+        Optionally persist it under the user directory ~/.config/g502-profile-manager/presets/.
         """
         if not isinstance(application_id, str) or not application_id.strip():
             return False
@@ -303,7 +303,7 @@ class ActionCatalogService:
         return True
 
     def _save_user_custom_preset(self, application_id: str) -> None:
-        """Persiste el catálogo de una aplicación en el directorio de usuario."""
+        """Persist an application's catalog in the user preset directory."""
         app_key = application_id.strip().casefold()
         catalog = self._catalogs.get(app_key)
         if not catalog:
@@ -340,10 +340,10 @@ class ActionCatalogService:
         persist: bool = True,
     ) -> list[str]:
         """
-        Sincroniza el catálogo con los juegos/apps instalados en el sistema (Steam y Epic Games).
-        Si se detecta un juego recién descargado que aún no tiene catálogo,
-        genera dinámicamente sus acciones en el acto para que estén disponibles inmediatamente.
-        Retorna los application_ids de los catálogos nuevos generados.
+        Synchronize the catalog with installed games/apps (Steam and Epic Games).
+        If a newly installed game lacks a catalog, dynamically generate its
+        actions on the fly so they are immediately available.
+        Return the application_ids of newly generated catalogs.
         """
         newly_added = []
         for app in installed_apps:
@@ -379,9 +379,9 @@ class ActionCatalogService:
 
     def populate_application_actions(self, application: Application) -> int:
         """
-        Rellena una instancia de dominio Application con todas las acciones
-        disponibles en el catálogo para su application_id.
-        Retorna el número de nuevas acciones añadidas.
+        Populate a domain Application instance with all actions
+        available in the catalog for its application_id.
+        Return the number of newly added actions.
         """
         if not isinstance(application, Application):
             raise TypeError("application debe ser una instancia de Application.")
@@ -400,9 +400,9 @@ class ActionCatalogService:
         installed_app_ids: set[str] | None = None,
     ) -> list[dict[str, str | int]]:
         """
-        Lista las aplicaciones con catálogo disponible.
-        Si se especifica installed_app_ids, filtra para mostrar ÚNICAMENTE
-        las aplicaciones que efectivamente están instaladas en el sistema.
+        List applications that have an available catalog.
+        If installed_app_ids is provided, filter to show ONLY
+        applications that are actually installed on the system.
         """
         result = []
         installed_resolved: set[str] | None = None

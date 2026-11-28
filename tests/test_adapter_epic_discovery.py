@@ -1,5 +1,5 @@
 """
-Pruebas unitarias para el descubrimiento de juegos de Epic Games en Linux.
+Unit tests for Epic Games discovery on Linux.
 """
 
 from dataclasses import FrozenInstanceError
@@ -113,7 +113,7 @@ class TestEpicDiscovery(unittest.TestCase):
         self.assertTrue(resolved[0].is_game)
 
     def test_epic_app_manifest_is_immutable(self) -> None:
-        """Verifica que EpicAppManifest sea una dataclass inmutable (frozen)."""
+        """Verify that EpicAppManifest is an immutable (frozen) dataclass."""
         manifest = EpicAppManifest(
             app_name="Sugar",
             title="Fall Guys",
@@ -124,7 +124,7 @@ class TestEpicDiscovery(unittest.TestCase):
             manifest.title = "Changed"  # type: ignore
 
     def test_discover_heroic_installed_apps_fallback_when_app_name_missing(self) -> None:
-        """Verifica que si app_name falta en el JSON, se use app_key como fallback."""
+        """Verify that if app_name is missing in the JSON, app_key is used as fallback."""
         dummy_data = {
             "GameWithoutAppName": {
                 "title": "Some Game",
@@ -144,7 +144,7 @@ class TestEpicDiscovery(unittest.TestCase):
             temp_path.unlink(missing_ok=True)
 
     def test_discover_lutris_epic_apps_mocked(self) -> None:
-        """Verifica el descubrimiento de juegos de Epic en la base de datos de Lutris."""
+        """Verify Epic game discovery in the Lutris database."""
         with tempfile.NamedTemporaryFile(suffix=".db", delete=False) as f:
             temp_db_path = Path(f.name)
 
@@ -180,7 +180,7 @@ class TestEpicDiscovery(unittest.TestCase):
             temp_db_path.unlink(missing_ok=True)
 
     def test_discover_lutris_epic_apps_missing_db(self) -> None:
-        """Verifica que si la base de datos no existe retorne una lista vacía de forma segura."""
+        """Verify that if the database does not exist, it safely returns an empty list."""
         nonexistent = Path(tempfile.gettempdir()) / "nonexistent_lutris_test.db"
         apps = discover_lutris_epic_apps(db_path=nonexistent)
         self.assertEqual(apps, [])

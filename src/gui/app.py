@@ -1,5 +1,5 @@
 """
-Aplicación principal GTK4 / Libadwaita para G502 Profile Manager.
+Main GTK4 / Libadwaita application for G502 Profile Manager.
 """
 
 from __future__ import annotations
@@ -13,7 +13,7 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import Adw, Gdk, Gio, GLib, Gtk
 
-# Establecer identificador de programa canónico para Wayland/X11 y gestores de ventanas (KDE Plasma / GNOME)
+# Set canonical program identifier for Wayland/X11 and window managers (KDE Plasma / GNOME)
 try:
     GLib.set_prgname("io.github.thelion.G502ProfileManager")
     GLib.set_application_name("G502 Profile Manager")
@@ -30,7 +30,7 @@ from storage import JsonProfileRepository
 
 class G502Application(Adw.Application):
     """
-    Controlador de la aplicación de escritorio Libadwaita para el gestor de perfiles G502.
+    Libadwaita desktop application controller for the G502 profile manager.
     """
 
     def __init__(self):
@@ -44,14 +44,14 @@ class G502Application(Adw.Application):
     def do_startup(self):
         Adw.Application.do_startup(self)
 
-        # Forzar tema oscuro moderno estilo Libadwaita / GNOME
+        # Force modern Libadwaita / GNOME dark theme
         style_manager = Adw.StyleManager.get_default()
         style_manager.set_color_scheme(Adw.ColorScheme.PREFER_DARK)
 
-        # Definir icono de ventana predeterminado en GTK
+        # Set default GTK window icon
         Gtk.Window.set_default_icon_name("io.github.thelion.G502ProfileManager")
 
-        # Cargar estilos CSS personalizados
+        # Load custom CSS styles
         css_path = Path(__file__).parent / "style.css"
         if css_path.exists():
             css_provider = Gtk.CssProvider()
@@ -64,7 +64,7 @@ class G502Application(Adw.Application):
                     Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION,
                 )
 
-        # Registrar directorios de iconos: paquete (wheel), desarrollo y usuario
+        # Register icon directories: package (wheel), development, and user
         icons_dirs: list[Path] = []
         try:
             import importlib.resources as pkg_resources

@@ -1,5 +1,5 @@
 """
-Pruebas unitarias para la capa de dominio de Profile y sus invariantes.
+Unit tests for the Profile domain layer and its invariants.
 """
 
 from dataclasses import FrozenInstanceError
@@ -7,7 +7,7 @@ from pathlib import Path
 import sys
 import unittest
 
-# Asegurar que 'src' esté en el path de Python
+# Ensure 'src' is in Python's path
 src_path = Path(__file__).resolve().parent.parent / "src"
 if str(src_path) not in sys.path:
     sys.path.insert(0, str(src_path))
@@ -63,9 +63,9 @@ class TestDomainDpiConfiguration(unittest.TestCase):
 
     def test_dpi_out_of_bounds(self):
         with self.assertRaises(ValueError):
-            DpiConfiguration(50)  # menor a 100
+            DpiConfiguration(50)  # less than 100
         with self.assertRaises(ValueError):
-            DpiConfiguration(30000)  # mayor a 25600
+            DpiConfiguration(30000)  # greater than 25600
 
     def test_shift_dpi_out_of_bounds(self):
         with self.assertRaises(ValueError):
@@ -80,7 +80,7 @@ class TestDomainDpiConfiguration(unittest.TestCase):
             DpiConfiguration(True)  # type: ignore
 
     def test_dpi_configuration_is_immutable(self) -> None:
-        """[M-01] Verifica que DpiConfiguration sea una dataclass inmutable (frozen=True)."""
+        """[M-01] Verify that DpiConfiguration is an immutable dataclass (frozen=True)."""
         dpi = DpiConfiguration(1600, shift_dpi=400)
         with self.assertRaises(FrozenInstanceError):
             dpi.dpi = 800  # type: ignore
@@ -105,7 +105,7 @@ class TestDomainAssignment(unittest.TestCase):
             Assignment(button=btn, action="no_es_una_accion")  # type: ignore
 
     def test_assignment_is_immutable(self) -> None:
-        """Verifica que Assignment sea una dataclass inmutable (frozen=True)."""
+        """Verify that Assignment is an immutable dataclass (frozen=True)."""
         btn = Button(button_id="G5", name="G5")
         act = Action(action_id="act_1", name="Act 1", application_id="app_1")
         assignment = Assignment(button=btn, action=act)
@@ -172,32 +172,32 @@ class TestDomainProfile(unittest.TestCase):
         self.assertEqual(self.profile.get_button_for_action(self.action_1), self.btn_g5)
 
     def test_invariant_button_has_only_one_action(self):
-        """Si se asigna otra acción al mismo botón, se reemplaza la anterior."""
+        """If another action is assigned to the same button, the previous one is replaced."""
         self.profile.assign(self.btn_g5, self.action_1)
         self.profile.assign(self.btn_g5, self.action_2)
 
         assignment = self.profile.get_assignment_for_button(self.btn_g5)
         self.assertEqual(assignment.action, self.action_2)
-        # La acción 1 ya no tiene botón asignado
+        # Action 1 no longer has an assigned button
         self.assertIsNone(self.profile.get_button_for_action(self.action_1))
         self.assertEqual(len(self.profile.list_assignments()), 1)
 
     def test_invariant_action_assigned_to_only_one_button(self):
-        """Si una acción se asigna a un nuevo botón, el botón anterior queda libre."""
+        """If an action is assigned to a new button, the previous button becomes free."""
         self.profile.assign(self.btn_g5, self.action_1)
-        # Movemos la acción 1 de G5 a G6
+        # Move action 1 from G5 to G6
         self.profile.assign(self.btn_g6, self.action_1)
 
-        # G5 ahora está libre
+        # G5 is now free
         self.assertIsNone(self.profile.get_assignment_for_button(self.btn_g5))
-        # G6 tiene la acción 1
+        # G6 has action 1
         assignment_g6 = self.profile.get_assignment_for_button(self.btn_g6)
         self.assertIsNotNone(assignment_g6)
         self.assertEqual(assignment_g6.action, self.action_1)
         self.assertEqual(len(self.profile.list_assignments()), 1)
 
     def test_cannot_assign_action_from_different_application(self):
-        """No se puede asignar una acción de otro juego a este perfil."""
+        """Cannot assign an action from another game to this profile."""
         blender_action = Action(
             action_id="extrude",
             name="Extruir",
@@ -211,7 +211,7 @@ class TestDomainProfile(unittest.TestCase):
         self.assertTrue(self.profile.unassign_button(self.btn_g5))
         self.assertIsNone(self.profile.get_assignment_for_button(self.btn_g5))
         self.assertIsNone(self.profile.get_button_for_action(self.action_1))
-        # Desasignar un botón ya libre retorna False
+        # Unassigning an already free button returns False
         self.assertFalse(self.profile.unassign_button(self.btn_g5))
 
     def test_unassign_action(self):
@@ -219,7 +219,7 @@ class TestDomainProfile(unittest.TestCase):
         self.assertTrue(self.profile.unassign_action(self.action_1))
         self.assertIsNone(self.profile.get_assignment_for_button(self.btn_g5))
         self.assertIsNone(self.profile.get_button_for_action(self.action_1))
-        # Desasignar una acción ya libre retorna False
+        # Unassigning an already free action returns False
         self.assertFalse(self.profile.unassign_action(self.action_1))
 
     def test_list_assignments_immutability(self):
@@ -268,16 +268,16 @@ class TestDomainProfile(unittest.TestCase):
 
     def test_led_mode_validation(self):
         with self.assertRaises(ValueError):
-            self.profile.set_led_mode("rainbow")  # modo desconocido
+            self.profile.set_led_mode("rainbow")  # unknown mode
 
         with self.assertRaises(ValueError):
-            self.profile.set_led_mode("on", duration=1500)  # duración no permitida en 'on'
+            self.profile.set_led_mode("on", duration=1500)  # duration not allowed in 'on'
 
         with self.assertRaises(ValueError):
-            self.profile.set_led_mode("off", duration=1000)  # duración no permitida en 'off'
+            self.profile.set_led_mode("off", duration=1000)  # duration not allowed in 'off'
 
         with self.assertRaises(ValueError):
-            self.profile.set_led_mode("breathing", duration=-100)  # duración <= 0
+            self.profile.set_led_mode("breathing", duration=-100)  # duration <= 0
 
         with self.assertRaises(TypeError):
             self.profile.set_led_mode("cycle", duration="fast")  # type: ignore

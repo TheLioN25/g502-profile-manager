@@ -1,3 +1,3 @@
 """
-Paquete de pruebas para G502 Profile Manager.
+Test package for G502 Profile Manager.
 """

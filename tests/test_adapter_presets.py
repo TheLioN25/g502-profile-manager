@@ -1,5 +1,5 @@
 """
-Pruebas unitarias para el catálogo de Action Presets.
+Unit tests for the Action Presets catalog.
 """
 
 from pathlib import Path
@@ -46,7 +46,7 @@ class TestActionPresets(unittest.TestCase):
         self.assertGreater(added, 0)
         self.assertEqual(len(app.list_actions()), added)
 
-        # Si volvemos a poblar, no debe duplicar
+        # Re-populating must not create duplicates
         second_run = populate_application_actions(app)
         self.assertEqual(second_run, 0)
 

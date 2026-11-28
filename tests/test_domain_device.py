@@ -1,5 +1,5 @@
 """
-Pruebas unitarias para la entidad Device, Button, DeviceCapabilities y DeviceVariant.
+Unit tests for the Device, Button, DeviceCapabilities, and DeviceVariant entities.
 """
 
 import sys
@@ -92,40 +92,40 @@ class TestDomainDevice(unittest.TestCase):
         }
         self.assertEqual(set(G502_VARIANTS.keys()), expected_keys)
 
-        # Proteus Core: 12.000 DPI, 1 zona azul, sin batería
+        # Proteus Core: 12,000 DPI, 1 blue zone, no battery
         core = G502_VARIANTS["g502_proteus_core"]
         self.assertEqual(core.capabilities.max_dpi, 12000)
         self.assertEqual(core.capabilities.led_zones, 1)
         self.assertFalse(core.capabilities.has_rgb)
         self.assertFalse(core.capabilities.has_battery)
 
-        # Proteus Spectrum: 12.000 DPI, 2 zonas RGB, sin batería
+        # Proteus Spectrum: 12,000 DPI, 2 RGB zones, no battery
         spectrum = G502_VARIANTS["g502_proteus_spectrum"]
         self.assertEqual(spectrum.capabilities.max_dpi, 12000)
         self.assertEqual(spectrum.capabilities.led_zones, 2)
         self.assertTrue(spectrum.capabilities.has_rgb)
         self.assertFalse(spectrum.capabilities.has_battery)
 
-        # HERO: 25.600 DPI, 2 zonas RGB, sin batería
+        # HERO: 25,600 DPI, 2 RGB zones, no battery
         hero = G502_VARIANTS["g502_hero"]
         self.assertEqual(hero.capabilities.max_dpi, 25600)
         self.assertEqual(hero.capabilities.led_zones, 2)
         self.assertTrue(hero.capabilities.has_rgb)
         self.assertFalse(hero.capabilities.has_battery)
 
-        # LIGHTSPEED: 25.600 DPI, 2 zonas RGB, CON batería
+        # LIGHTSPEED: 25,600 DPI, 2 RGB zones, WITH battery
         lightspeed = G502_VARIANTS["g502_lightspeed"]
         self.assertEqual(lightspeed.capabilities.max_dpi, 25600)
         self.assertTrue(lightspeed.capabilities.has_battery)
 
-        # G502 X: 25.600 DPI, SIN iluminación RGB
+        # G502 X: 25,600 DPI, NO RGB lighting
         x = G502_VARIANTS["g502_x"]
         self.assertEqual(x.capabilities.max_dpi, 25600)
         self.assertFalse(x.capabilities.has_lighting)
         self.assertEqual(x.capabilities.led_zones, 0)
         self.assertFalse(x.capabilities.has_rgb)
 
-        # G502 X Wireless / PLUS: 25.600 DPI, 8 zonas Lightform RGB, CON batería
+        # G502 X Wireless / PLUS: 25,600 DPI, 8 Lightform RGB zones, WITH battery
         x_plus = G502_VARIANTS["g502_x_wireless"]
         self.assertEqual(x_plus.capabilities.max_dpi, 25600)
         self.assertTrue(x_plus.capabilities.has_lighting)
@@ -136,7 +136,7 @@ class TestDomainDevice(unittest.TestCase):
         self.assertEqual(get_variant_by_key("g502_hero"), G502_VARIANTS["g502_hero"])
         self.assertEqual(get_variant_by_key("G502_LIGHTSPEED"), G502_VARIANTS["g502_lightspeed"])
         self.assertEqual(get_variant_by_key("g502_x"), G502_VARIANTS["g502_x"])
-        # Fallback a HERO si la key es desconocida
+        # Fallback to HERO if the key is unknown
         self.assertEqual(get_variant_by_key("inexistente"), DEFAULT_VARIANT)
         self.assertEqual(get_variant_by_key(""), DEFAULT_VARIANT)
 
@@ -152,24 +152,24 @@ class TestDomainDevice(unittest.TestCase):
 
     def test_device_capabilities_defaults_and_immutability(self) -> None:
         """
-        [M-01, M-02, M-03, M-04] Verifica valores por defecto e inmutabilidad de DeviceCapabilities.
+        [M-01, M-02, M-03, M-04] Verify defaults and immutability of DeviceCapabilities.
         """
         caps = DeviceCapabilities()
 
-        # M-02: Iluminación habilitada por defecto
+        # M-02: Lighting enabled by default
         self.assertTrue(caps.has_lighting)
 
-        # M-03: RGB habilitado por defecto
+        # M-03: RGB enabled by default
         self.assertTrue(caps.has_rgb)
 
-        # M-04: Batería desactivada por defecto (cableado)
+        # M-04: Battery disabled by default (wired)
         self.assertFalse(caps.has_battery)
 
-        # Valores canónicos base adicionales
+        # Additional canonical base values
         self.assertEqual(caps.max_dpi, 25600)
         self.assertEqual(caps.led_zones, 2)
 
-        # M-01: Inmutabilidad (frozen=True)
+        # M-01: Immutability (frozen=True)
         with self.assertRaises(FrozenInstanceError):
             caps.max_dpi = 12000  # type: ignore
 
@@ -177,7 +177,7 @@ class TestDomainDevice(unittest.TestCase):
             caps.has_lighting = False  # type: ignore
 
     def test_button_immutability(self) -> None:
-        """Verifica que Button sea una dataclass inmutable (frozen=True)."""
+        """Verify that Button is an immutable dataclass (frozen=True)."""
         btn = Button(button_id="G5", name="Botón Adelante")
         with self.assertRaises(FrozenInstanceError):
             btn.name = "Modificado"  # type: ignore
