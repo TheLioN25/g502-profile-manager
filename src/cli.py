@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Interfaz de línea de comandos unificada (CLI) para G502 Profile Manager.
+Unified command-line interface (CLI) for G502 Profile Manager.
 """
 
 from __future__ import annotations
@@ -9,7 +9,7 @@ import argparse
 from pathlib import Path
 import sys
 
-# Asegurar importaciones relativas
+# Ensure relative imports resolve correctly
 current_dir = Path(__file__).resolve().parent
 if str(current_dir) not in sys.path:
     sys.path.insert(0, str(current_dir))
@@ -95,7 +95,7 @@ def cmd_create(args):
     if profile.led_color:
         print(f"Color LED: {profile.led_color}")
 
-    # Indicar si el catálogo cargó acciones disponibles
+    # Indicate whether the catalog loaded available actions
     actions = catalog.get_actions_for_application(args.app_id)
     if actions:
         categories = catalog.get_categories_for_application(args.app_id)
@@ -107,13 +107,13 @@ def cmd_create(args):
 def cmd_presets(args):
     _repo, _mgr, discovery, _ad, catalog = get_services()
 
-    # Sincronizar catálogo al vuelo con aplicaciones instaladas en Steam y Epic Games
+    # Sync catalog on the fly with installed Steam and Epic Games apps
     installed_apps = discovery.discover_all_applications()
     catalog.sync_with_installed_applications(installed_apps)
     installed_ids = {a.application_id for a in installed_apps}
 
     if not args.app_id or args.app_id.strip() == "list":
-        # Mostrar únicamente las aplicaciones con catálogo instaladas en tu equipo
+        # Show only applications with a catalog that are installed on this system
         catalogs = catalog.list_supported_applications(installed_app_ids=installed_ids)
         print("\nJuegos y aplicaciones con catálogo de acciones (detectados en tu sistema):")
         print("=========================================================================")
@@ -184,7 +184,7 @@ def cmd_assign(args):
     repo, manager, _disc, _ad, catalog = get_services()
     profile = manager.get_profile(args.profile_id)
     if not profile:
-        # Buscar por prefijo de ID
+        # Search by ID prefix
         matching = [p for p in repo.list_all() if p.id.startswith(args.profile_id)]
         if len(matching) == 1:
             profile = matching[0]
@@ -194,7 +194,7 @@ def cmd_assign(args):
 
     button = Button(button_id=args.button.upper(), name=f"Botón {args.button.upper()}")
 
-    # Verificar si coincide con un preset
+    # Check if it matches a preset
     presets = get_preset_actions_for_application(profile.application_id)
     preset_match = next((p for p in presets if p.action_id == args.action_id), None)
 
@@ -451,7 +451,7 @@ def cmd_install_desktop(args):
     desktop_dest_dir.mkdir(parents=True, exist_ok=True)
     icons_dest_dir.mkdir(parents=True, exist_ok=True)
 
-    # 1. Asegurar archivo index.theme en ~/.local/share/icons/hicolor para que gtk-update-icon-cache no falle
+    # 1. Ensure index.theme exists in ~/.local/share/icons/hicolor so gtk-update-icon-cache does not fail
     hicolor_theme_file = hicolor_root / "index.theme"
     if not hicolor_theme_file.exists():
         system_index = Path("/usr/share/icons/hicolor/index.theme")
@@ -463,7 +463,7 @@ def cmd_install_desktop(args):
                 encoding="utf-8",
             )
 
-    # 2. Instalar icono SVG vectorial en scalable, ~/.local/share/icons y pixmaps
+    # 2. Install scalable SVG icon in scalable, ~/.local/share/icons, and pixmaps
     src_icon = repo_root / "data" / "icons" / "io.github.thelion.G502ProfileManager.svg"
     src_png_512 = repo_root / "data" / "icons" / "io.github.thelion.G502ProfileManager_512x512.png"
     dest_icon = icons_dest_dir / "io.github.thelion.G502ProfileManager.svg"
@@ -480,7 +480,7 @@ def cmd_install_desktop(args):
         shutil.copy2(src_png_512, loose_icons / "io.github.thelion.G502ProfileManager.png")
         shutil.copy2(src_png_512, pixmaps_dir / "io.github.thelion.G502ProfileManager.png")
 
-    # 3. Instalar versiones rasterizadas PNG multi-resolución para barras de tareas (KDE Plasma, GNOME, XFCE)
+    # 3. Install multi-resolution PNG icons for taskbars (KDE Plasma, GNOME, XFCE)
     sizes = [16, 22, 24, 32, 48, 64, 128, 256, 512]
     for sz in sizes:
         png_src = repo_root / "data" / "icons" / f"io.github.thelion.G502ProfileManager_{sz}x{sz}.png"
@@ -522,7 +522,7 @@ StartupWMClass=io.github.thelion.G502ProfileManager
     dest_desktop.chmod(0o755)
     print(f"• Acceso directo instalado: {dest_desktop}")
 
-    # Actualizar bases de datos del entorno de escritorio y caché de iconos
+    # Update desktop environment databases and icon cache
     for cmd in [
         ["update-desktop-database", str(desktop_dest_dir)],
         ["kbuildsycoca6", "--noincremental"],
@@ -569,7 +569,7 @@ def cmd_uninstall_desktop(args):
         pixmaps_png.unlink()
         removed = True
 
-    # Eliminar iconos rasterizados PNG
+    # Remove rasterized PNG icons
     hicolor_root = Path.home() / ".local/share/icons/hicolor"
     sizes = [16, 22, 24, 32, 48, 64, 128, 256, 512]
     for sz in sizes:
@@ -578,7 +578,7 @@ def cmd_uninstall_desktop(args):
             sz_icon.unlink()
             removed = True
 
-    # Actualizar cachés tras desinstalación
+    # Refresh caches after uninstallation
     for cmd in [
         ["update-desktop-database", str(Path.home() / ".local/share/applications")],
         ["kbuildsycoca6", "--noincremental"],
@@ -628,7 +628,7 @@ WantedBy=default.target
     service_file.write_text(service_content, encoding="utf-8")
     print(f"• Archivo de servicio creado: {service_file}")
 
-    # Recargar systemd y habilitar/arrancar servicio
+    # Reload systemd and enable/start service
     subprocess.run(["systemctl", "--user", "daemon-reload"], check=False)
     subprocess.run(["systemctl", "--user", "enable", "--now", "g502-profile-manager.service"], check=False)
 
@@ -656,7 +656,7 @@ def cmd_uninstall_service(args):
 
     service_file = Path.home() / ".config/systemd/user/g502-profile-manager.service"
 
-    # Detener y deshabilitar
+    # Stop and disable
     subprocess.run(["systemctl", "--user", "stop", "g502-profile-manager.service"], check=False)
     subprocess.run(["systemctl", "--user", "disable", "g502-profile-manager.service"], check=False)
 

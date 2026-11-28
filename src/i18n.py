@@ -1,9 +1,9 @@
 """
-Módulo central de Internacionalización (i18n) para G502 Profile Manager.
+Central Internationalization (i18n) module for G502 Profile Manager.
 
-Provee traducción estándar mediante _(texto), persistencia atómica
-de las preferencias del usuario (~/.config/g502-preferences.json) y
-soporte bilingüe completo (Español / Inglés).
+Provides standard translation via _(text), atomic persistence of user
+preferences (~/.config/g502-preferences.json), and full bilingual support
+(Spanish / English).
 """
 
 from __future__ import annotations
@@ -22,14 +22,14 @@ AVAILABLE_LANGUAGES: dict[str, str] = {
 }
 
 def get_default_preferences_file() -> Path:
-    """Fuente canónica y dinámica del archivo de preferencias de usuario."""
+    """Canonical dynamic source for the user preferences file."""
     return Path.home() / ".config/g502-preferences.json"
 
 
 DEFAULT_LANGUAGE: str = "es"
 DEFAULT_PREFERENCES_FILE: Path = get_default_preferences_file()
 
-# Catálogo completo de traducciones al Inglés (Español es el idioma base)
+# Complete English translation catalog (Spanish is the base language)
 TRANSLATIONS_EN: dict[str, str] = {
     # Ventana Principal y HeaderBar
     "G502 Profile Manager": "G502 Profile Manager",
@@ -379,9 +379,9 @@ TRANSLATIONS_EN: dict[str, str] = {
 
 def detect_system_language() -> str:
     """
-    Detecta automáticamente el idioma preferido según la configuración regional del sistema.
-    Si el entorno (LC_ALL, LC_MESSAGES, LANG, LANGUAGE) inicia con 'es', devuelve 'es'.
-    De lo contrario, devuelve 'en'.
+    Automatically detect preferred language from system locale settings.
+    If environment (LC_ALL, LC_MESSAGES, LANG, LANGUAGE) starts with 'es', return 'es'.
+    Otherwise return 'en'.
     """
     for var_name in ("LC_ALL", "LC_MESSAGES", "LANG", "LANGUAGE"):
         val = os.environ.get(var_name, "").strip().lower()
@@ -403,8 +403,8 @@ def detect_system_language() -> str:
 
 class I18nManager:
     """
-    Gestor singleton de internacionalización.
-    Controla el idioma activo, la persistencia en disco y los despachos reactivos.
+    Singleton internationalization manager.
+    Controls the active language, disk persistence, and reactive callbacks.
     """
 
     def __init__(self, preferences_file: Path | str | None = None):
@@ -422,18 +422,18 @@ class I18nManager:
         return self._preferences_file
 
     def set_preferences_file(self, path: Path | str) -> None:
-        """Modifica la ruta de almacenamiento (útil para tests unitarios aislados)."""
+        """Update storage path (useful for isolated unit tests)."""
         self._preferences_file = Path(path).expanduser().resolve()
         self._load_preferences()
 
     def get_language(self) -> str:
-        """Devuelve el código del idioma activo ('es' o 'en')."""
+        """Return active language code ('es' or 'en')."""
         return self._current_language
 
     def set_language(self, lang_code: str, persist: bool = True) -> None:
         """
-        Establece el idioma activo, guarda en disco si persist=True
-        y notifica a los observadores registrados.
+        Set the active language, save to disk if persist=True,
+        and notify registered observers.
         """
         code = lang_code.strip().lower()
         if code not in AVAILABLE_LANGUAGES:
@@ -454,19 +454,19 @@ class I18nManager:
                 logger.error("Error en callback de cambio de idioma: %s", e)
 
     def register_callback(self, callback: Callable[[str], None]) -> None:
-        """Registra un observador que se invocará cuando cambie el idioma."""
+        """Register an observer to be invoked when the language changes."""
         if callback not in self._callbacks:
             self._callbacks.append(callback)
 
     def unregister_callback(self, callback: Callable[[str], None]) -> None:
-        """Elimina un observador registrado."""
+        """Remove a registered observer."""
         if callback in self._callbacks:
             self._callbacks.remove(callback)
 
     def translate(self, text: str) -> str:
         """
-        Traduce el texto dado al idioma activo.
-        Si está en 'es' o la clave no existe en el catálogo, retorna el texto original.
+        Translate the given text to the active language.
+        If active language is 'es' or the key is missing, return the original text.
         """
         if not text or self._current_language == "es":
             return text
@@ -474,7 +474,7 @@ class I18nManager:
         return TRANSLATIONS_EN.get(text, text)
 
     def _load_preferences(self) -> None:
-        """Carga la preferencia de idioma desde el archivo JSON de configuración."""
+        """Load language preference from the JSON config file."""
         if not self._preferences_file.exists():
             self._current_language = detect_system_language()
             try:
@@ -498,7 +498,7 @@ class I18nManager:
             logger.warning("No se pudo leer preferencias de idioma desde %s: %s", self._preferences_file, e)
 
     def _save_preferences(self) -> None:
-        """Guarda la preferencia de idioma en disco de forma atómica."""
+        """Atomically save the language preference to disk."""
         try:
             self._preferences_file.parent.mkdir(parents=True, exist_ok=True)
             tmp_file = self._preferences_file.with_suffix(f".tmp.{os.getpid()}")
@@ -523,55 +523,55 @@ class I18nManager:
             logger.error("Error al guardar preferencias de idioma en %s: %s", self._preferences_file, e)
 
 
-# Instancia singleton global
+# Global singleton instance
 _manager = I18nManager()
 
 
 def gettext(text: str) -> str:
-    """Función canónica de traducción."""
+    """Canonical translation function."""
     return _manager.translate(text)
 
 
 def _(text: str) -> str:
-    """Alias estándar gettext para internacionalización."""
+    """Standard gettext alias for internationalization."""
     return _manager.translate(text)
 
 
 def get_language() -> str:
-    """Retorna el idioma actual ('es' o 'en')."""
+    """Return current language ('es' or 'en')."""
     return _manager.get_language()
 
 
 def set_language(lang_code: str, persist: bool = True) -> None:
-    """Establece el idioma activo ('es' o 'en')."""
+    """Set active language ('es' or 'en')."""
     _manager.set_language(lang_code, persist=persist)
 
 
 def get_available_languages() -> dict[str, str]:
-    """Retorna los idiomas disponibles {'es': 'Español', 'en': 'English'}."""
+    """Return available languages {'es': 'Español', 'en': 'English'}."""
     return dict(AVAILABLE_LANGUAGES)
 
 
 def register_language_change_callback(callback: Callable[[str], None]) -> None:
-    """Registra una función a ejecutar cuando el idioma cambie."""
+    """Register a callback to run when the language changes."""
     _manager.register_callback(callback)
 
 
 def unregister_language_change_callback(callback: Callable[[str], None]) -> None:
-    """Elimina la función registrada."""
+    """Remove the registered callback."""
     _manager.unregister_callback(callback)
 
 
 def set_preferences_file(path: Path | str) -> None:
-    """Configura el archivo de preferencias (usado en tests unitarios)."""
+    """Configure preferences file path (used in unit tests)."""
     _manager.set_preferences_file(path)
 
 
 def reload_preferences() -> None:
-    """Recarga las preferencias de disco."""
+    """Reload preferences from disk."""
     _manager._load_preferences()
 
 
 def detect_language() -> str:
-    """Retorna el idioma detectado automáticamente del entorno del sistema."""
+    """Return language auto-detected from the system environment."""
     return detect_system_language()

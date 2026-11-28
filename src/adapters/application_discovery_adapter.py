@@ -1,5 +1,5 @@
 """
-Adaptador para el descubrimiento unificado de aplicaciones (Steam y entradas .desktop).
+Adapter for unified application discovery (Steam and .desktop entries).
 """
 
 from __future__ import annotations
@@ -33,8 +33,8 @@ DEFAULT_STEAM_LIBRARYFOLDERS_FILE = (
 
 class ApplicationDiscoveryAdapter:
     """
-    Coordina el descubrimiento de aplicaciones instaladas procedentes de diversas fuentes
-    (Steam, Epic Games y entradas .desktop) y las transforma en entidades de dominio 'Application'.
+    Coordinates discovery of installed applications from multiple sources
+    (Steam, Epic Games, and .desktop entries) and converts them into 'Application' domain entities.
     """
 
     def __init__(
@@ -47,7 +47,7 @@ class ApplicationDiscoveryAdapter:
         self._cached_all: tuple[Application, ...] | None = None
 
     def invalidate_cache(self) -> None:
-        """Invalida la caché en memoria de aplicaciones descubiertas."""
+        """Invalidate the in-memory cache of discovered applications."""
         self._cached_all = None
 
     def discover_steam_applications(
@@ -56,8 +56,8 @@ class ApplicationDiscoveryAdapter:
         shortcuts_finder: Callable[..., list[SteamShortcut]] = discover_steam_shortcuts,
     ) -> list[Application]:
         """
-        Descubre juegos de Steam instalados (tanto oficiales como accesos directos
-        non-steam en shortcuts.vdf) y los transforma en entidades Application.
+        Discover installed Steam games (both official apps and non-Steam
+        shortcuts in shortcuts.vdf) and convert them into Application entities.
         """
         steam_apps: list[SteamAppManifest] = []
         if not (reader is discover_installed_steam_apps and not self._steam_file.exists()):
@@ -76,7 +76,7 @@ class ApplicationDiscoveryAdapter:
                 is_game=True,
             )
 
-        # Descubrir accesos directos (Non-Steam Games en shortcuts.vdf)
+        # Discover shortcuts (Non-Steam Games in shortcuts.vdf)
         steam_root = self._steam_file.parent.parent if self._steam_file.exists() else None
         try:
             shortcuts = shortcuts_finder(steam_root=steam_root)
@@ -104,8 +104,8 @@ class ApplicationDiscoveryAdapter:
         finder: Callable[[], list[EpicAppManifest]] = discover_all_installed_epic_apps,
     ) -> list[Application]:
         """
-        Descubre juegos de Epic Games instalados en Linux (Heroic, Legendary, Lutris)
-        y los transforma en entidades Application.
+        Discover Epic Games titles installed on Linux (Heroic, Legendary, Lutris)
+        and convert them into Application entities.
         """
         epic_apps = finder()
         applications: list[Application] = []
@@ -127,8 +127,8 @@ class ApplicationDiscoveryAdapter:
         parser: Callable[[Path], DesktopEntry | None] = parse_desktop_entry,
     ) -> list[Application]:
         """
-        Descubre aplicaciones de escritorio estándar mediante archivos .desktop
-        y las transforma en entidades Application del dominio.
+        Discover standard desktop applications via .desktop files
+        and convert them into Application domain entities.
         """
         desktop_files = finder(self._desktop_dirs)
         apps_by_id: dict[str, Application] = {}
@@ -155,8 +155,8 @@ class ApplicationDiscoveryAdapter:
 
     def discover_all_applications(self, force_refresh: bool = False) -> tuple[Application, ...]:
         """
-        Devuelve el conjunto completo de aplicaciones descubiertas (Steam + Epic Games + Desktop),
-        desduplicadas por application_id.
+        Return the complete set of discovered applications (Steam + Epic Games + Desktop),
+        deduplicated by application_id.
         """
         if not force_refresh and self._cached_all is not None:
             return self._cached_all
@@ -167,16 +167,16 @@ class ApplicationDiscoveryAdapter:
 
         combined: dict[str, Application] = {}
 
-        # 1. Priorizar Steam para juegos de Steam
+        # 1. Prioritize Steam for Steam games
         for app in steam_apps:
             combined[app.application_id] = app
 
-        # 2. Priorizar Epic Games
+        # 2. Prioritize Epic Games
         for app in epic_apps:
             if app.application_id not in combined:
                 combined[app.application_id] = app
 
-        # 3. Aplicaciones de escritorio
+        # 3. Desktop applications
         for app in desktop_apps:
             if app.application_id not in combined:
                 combined[app.application_id] = app
@@ -194,7 +194,7 @@ class ApplicationDiscoveryAdapter:
 
     def get_application_by_id(self, application_id: str) -> Application | None:
         """
-        Busca una aplicación instalada por su identificador estable.
+        Look up an installed application by its stable identifier.
         """
         if not isinstance(application_id, str) or not application_id.strip():
             return None

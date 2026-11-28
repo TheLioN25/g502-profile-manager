@@ -1,8 +1,8 @@
 """
-Resolución de aplicaciones activas para G502 Profile Manager.
+Active application resolution for G502 Profile Manager.
 
-Este módulo relaciona procesos en ejecución con aplicaciones instaladas
-descubiertas mediante archivos .desktop, alias conocidos y heurística de subárbol.
+This module correlates running processes with installed applications
+discovered via .desktop files, known aliases, and subtree heuristics.
 """
 
 from __future__ import annotations
@@ -30,14 +30,14 @@ class ActiveApplication:
 
 def build_desktop_entry_index(desktop_entries, alias_map=None):
     """
-    Agrupa DesktopEntry por nombre de ejecutable, clase de ventana (StartupWMClass)
-    y alias o binarios secundarios conocidos (ej. Soulframe.x64.exe).
+    Group DesktopEntry instances by executable name, window class (StartupWMClass),
+    and known aliases or child binaries (e.g., Soulframe.x64.exe).
 
-    Un mismo ejecutable o StartupWMClass puede pertenecer a varias entradas .desktop.
+    A single executable or StartupWMClass can belong to multiple .desktop entries.
     """
     entries_by_executable = {}
 
-    # Construir mapa invertido de canonical_key -> set de alias
+    # Build inverted map of canonical_key -> set of aliases
     canonical_to_aliases: dict[str, set[str]] = {}
     if alias_map and isinstance(alias_map, dict):
         for alias, target in alias_map.items():
@@ -58,7 +58,7 @@ def build_desktop_entry_index(desktop_entries, alias_map=None):
             if wm_key != key:
                 entries_by_executable.setdefault(wm_key, []).append(entry)
 
-        # Enlazar alias y binarios secundarios asociados a esta entrada
+        # Link aliases and child binaries associated with this entry
         if alias_map and canonical_to_aliases:
             candidates = [key, f"desktop:{key}"]
             if entry.startup_wm_class:
@@ -88,11 +88,10 @@ def build_desktop_entry_index(desktop_entries, alias_map=None):
 
 def resolve_active_applications(processes, desktop_entries, alias_map=None):
     """
-    Relaciona procesos en ejecución con entradas .desktop.
+    Correlate running processes with .desktop entries.
 
-    Agrupa todos los procesos que comparten ejecutable y conserva
-    las posibles entradas .desktop asociadas utilizando coincidencia directa,
-    alias secundarios y heurística por subárbol de instalación.
+    Groups all processes sharing an executable and preserves matching
+    .desktop entries using direct match, secondary aliases, and install-subtree heuristics.
     """
     entries_by_executable = build_desktop_entry_index(desktop_entries, alias_map=alias_map)
     processes_by_executable = {}
@@ -116,7 +115,7 @@ def resolve_active_applications(processes, desktop_entries, alias_map=None):
 
         processes_by_executable[key]["processes"].append(process)
 
-    # Identificar árboles de instalación conocidos de juegos para la heurística de subárbol
+    # Identify known game install trees for subtree heuristics
     GENERIC_CONTAINER_NAMES = {
         "program files",
         "program files (x86)",
@@ -157,7 +156,7 @@ def resolve_active_applications(processes, desktop_entries, alias_map=None):
     for key, process_group in processes_by_executable.items():
         matched_entries = list(entries_by_executable.get(key, []))
 
-        # Si no hubo coincidencia por ejecutable ni alias, aplicar heurística por subárbol
+        # If no match was found by executable or alias, apply subtree heuristic
         if not matched_entries and game_install_trees:
             for proc in process_group["processes"]:
                 full_cmd = f"{proc.executable_path} {proc.command}".replace("\\", "/").casefold()
@@ -222,7 +221,7 @@ def resolve_active_applications(processes, desktop_entries, alias_map=None):
 
 def resolve_steam_applications(steam_applications):
     """
-    Convierte aplicaciones Steam activas al modelo ActiveApplication.
+    Convert active Steam applications to the ActiveApplication model.
     """
 
     from .steam_discovery import ActiveSteamApplication
@@ -263,9 +262,9 @@ def resolve_steam_applications(steam_applications):
 
 def combine_active_applications(application_groups):
     """
-    Combina aplicaciones activas procedentes de distintas fuentes.
+    Combine active applications from different sources.
 
-    Conserva una única aplicación por source + application_id.
+    Keep a single application per source + application_id.
     """
 
     applications_by_identity = {}

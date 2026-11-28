@@ -1,5 +1,5 @@
 """
-Módulo de servicios de gestión de perfiles (ProfileManager).
+Profile management service module (ProfileManager).
 """
 
 from __future__ import annotations
@@ -13,10 +13,10 @@ from storage.profile_repository import ProfileRepository
 
 class ProfileManager:
     """
-    Servicio de aplicación para la orquestación y gestión del ciclo de vida de los perfiles.
+    Application service for orchestrating and managing profile lifecycles.
 
-    Coordina la creación, modificación, asignación de controles, restablecimiento (reset)
-    y la selección de perfil activo/predeterminado para cada contexto de uso.
+    Coordinates creation, modification, control assignment, reset, and
+    active/default profile selection for each usage context.
     """
 
     def __init__(self, repository: ProfileRepository):
@@ -24,33 +24,33 @@ class ProfileManager:
 
     @property
     def is_corrupted(self) -> bool:
-        """Indica si el repositorio subyacente está en estado corrupto."""
+        """Whether the underlying repository is in a corrupted state."""
         return getattr(self._repository, "is_corrupted", False)
 
     @property
     def corrupt_backup_path(self) -> Path | None:
-        """Ruta al respaldo del archivo corrupto si existió."""
+        """Path to the corrupted file backup if one was created."""
         return getattr(self._repository, "corrupt_backup_path", None)
 
     def get_notifications_enabled(self) -> bool:
-        """Consulta si las notificaciones OSD están activadas en la persistencia."""
+        """Query whether OSD notifications are enabled in persistence."""
         if hasattr(self._repository, "get_notifications_enabled"):
             return self._repository.get_notifications_enabled()
         return True
 
     def set_notifications_enabled(self, enabled: bool) -> None:
-        """Persiste la preferencia de activación de notificaciones OSD."""
+        """Persist the OSD notification enabled preference."""
         if hasattr(self._repository, "set_notifications_enabled"):
             self._repository.set_notifications_enabled(enabled)
 
     def get_theme_accent(self) -> str:
-        """Consulta el acento de color de la interfaz en la persistencia."""
+        """Query the UI accent color from persistence."""
         if hasattr(self._repository, "get_theme_accent"):
             return self._repository.get_theme_accent()
         return "crimson"
 
     def set_theme_accent(self, accent: str) -> None:
-        """Persiste la preferencia de acento de color de la interfaz."""
+        """Persist the UI accent color preference."""
         if hasattr(self._repository, "set_theme_accent"):
             self._repository.set_theme_accent(accent)
 
@@ -64,8 +64,8 @@ class ProfileManager:
         led_duration: int | None = None,
     ) -> Profile:
         """
-        Crea un nuevo perfil, lo persiste y lo establece automáticamente como
-        predeterminado si es el primer perfil asociado a la aplicación.
+        Create a new profile, persist it, and automatically set it as
+        default if it is the first profile associated with the application.
         """
         profile = Profile(
             name=name,
@@ -78,7 +78,7 @@ class ProfileManager:
 
         self._repository.save(profile)
 
-        # Si no había un perfil predeterminado para esta aplicación, este será el predeterminado
+        # If there was no default profile for this application, set this one as default
         current_default = self._repository.get_default_profile_id(application_id)
         if current_default is None:
             self._repository.set_default_profile_id(application_id, profile.id)
@@ -87,8 +87,8 @@ class ProfileManager:
 
     def save_profile(self, profile: Profile) -> Profile:
         """
-        Persiste un perfil (nuevo o modificado) en el repositorio y lo establece
-        como predeterminado si no había uno previamente configurado.
+        Persist a profile (new or modified) in the repository and set it
+        as default if none was configured previously.
         """
         self._repository.save(profile)
         current_default = self._repository.get_default_profile_id(profile.application_id)
@@ -98,7 +98,7 @@ class ProfileManager:
 
     def get_profile(self, profile_id: str) -> Profile | None:
         """
-        Obtiene un perfil por su ID único.
+        Fetch a profile by its unique ID.
         """
         return self._repository.get_by_id(profile_id)
 
@@ -106,13 +106,13 @@ class ProfileManager:
         self, application_id: str
     ) -> tuple[Profile, ...]:
         """
-        Devuelve todos los perfiles asociados a una aplicación.
+        Return all profiles associated with an application.
         """
         return self._repository.get_by_application(application_id)
 
     def rename_profile(self, profile_id: str, new_name: str) -> Profile:
         """
-        Cambia el nombre legible de un perfil y persiste el cambio.
+        Change the human-readable name of a profile and persist the change.
         """
         profile = self._get_required_profile(profile_id)
         profile.change_name(new_name)
@@ -123,7 +123,7 @@ class ProfileManager:
         self, profile_id: str, dpi: int | DpiConfiguration
     ) -> Profile:
         """
-        Actualiza el DPI de un perfil y persiste el cambio.
+        Update a profile's DPI and persist the change.
         """
         profile = self._get_required_profile(profile_id)
         profile.set_dpi(dpi)
@@ -134,7 +134,7 @@ class ProfileManager:
         self, profile_id: str, color: str | None
     ) -> Profile:
         """
-        Configura el color LED del perfil en formato '#RRGGBB' o None.
+        Set the profile LED color in '#RRGGBB' format or None.
         """
         profile = self._get_required_profile(profile_id)
         profile.set_led_color(color)
@@ -145,8 +145,8 @@ class ProfileManager:
         self, profile_id: str, mode: str, duration: int | None = None
     ) -> Profile:
         """
-        Configura el modo de iluminación LED ('on', 'breathing', 'cycle', 'off')
-        y su duración/velocidad opcional.
+        Configure the LED lighting mode ('on', 'breathing', 'cycle', 'off')
+        and its optional duration/speed.
         """
         profile = self._get_required_profile(profile_id)
         profile.set_led_mode(mode, duration)
@@ -157,7 +157,7 @@ class ProfileManager:
         self, profile_id: str, button: Button, action: Action
     ) -> Profile:
         """
-        Asigna una acción a un botón dentro de un perfil y persiste el cambio.
+        Assign an action to a button inside a profile and persist the change.
         """
         profile = self._get_required_profile(profile_id)
         profile.assign(button, action)
@@ -168,7 +168,7 @@ class ProfileManager:
         self, profile_id: str, button: Button | str
     ) -> Profile:
         """
-        Libera un botón de su asignación actual y persiste el cambio.
+        Unassign the current binding from a button and persist the change.
         """
         profile = self._get_required_profile(profile_id)
         profile.unassign_button(button)
@@ -179,7 +179,7 @@ class ProfileManager:
         self, profile_id: str, action: Action | str
     ) -> Profile:
         """
-        Desvincula una acción de cualquier botón dentro del perfil y persiste el cambio.
+        Unbind an action from any button inside the profile and persist the change.
         """
         profile = self._get_required_profile(profile_id)
         profile.unassign_action(action)
@@ -188,7 +188,7 @@ class ProfileManager:
 
     def reset_profile(self, profile_id: str) -> Profile:
         """
-        Restablece el perfil vaciando todas sus asignaciones (operación de limpieza en lugar de eliminar).
+        Reset the profile by clearing all its assignments (cleanup instead of deletion).
         """
         profile = self._get_required_profile(profile_id)
         profile.clear_assignments()
@@ -197,7 +197,7 @@ class ProfileManager:
 
     def duplicate_profile(self, source_profile_id: str, new_name: str) -> Profile:
         """
-        Crea una copia idéntica del perfil especificado con un nuevo nombre.
+        Create an identical copy of the specified profile with a new name.
         """
         source = self._get_required_profile(source_profile_id)
         clone = Profile(
@@ -216,19 +216,19 @@ class ProfileManager:
 
     def delete_profile(self, profile_id: str) -> bool:
         """
-        Elimina de forma permanente un perfil.
+        Permanently delete a profile.
         """
         return self._repository.delete(profile_id)
 
     def set_default_profile(self, application_id: str, profile_id: str) -> None:
         """
-        Establece explícitamente el perfil predeterminado para una aplicación.
+        Explicitly set the default profile for an application.
         """
         self._repository.set_default_profile_id(application_id, profile_id)
 
     def get_default_profile(self, application_id: str) -> Profile | None:
         """
-        Devuelve la entidad Profile marcada como predeterminada para la aplicación, o None.
+        Return the Profile entity marked as default for the application, or None.
         """
         default_id = self._repository.get_default_profile_id(application_id)
         if default_id is None:
@@ -236,19 +236,19 @@ class ProfileManager:
         return self._repository.get_by_id(default_id)
 
     def list_all_profiles(self) -> tuple[Profile, ...]:
-        """Devuelve todos los perfiles registrados en el repositorio."""
+        """Return all profiles registered in the repository."""
         return self._repository.list_all()
 
     def get_active_profile_for_application(
         self, application_id: str
     ) -> Profile | None:
         """
-        Regla de selección: Determina cuál perfil debe activarse para una aplicación.
+        Selection rule: determine which profile should activate for an application.
 
-        1. Si existe un perfil predeterminado configurado, lo devuelve.
-        2. Si no hay predeterminado explícito pero hay perfiles configurados, devuelve el primero.
-        3. Tolera variantes con/sin prefijo 'desktop:' para coincidir ejecutable directo.
-        4. Si la aplicación no tiene ningún perfil, devuelve None.
+        1. If a configured default profile exists, return it.
+        2. If no explicit default exists but profiles are configured, return the first one.
+        3. Tolerate variants with/without 'desktop:' prefix for direct executable matching.
+        4. If the application has no profiles, return None.
         """
         default_profile = self.get_default_profile(application_id)
         if default_profile is not None:
@@ -284,7 +284,7 @@ class ProfileManager:
         self, file_path: str | Path, application_id: str | None = None
     ) -> int:
         """
-        Exporta perfiles a un archivo JSON. Retorna la cantidad de perfiles exportados.
+        Export profiles to a JSON file. Return the number of exported profiles.
         """
         path = Path(file_path).expanduser().resolve()
         data = self._repository.export_data(application_id)
@@ -297,7 +297,7 @@ class ProfileManager:
         self, file_path: str | Path, overwrite: bool = False
     ) -> tuple[int, int]:
         """
-        Importa perfiles desde un archivo JSON. Retorna (importados_o_actualizados, omitidos).
+        Import profiles from a JSON file. Return (imported_or_updated, skipped).
         """
         path = Path(file_path).expanduser().resolve()
         if not path.is_file():

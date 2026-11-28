@@ -1,7 +1,7 @@
 """
-Componente visual e interactivo del ratón Logitech G502 (GTK4 + Cairo).
-Remasterización vectorial de alta fidelidad con sombreado 3D, retroiluminación reactiva,
-acabados en ciber-blueprint y líneas guía ortogonales con bisel técnico a 45 grados.
+Visual and interactive Logitech G502 mouse component (GTK4 + Cairo).
+High-fidelity vector remastering with 3D shading, reactive backlighting,
+cyber-blueprint finishes, and orthogonal 45-degree beveled guide lines.
 """
 
 from __future__ import annotations
@@ -37,9 +37,9 @@ BUTTON_METADATA: dict[str, dict[str, str | int]] = {
 
 class G502MouseDiagram(Gtk.DrawingArea):
     """
-    Área de dibujo vectorial interactiva que representa la silueta ergonómica del ratón Logitech G502.
-    Muestra los botones físicos, líneas guía técnicas y tarjetas HUD con acciones asignadas.
-    Permite hacer clic sobre cualquier botón o tarjeta para abrir el diálogo de configuración.
+    Interactive vector drawing area representing the ergonomic silhouette of the Logitech G502 mouse.
+    Displays physical buttons, technical guide lines, and HUD cards with assigned actions.
+    Clicking any button or card opens the configuration dialog.
     """
 
     def __init__(self, on_button_clicked: Callable[[str, str], None] | None = None):
@@ -52,26 +52,26 @@ class G502MouseDiagram(Gtk.DrawingArea):
         self._on_button_clicked = on_button_clicked
         self._current_profile: Profile | None = None
         self._hovered_button: str | None = None
-        self._led_color_rgb: tuple[float, float, float] = (0.0, 0.898, 1.0)  # #00E5FF por defecto
+        self._led_color_rgb: tuple[float, float, float] = (0.0, 0.898, 1.0)  # Default #00E5FF
 
-        # Diccionario dinámico de áreas clicables {(btn_id): (x1, y1, x2, y2)}
+        # Dynamic dictionary of clickable areas {(btn_id): (x1, y1, x2, y2)}
         self._hit_targets: dict[str, tuple[float, float, float, float]] = {}
 
         self.set_draw_func(self._draw_func)
 
-        # Controlador de movimiento para hover
+        # Motion controller for hover
         motion = Gtk.EventControllerMotion()
         motion.connect("motion", self._on_motion)
         motion.connect("leave", self._on_leave)
         self.add_controller(motion)
 
-        # Gesto de clic
+        # Click gesture
         click = Gtk.GestureClick()
         click.connect("pressed", self._on_click_pressed)
         self.add_controller(click)
 
     def set_profile(self, profile: Profile | None):
-        """Actualiza las asignaciones y color LED a partir del perfil."""
+        """Update button assignments and LED color from the profile."""
         self._current_profile = profile
         if profile and profile.led_color:
             self.set_led_color(profile.led_color)
@@ -79,7 +79,7 @@ class G502MouseDiagram(Gtk.DrawingArea):
             self.queue_draw()
 
     def set_led_color(self, hex_code: str):
-        """Actualiza el color del logotipo G y acentos LED."""
+        """Update the G logo color and LED accents."""
         clean = hex_code.lstrip("#")
         if len(clean) == 6:
             try:
@@ -92,27 +92,27 @@ class G502MouseDiagram(Gtk.DrawingArea):
         self.queue_draw()
 
     def highlight_button(self, button_id: str | None):
-        """Resalta externamente un botón (por ejemplo al posarse sobre una fila)."""
+        """Externally highlight a button (e.g., when hovering over a row)."""
         if self._hovered_button != button_id:
             self._hovered_button = button_id
             self.queue_draw()
 
     # -------------------------------------------------------------------------
-    # Renderizado con Cairo
+    # Cairo Rendering
     # -------------------------------------------------------------------------
     def _draw_func(self, _area, cr: cairo.Context, width: int, height: int):
         self._hit_targets.clear()
 
-        # Fondo estilizado con degradado radial zafiro metálico equilibrado (Punto Medio v1.0.0)
+        # Stylized background with balanced metallic sapphire radial gradient (Midpoint v1.0.0)
         bg = cairo.RadialGradient(width * 0.5, height * 0.5, 40, width * 0.5, height * 0.5, max(width, height) * 0.68)
-        bg.add_color_stop_rgb(0.0, 0.08, 0.25, 0.54)   # Núcleo zafiro metálico con presencia y brillo (#16489c)
-        bg.add_color_stop_rgb(0.45, 0.04, 0.12, 0.28)  # Transición intermedia a azul marino
-        bg.add_color_stop_rgb(0.78, 0.02, 0.05, 0.12)  # Azul obsidiana profundo
-        bg.add_color_stop_rgb(1.0, 0.01, 0.025, 0.06)  # Bordes perimetrales oscuros
+        bg.add_color_stop_rgb(0.0, 0.08, 0.25, 0.54)   # Bright metallic sapphire core (#16489c)
+        bg.add_color_stop_rgb(0.45, 0.04, 0.12, 0.28)  # Mid-transition to navy blue
+        bg.add_color_stop_rgb(0.78, 0.02, 0.05, 0.12)  # Deep obsidian blue
+        bg.add_color_stop_rgb(1.0, 0.01, 0.025, 0.06)  # Dark perimeter edges
         cr.set_source(bg)
         cr.paint()
 
-        # Cuadrícula sutil de precisión estilo CAD / Blueprint
+        # Subtle CAD / Blueprint precision grid
         cr.set_line_width(0.5)
         cr.set_source_rgba(0.25, 0.45, 0.65, 0.06)
         for x in range(0, width, 24):
@@ -124,7 +124,7 @@ class G502MouseDiagram(Gtk.DrawingArea):
             cr.line_to(width, y)
             cr.stroke()
 
-        # Corchetes técnicos de encuadre en las esquinas
+        # Technical corner framing brackets
         cr.set_line_width(1.2)
         cr.set_source_rgba(0.0, 0.898, 1.0, 0.35)
         bracket_pad = 18
@@ -140,7 +140,7 @@ class G502MouseDiagram(Gtk.DrawingArea):
             cr.line_to(cx_c, cy_c + dy * bracket_len)
             cr.stroke()
 
-        # Centro y escala uniforme del ratón en la vista
+        # Center and uniform scale of the mouse in the viewport
         cx = width * 0.50
         cy = height * 0.50
         natural_w = 400.0
@@ -152,19 +152,19 @@ class G502MouseDiagram(Gtk.DrawingArea):
         cr.translate(cx, cy)
         cr.scale(scale, scale)
 
-        # 1. Silueta principal y chasis multicapa del ratón
+        # 1. Main silhouette and multilayer mouse chassis
         self._draw_mouse_body(cr)
 
-        # 2. Mecanismos interiores: Rueda 3D, iluminaciones LED y lomo
+        # 2. Inner mechanisms: 3D wheel, LED lighting, and palm rest
         self._draw_mouse_details(cr)
 
-        # 3. Puntos de anclaje, líneas biseladas a 45° y tarjetas HUD
+        # 3. Anchor pins, 45-degree beveled guide lines, and HUD cards
         self._draw_buttons_and_callouts(cr, cx, cy, scale)
 
         cr.restore()
 
     def _draw_round_rect(self, cr: cairo.Context, x: float, y: float, w: float, h: float, r: float):
-        """Dibuja un rectángulo con esquinas redondeadas en el contexto actual."""
+        """Draw a rounded rectangle in the current context."""
         cr.new_sub_path()
         cr.arc(x + w - r, y + r, r, -0.5 * math.pi, 0)
         cr.arc(x + w - r, y + h - r, r, 0, 0.5 * math.pi)
@@ -173,29 +173,29 @@ class G502MouseDiagram(Gtk.DrawingArea):
         cr.close_path()
 
     def _mouse_outline_path(self, cr: cairo.Context, off_x: float = 0, off_y: float = 0):
-        """Genera el contorno ergonómico icónico del cuerpo del ratón."""
+        """Generate the iconic ergonomic outline of the mouse body."""
         cr.new_sub_path()
         cr.move_to(off_x + 0, off_y - 188)
-        # Clic derecho borde y punta angular
+        # Right click edge and angular tip
         cr.line_to(off_x + 48, off_y - 182)
         cr.line_to(off_x + 68, off_y - 156)
-        # Flanco derecho ergonómico
+        # Ergonomic right flank
         cr.curve_to(off_x + 75, off_y - 100, off_x + 78, off_y - 30, off_x + 76, off_y + 30)
         cr.curve_to(off_x + 74, off_y + 80, off_x + 68, off_y + 125, off_x + 58, off_y + 155)
-        # Curvatura trasera del lomo
+        # Rear palm curvature
         cr.curve_to(off_x + 44, off_y + 185, off_x + 24, off_y + 188, off_x + 0, off_y + 188)
         cr.curve_to(off_x - 24, off_y + 188, off_x - 44, off_y + 185, off_x - 58, off_y + 155)
-        # Borde trasero izquierdo hacia el apoyo del pulgar
+        # Rear-left edge toward thumb rest
         cr.curve_to(off_x - 68, off_y + 125, off_x - 66, off_y + 98, off_x - 68, off_y + 88)
-        # Aleta de apoyo para el pulgar (Thumb Wing)
+        # Thumb rest wing
         cr.curve_to(off_x - 96, off_y + 78, off_x - 110, off_y + 38, off_x - 104, off_y + 5)
         cr.curve_to(off_x - 96, off_y - 22, off_x - 74, off_y - 50, off_x - 70, off_y - 90)
-        # Borde delantero del clic izquierdo
+        # Front edge of left click
         cr.curve_to(off_x - 70, off_y - 128, off_x - 66, off_y - 162, off_x - 42, off_y - 188)
         cr.close_path()
 
     def _draw_mouse_body(self, cr: cairo.Context):
-        # 1. Sombra suave ambiental proyectada en múltiples pasos
+        # 1. Multi-step soft ambient drop shadow
         for off_y, alpha in [(16, 0.12), (10, 0.22), (5, 0.38), (2, 0.55)]:
             cr.save()
             cr.translate(2, off_y)
@@ -204,7 +204,7 @@ class G502MouseDiagram(Gtk.DrawingArea):
             cr.fill()
             cr.restore()
 
-        # 2. Carcasa base exterior (Chasis en compuesto oscuro texturizado)
+        # 2. Outer base shell (Textured dark composite chassis)
         self._mouse_outline_path(cr)
         base_pat = cairo.LinearGradient(-80, -180, 80, 200)
         base_pat.add_color_stop_rgb(0.0, 0.12, 0.13, 0.16)
@@ -216,7 +216,7 @@ class G502MouseDiagram(Gtk.DrawingArea):
         cr.set_source_rgba(0.24, 0.28, 0.35, 0.7)
         cr.stroke()
 
-        # 3. Aleta del pulgar (Thumb Rest Wing) con acabado biselado
+        # 3. Thumb Rest Wing with beveled finish
         cr.save()
         cr.new_path()
         cr.move_to(-52, -25)
@@ -235,7 +235,7 @@ class G502MouseDiagram(Gtk.DrawingArea):
         cr.set_source_rgba(0.38, 0.45, 0.54, 0.8)
         cr.stroke()
 
-        # Almohadilla antideslizante con textura geométrica isométrica
+        # Non-slip pad with isometric geometric texture
         cr.save()
         cr.new_path()
         cr.move_to(-56, 15)
@@ -259,7 +259,7 @@ class G502MouseDiagram(Gtk.DrawingArea):
         cr.restore()
         cr.restore()
 
-        # 4. Flanco derecho con textura de goma ergonómica
+        # 4. Right flank with ergonomic rubberized texture
         cr.save()
         cr.new_path()
         cr.move_to(58, -65)
@@ -279,7 +279,7 @@ class G502MouseDiagram(Gtk.DrawingArea):
         cr.set_source_rgba(0.24, 0.28, 0.35, 0.5)
         cr.stroke()
 
-        # Ranuras horizontales contorneadas para sujeción
+        # Contoured horizontal grip grooves
         cr.set_line_width(1.5)
         cr.set_source_rgba(0.02, 0.02, 0.03, 0.9)
         for gy in range(-45, 135, 15):
@@ -291,7 +291,7 @@ class G502MouseDiagram(Gtk.DrawingArea):
     def _draw_mouse_details(self, cr: cairo.Context):
         r_led, g_led, b_led = self._led_color_rgb
 
-        # 1. Carcasa del lomo (Palm Rest) con volumen 3D y brillo especular
+        # 1. Palm Rest shell with 3D volume and specular highlight
         cr.save()
         cr.new_path()
         cr.move_to(0, -32)
@@ -313,7 +313,7 @@ class G502MouseDiagram(Gtk.DrawingArea):
         cr.set_source_rgba(0.30, 0.36, 0.45, 0.75)
         cr.stroke()
 
-        # Brillo especular longitudinal sobre la cresta central
+        # Longitudinal specular highlight along the central ridge
         cr.save()
         cr.set_line_width(1.2)
         spine_pat = cairo.LinearGradient(-12, -24, -12, 175)
@@ -326,7 +326,7 @@ class G502MouseDiagram(Gtk.DrawingArea):
         cr.stroke()
         cr.restore()
 
-        # 2. Logotipo G retroiluminado con halo difuso reactivo
+        # 2. Backlit G logo with reactive diffuse halo
         cr.save()
         cr.translate(0, 82)
         bloom = cairo.RadialGradient(0, 0, 2, 0, 0, 38)
@@ -338,7 +338,7 @@ class G502MouseDiagram(Gtk.DrawingArea):
         cr.arc(0, 0, 38, 0, 2 * math.pi)
         cr.fill()
 
-        # Lente oscura interna
+        # Inner dark lens
         cr.set_source_rgba(0.05, 0.06, 0.08, 0.90)
         cr.arc(0, 0, 20, 0, 2 * math.pi)
         cr.fill_preserve()
@@ -346,7 +346,7 @@ class G502MouseDiagram(Gtk.DrawingArea):
         cr.set_source_rgba(r_led, g_led, b_led, 0.4)
         cr.stroke()
 
-        # Letra 'G' estilizada de precisión
+        # Precision stylized 'G' letter
         cr.set_source_rgba(r_led, g_led, b_led, 0.95)
         cr.set_line_width(4.0)
         cr.arc(0, 0, 13.5, 0.22 * math.pi, 1.82 * math.pi)
@@ -355,7 +355,7 @@ class G502MouseDiagram(Gtk.DrawingArea):
         cr.line_to(13.5, 0)
         cr.stroke()
 
-        # Reflejo interior brillante
+        # Bright inner highlight
         cr.set_source_rgba(1.0, 1.0, 1.0, 0.75)
         cr.set_line_width(1.3)
         cr.arc(0, 0, 13.5, 0.35 * math.pi, 1.65 * math.pi)
@@ -363,8 +363,8 @@ class G502MouseDiagram(Gtk.DrawingArea):
         cr.restore()
         cr.restore()
 
-        # 3. Palas de clic primario (Clic izquierdo M1 y Clic derecho M2)
-        # M1 (Izquierdo)
+        # 3. Primary click paddles (Left click M1 and Right click M2)
+        # M1 (Left)
         cr.save()
         cr.new_path()
         cr.move_to(-12, -35)
@@ -386,7 +386,7 @@ class G502MouseDiagram(Gtk.DrawingArea):
         cr.stroke()
         cr.restore()
 
-        # M2 (Derecho)
+        # M2 (Right)
         cr.save()
         cr.new_path()
         cr.move_to(12, -35)
@@ -407,7 +407,7 @@ class G502MouseDiagram(Gtk.DrawingArea):
         cr.stroke()
         cr.restore()
 
-        # 4. Zócalo central y Rueda de desplazamiento metálica con estrías
+        # 4. Central well and notched metallic scroll wheel
         cr.save()
         cr.rectangle(-14, -165, 28, 140)
         well_pat = cairo.LinearGradient(0, -165, 0, -25)
@@ -423,7 +423,7 @@ class G502MouseDiagram(Gtk.DrawingArea):
         wheel_y = -152
         wheel_h = 56
 
-        # Bandas de aluminio laterales de la rueda
+        # Side aluminum wheel rims
         rim_l = cairo.LinearGradient(-9, wheel_y, -6, wheel_y + wheel_h)
         rim_l.add_color_stop_rgb(0.0, 0.50, 0.55, 0.64)
         rim_l.add_color_stop_rgb(0.5, 0.82, 0.88, 0.96)
@@ -440,7 +440,7 @@ class G502MouseDiagram(Gtk.DrawingArea):
         cr.rectangle(5, wheel_y, 4, wheel_h)
         cr.fill()
 
-        # Banda de goma central
+        # Center rubber band
         cr.rectangle(-5, wheel_y, 10, wheel_h)
         tire_pat = cairo.LinearGradient(-5, 0, 5, 0)
         tire_pat.add_color_stop_rgb(0.0, 0.09, 0.10, 0.12)
@@ -452,7 +452,7 @@ class G502MouseDiagram(Gtk.DrawingArea):
         cr.set_source_rgba(0.5, 0.6, 0.7, 0.4)
         cr.stroke()
 
-        # Estrías de relieve 3D en la rueda
+        # 3D embossed wheel notches
         for ry in range(int(wheel_y + 4), int(wheel_y + wheel_h - 2), 6):
             cr.set_line_width(1.2)
             cr.set_source_rgba(0.02, 0.02, 0.03, 0.9)
@@ -465,7 +465,7 @@ class G502MouseDiagram(Gtk.DrawingArea):
             cr.line_to(5, ry)
             cr.stroke()
 
-        # Flechas de inclinación tilt de rueda
+        # Wheel tilt arrows
         cr.set_line_width(1.0)
         is_wl_hov = (self._hovered_button == "WHEEL_LEFT")
         is_wr_hov = (self._hovered_button == "WHEEL_RIGHT")
@@ -480,7 +480,7 @@ class G502MouseDiagram(Gtk.DrawingArea):
         cr.line_to(11, -122)
         cr.stroke()
 
-        # Pulsador mecánico de liberación de rueda (Clutch)
+        # Mechanical free-spin wheel clutch button
         self._draw_round_rect(cr, -6, -90, 12, 16, 2)
         clutch_pat = cairo.LinearGradient(-6, -90, 6, -74)
         clutch_pat.add_color_stop_rgb(0.0, 0.30, 0.34, 0.40)
@@ -491,7 +491,7 @@ class G502MouseDiagram(Gtk.DrawingArea):
         cr.set_source_rgba(0.42, 0.48, 0.58, 0.6)
         cr.stroke()
 
-        # Botón G9 de cambio de perfil
+        # G9 profile cycle button
         is_g9_hov = (self._hovered_button == "G9")
         self._draw_round_rect(cr, -8, -66, 16, 24, 3)
         g9_pat = cairo.LinearGradient(-8, -66, 8, -42)
@@ -508,7 +508,7 @@ class G502MouseDiagram(Gtk.DrawingArea):
         cr.fill()
         cr.restore()
 
-        # 5. Botones laterales G8 y G7 (+20-25% tamaño, bajados y girados a la izq en línea con los LEDs)
+        # 5. Side buttons G8 and G7 (+20-25% size, lowered and angled left aligned with LEDs)
         # G8 (DPI Up)
         is_g8_hov = (self._hovered_button == "G8")
         cr.save()
@@ -526,7 +526,7 @@ class G502MouseDiagram(Gtk.DrawingArea):
         cr.set_line_width(1.2)
         cr.set_source_rgba(0.0, 0.898, 1.0, 0.85 if is_g8_hov else 0.45)
         cr.stroke()
-        # Flecha Up ▲ alineada en el eje
+        # Axis-aligned Up ▲ arrow
         cr.set_source_rgba(0.0, 0.898, 1.0, 0.95 if is_g8_hov else 0.70)
         cr.move_to(-56, -127)
         cr.line_to(-52, -121)
@@ -552,7 +552,7 @@ class G502MouseDiagram(Gtk.DrawingArea):
         cr.set_line_width(1.2)
         cr.set_source_rgba(0.0, 0.898, 1.0, 0.85 if is_g7_hov else 0.45)
         cr.stroke()
-        # Flecha Down ▼ alineada en el eje
+        # Axis-aligned Down ▼ arrow
         cr.set_source_rgba(0.0, 0.898, 1.0, 0.95 if is_g7_hov else 0.70)
         cr.move_to(-51, -97)
         cr.line_to(-44, -96)
@@ -561,7 +561,7 @@ class G502MouseDiagram(Gtk.DrawingArea):
         cr.fill()
         cr.restore()
 
-        # 6. Indicadores LED de DPI bajados hasta el fondo/borde inferior de M1
+        # 6. DPI LED indicators lowered to the bottom edge of M1
         dpi_led_positions = [
             (-48, -68),
             (-44, -52),
@@ -589,8 +589,8 @@ class G502MouseDiagram(Gtk.DrawingArea):
             cr.stroke()
             cr.restore()
 
-        # 7. Botones laterales: SNIPER (en aleta pulgar) y G5/G4 emparejados abajo
-        # Botón SNIPER (Aleta izquierda, adelantado y arriba de G5)
+        # 7. Side buttons: SNIPER (on thumb wing) and paired G5/G4 below
+        # SNIPER button (left wing, forward and above G5)
         is_snip_hov = (self._hovered_button == "SNIPER")
         cr.save()
         snip_x = -88
@@ -608,7 +608,7 @@ class G502MouseDiagram(Gtk.DrawingArea):
         cr.set_source_rgba(0.0, 0.898, 1.0, 0.90 if is_snip_hov else 0.50)
         cr.stroke()
 
-        # Diana reticular de precisión
+        # Precision crosshair reticle
         center_sx = snip_x + snip_w / 2
         center_sy = snip_y + snip_h / 2
         cr.translate(center_sx, center_sy)
@@ -624,7 +624,7 @@ class G502MouseDiagram(Gtk.DrawingArea):
         cr.stroke()
         cr.restore()
 
-        # G5 (Delantero: +25% largo subiendo hacia arriba, de y=-7 a y=16)
+        # G5 (Forward: +25% length extending upward, from y=-7 to y=16)
         is_g5_hov = (self._hovered_button == "G5")
         cr.save()
         cr.new_path()
@@ -644,7 +644,7 @@ class G502MouseDiagram(Gtk.DrawingArea):
         cr.stroke()
         cr.restore()
 
-        # G4 (Trasero: +25% largo subiendo acoplado a G5, de y=19 a y=42)
+        # G4 (Back: +25% length paired with G5, from y=19 to y=42)
         is_g4_hov = (self._hovered_button == "G4")
         cr.save()
         cr.new_path()
@@ -666,21 +666,21 @@ class G502MouseDiagram(Gtk.DrawingArea):
 
     def _draw_buttons_and_callouts(self, cr: cairo.Context, cx: float, cy: float, scale: float):
         """
-        Dibuja los pines interactivos con líneas guía técnicas biseladas a 45 grados y tarjetas HUD.
+        Draw interactive pins with 45-degree beveled technical guide lines and HUD cards.
         """
         assignments = {}
         if self._current_profile:
             for asgn in self._current_profile.list_assignments():
                 assignments[asgn.button.button_id] = asgn.action
 
-        # Coordenadas físicas en el ratón y posiciones exteriores de las tarjetas HUD
+        # Physical coordinates on the mouse and outer positions of the HUD cards
         left_x = -196
         right_x = 98
         tag_w = 98
         tag_h = 24
 
         cards_data: list[tuple[str, float, float, float, float]] = [
-            # Laterales izquierdos ordenados estrictamente de arriba hacia abajo (btn_id, pin_x, pin_y, tag_x, tag_y)
+            # Left side buttons ordered strictly top-to-bottom (btn_id, pin_x, pin_y, tag_x, tag_y)
             ("LEFT", -28, -165, left_x, -180),
             ("G8", -55.5, -123, left_x, -135),
             ("G7", -50.0, -94, left_x, -95),
@@ -688,21 +688,21 @@ class G502MouseDiagram(Gtk.DrawingArea):
             ("G5", -57, 5, left_x, -10),
             ("G4", -59, 31, left_x, 35),
 
-            # Superiores y flanco derecho ordenados de arriba hacia abajo
+            # Top and right flank buttons ordered top-to-bottom
             ("RIGHT", 28, -165, right_x, -180),
             ("MIDDLE", 0, -135, right_x, -135),
             ("WHEEL_RIGHT", 13, -118, right_x, -95),
             ("G9", 0, -54, right_x, -55),
         ]
 
-        r_accent, g_accent, b_accent = (0.0, 0.898, 1.0)  # Cian futurista de acento
+        r_accent, g_accent, b_accent = (0.0, 0.898, 1.0)  # Futuristic cyan accent
 
         for btn_id, pin_x, pin_y, tag_x, tag_y in cards_data:
             action = assignments.get(btn_id)
             is_hovered = (self._hovered_button == btn_id)
             is_left = (tag_x < 0)
 
-            # 1. Punto de anclaje luminoso en el ratón (Pin con halo)
+            # 1. Luminous anchor pin on the mouse (Pin with halo)
             cr.save()
             cr.new_path()
             if is_hovered:
@@ -729,7 +729,7 @@ class G502MouseDiagram(Gtk.DrawingArea):
                 cr.stroke()
             cr.restore()
 
-            # 2. Línea guía técnica biselada a 45 grados (Tarjeta -> Ratón)
+            # 2. 45-degree beveled technical guide line (Card -> Mouse)
             cr.save()
             cr.new_path()
             cr.set_line_width(1.4 if is_hovered else 0.85)
@@ -755,14 +755,14 @@ class G502MouseDiagram(Gtk.DrawingArea):
             cr.stroke()
             cr.restore()
 
-            # 3. Registro de caja delimitadora para colisiones de clic y hover
+            # 3. Register bounding box for click and hover hit-testing
             screen_x1 = cx + (tag_x * scale)
             screen_y1 = cy + (tag_y * scale)
             screen_x2 = screen_x1 + (tag_w * scale)
             screen_y2 = screen_y1 + (tag_h * scale)
             self._hit_targets[btn_id] = (screen_x1, screen_y1, screen_x2, screen_y2)
 
-            # 4. Tarjeta HUD flotante de estilo glassmorphism
+            # 4. Glassmorphism floating HUD card
             cr.save()
             cr.new_path()
             self._draw_round_rect(cr, tag_x, tag_y, tag_w, tag_h, 4)
@@ -792,7 +792,7 @@ class G502MouseDiagram(Gtk.DrawingArea):
                 cr.set_source_rgba(0.26, 0.34, 0.44, 0.55)
                 cr.stroke()
 
-            # Píldora indicadora vertical de estado a la izquierda
+            # Left vertical status indicator pill
             cr.new_path()
             pill_x = tag_x + 3
             self._draw_round_rect(cr, pill_x, tag_y + 4, 3, tag_h - 8, 1.5)
@@ -802,7 +802,7 @@ class G502MouseDiagram(Gtk.DrawingArea):
                 cr.set_source_rgba(0.4, 0.45, 0.55, 0.40)
             cr.fill()
 
-            # Tipografía del botón
+            # Button typography
             cr.set_font_size(8.5)
             cr.select_font_face("Sans", cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_BOLD)
             if is_hovered:
@@ -812,7 +812,7 @@ class G502MouseDiagram(Gtk.DrawingArea):
             cr.move_to(tag_x + 10, tag_y + 10.5)
             cr.show_text(btn_id)
 
-            # Subtexto de acción asignada o tecla
+            # Subtext for assigned action or key
             cr.set_font_size(7.0)
             cr.select_font_face("Sans", cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_NORMAL)
             if action:
@@ -830,10 +830,10 @@ class G502MouseDiagram(Gtk.DrawingArea):
             cr.restore()
 
     # ---------------------------------------------------------
-    # Manejo de Interacción y Eventos
+    # Interaction & Event Handling
     # ---------------------------------------------------------
     def _find_hit_button(self, x: float, y: float) -> str | None:
-        """Determina si un punto (x, y) de la pantalla colisiona con un botón."""
+        """Determine whether a screen point (x, y) collides with a button."""
         for btn_id, (bx1, by1, bx2, by2) in self._hit_targets.items():
             if bx1 <= x <= bx2 and by1 <= y <= by2:
                 return btn_id
@@ -845,7 +845,7 @@ class G502MouseDiagram(Gtk.DrawingArea):
             self._hovered_button = btn_id
             self.queue_draw()
 
-            # Cambiar cursor a mano si se posa sobre un botón interactivo
+            # Change cursor to pointer when hovering over an interactive button
             if btn_id:
                 self.set_cursor_from_name("pointer")
             else:

@@ -1,8 +1,8 @@
 """
-Módulo de catálogo de presets de acciones para juegos y aplicaciones.
+Action preset catalog module for games and applications.
 
-Proporciona bibliotecas de acciones preconfiguradas con sus teclas y bindings
-reales para juegos populares y contextos de productividad.
+Provides preconfigured action libraries with real keys and bindings
+for popular games and productivity contexts.
 """
 
 from __future__ import annotations
@@ -142,8 +142,8 @@ _catalog_service = ActionCatalogService()
 
 def get_preset_actions_for_application(application_id: str) -> tuple[Action, ...]:
     """
-    Devuelve las acciones predefinidas disponibles para una aplicación.
-    Consulta el servicio de catálogos y presets JSON modulares.
+    Return predefined actions available for an application.
+    Queries the modular JSON preset and catalog service.
     """
     if not isinstance(application_id, str):
         return ()
@@ -174,8 +174,8 @@ def get_preset_actions_for_application(application_id: str) -> tuple[Action, ...
 
 def populate_application_actions(application: Application) -> int:
     """
-    Rellena una instancia de Application con las acciones predefinidas que le correspondan.
-    Devuelve el número de acciones añadidas.
+    Populate an Application instance with its corresponding predefined actions.
+    Return the number of added actions.
     """
     if not isinstance(application, Application):
         raise TypeError("application debe ser una instancia de Application.")

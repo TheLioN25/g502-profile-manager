@@ -40,10 +40,10 @@ class ProcessInfo:
 
 def read_process(pid_path):
     """
-    Lee un proceso desde /proc.
+    Read a process from /proc.
 
-    Devuelve ProcessInfo o None si el proceso desaparece,
-    no es accesible o no contiene información útil.
+    Return ProcessInfo, or None if the process disappears,
+    is inaccessible, or lacks useful information.
     """
 
     try:
@@ -108,7 +108,7 @@ def read_process(pid_path):
 
 def should_ignore(process):
     """
-    Descarta procesos del sistema y auxiliares conocidos.
+    Filter out system processes and known helper binaries.
     """
 
     normalized_name = process.name.casefold()
@@ -126,7 +126,7 @@ def should_ignore(process):
 
 def discover_processes():
     """
-    Devuelve procesos accesibles y filtrados desde /proc.
+    Return accessible, filtered processes from /proc.
     """
 
     processes = []
@@ -156,7 +156,7 @@ def discover_processes():
 
 def deduplicate_processes(processes):
     """
-    Elimina procesos repetidos usando nombre + comando.
+    Remove duplicate processes using name + command.
     """
 
     unique_processes = {}
@@ -176,7 +176,7 @@ def deduplicate_processes(processes):
 
 def search_processes(query, processes=None):
     """
-    Busca texto en el nombre o línea de comandos.
+    Search text in process name or command line.
     """
 
     if processes is None:
@@ -201,10 +201,10 @@ def search_processes(query, processes=None):
 
 def get_effective_executable_path(process):
     """
-    Devuelve la ruta más útil para identificar el ejecutable.
+    Return the most useful path for identifying the executable.
 
-    Usa la ruta real cuando argv[0] es /proc/self/exe.
-    En los demás casos conserva argv[0], necesario para Wine/Proton.
+    Uses the real path when argv[0] is /proc/self/exe.
+    Otherwise preserves argv[0], which is needed for Wine/Proton.
     """
 
     if process.executable_path == "/proc/self/exe":
@@ -215,10 +215,10 @@ def get_effective_executable_path(process):
 
 def extract_executable_name(process):
     """
-    Extrae el nombre del ejecutable desde argv[0].
+    Extract the executable name from argv[0].
 
-    Soporta rutas Linux y rutas Windows usadas por Wine/Proton,
-    incluso cuando contienen espacios.
+    Supports Linux paths and Windows paths used by Wine/Proton,
+    even when they contain spaces.
     """
 
     return (
@@ -230,10 +230,10 @@ def extract_executable_name(process):
 
 def process_name_is_running(process_name, processes=None):
     """
-    Comprueba si existe un proceso cuyo ejecutable real coincide
-    con el nombre configurado.
+    Check whether any running process has a real executable matching
+    the configured name.
 
-    Soporta rutas Linux y rutas Windows usadas por Wine/Proton.
+    Supports Linux paths and Windows paths used by Wine/Proton.
     """
 
     if processes is None:
@@ -251,7 +251,7 @@ def process_name_is_running(process_name, processes=None):
 
 def print_processes(processes):
     """
-    Imprime procesos de forma legible para las pruebas.
+    Print processes in a readable format for testing.
     """
 
     if not processes:

@@ -1,9 +1,9 @@
 """
-Descubrimiento de aplicaciones ejecutadas mediante Steam.
+Discovery of applications launched via Steam.
 
-Este módulo identifica lanzamientos activos de Steam usando la información
-expuesta por los procesos supervisores creados durante el lanzamiento,
-así como accesos directos de juegos no oficiales (shortcuts.vdf).
+This module identifies active Steam launches using metadata exposed
+by supervisor processes spawned during launch, as well as non-Steam
+game shortcuts (shortcuts.vdf).
 """
 
 from __future__ import annotations
@@ -57,9 +57,9 @@ class SteamShortcut:
 
 def extract_steam_app_id(process):
     """
-    Extrae el AppID de un proceso supervisor de lanzamiento de Steam.
+    Extract the AppID from a Steam launch supervisor process.
 
-    Devuelve None cuando el proceso no representa un lanzamiento reconocible.
+    Return None when the process does not represent a recognizable launch.
     """
     command = getattr(process, "command", "") or ""
     match = STEAM_LAUNCH_PATTERN.search(command)
@@ -72,9 +72,9 @@ def extract_steam_app_id(process):
 
 def discover_steam_launches(processes):
     """
-    Devuelve los lanzamientos activos de Steam detectados en los procesos.
+    Return active Steam launches detected among processes.
 
-    Evita devolver varias veces el mismo AppID.
+    Avoids returning the same AppID multiple times.
     """
     launches_by_app_id = {}
 
@@ -95,10 +95,10 @@ def discover_steam_launches(processes):
 
 def discover_steam_libraries(libraryfolders_file):
     """
-    Descubre las rutas de bibliotecas configuradas por Steam.
+    Discover library paths configured by Steam.
 
-    Lee únicamente las claves path pertenecientes directamente a cada
-    bloque de biblioteca e ignora los bloques anidados como apps.
+    Reads only path keys belonging directly to each library block
+    and ignores nested blocks such as apps.
     """
     libraryfolders_file = Path(libraryfolders_file)
 
@@ -147,9 +147,9 @@ def discover_steam_libraries(libraryfolders_file):
 
 def find_steam_app_manifest(app_id, libraries):
     """
-    Busca el archivo appmanifest correspondiente a un AppID.
+    Find the appmanifest file matching an AppID.
 
-    Devuelve su ruta o None cuando no existe en las bibliotecas conocidas.
+    Return its path, or None when it does not exist in known libraries.
     """
     manifest_name = f"appmanifest_{app_id}.acf"
 
@@ -168,10 +168,10 @@ def find_steam_app_manifest(app_id, libraries):
 
 def parse_steam_app_manifest(manifest_file):
     """
-    Lee los metadatos básicos de un appmanifest de Steam.
+    Read basic metadata from a Steam appmanifest file.
 
-    Devuelve SteamAppManifest o None si el archivo no existe,
-    no puede leerse o no contiene los campos requeridos.
+    Return SteamAppManifest, or None if the file does not exist,
+    cannot be read, or lacks required fields.
     """
     manifest_file = Path(manifest_file)
 
@@ -225,10 +225,10 @@ def parse_steam_app_manifest(manifest_file):
 
 def discover_installed_steam_apps(libraryfolders_file):
     """
-    Descubre las aplicaciones instaladas en las bibliotecas de Steam.
+    Discover installed applications across Steam libraries.
 
-    Lee todos los appmanifest disponibles y devuelve sus metadatos,
-    ordenados por nombre y AppID.
+    Reads all available appmanifest files and returns their metadata,
+    sorted by name and AppID.
     """
 
     libraries = discover_steam_libraries(libraryfolders_file)
@@ -265,10 +265,10 @@ def discover_installed_steam_apps(libraryfolders_file):
 
 def discover_active_steam_apps(processes, libraryfolders_file, shortcuts: list[SteamShortcut] | None = None):
     """
-    Descubre las aplicaciones de Steam actualmente activas.
+    Discover currently active Steam applications.
 
-    Relaciona los lanzamientos detectados en los procesos con las
-    bibliotecas configuradas y los metadatos de sus appmanifest o shortcuts.vdf.
+    Correlates launches detected in running processes with configured
+    libraries and metadata from appmanifest or shortcuts.vdf.
     """
     launches = discover_steam_launches(processes)
     if not launches:
@@ -302,7 +302,7 @@ def discover_active_steam_apps(processes, libraryfolders_file, shortcuts: list[S
         if manifest_file is not None:
             manifest = parse_steam_app_manifest(manifest_file)
 
-        # Si no existe appmanifest (caso de juegos Non-Steam como Soulframe), resolver desde shortcuts.vdf
+        # If no appmanifest exists (e.g., Non-Steam games like Soulframe), resolve from shortcuts.vdf
         if manifest is None:
             loaded_shortcuts = _get_shortcuts()
             if launch.app_id in loaded_shortcuts:
@@ -332,7 +332,7 @@ def discover_active_steam_apps(processes, libraryfolders_file, shortcuts: list[S
 
 
 def _clean_vdf_string(val: object) -> str:
-    """Elimina espacios y comillas externas de cadenas leídas de shortcuts.vdf."""
+    """Strip whitespace and outer quotes from strings read from shortcuts.vdf."""
     s = str(val or "").strip()
     if len(s) >= 2 and (
         (s.startswith('"') and s.endswith('"')) or (s.startswith("'") and s.endswith("'"))
@@ -343,9 +343,9 @@ def _clean_vdf_string(val: object) -> str:
 
 def parse_binary_vdf(data: bytes) -> dict:
     """
-    Decodifica datos en formato Valve Binary KeyValues (shortcuts.vdf).
+    Decode Valve Binary KeyValues data (shortcuts.vdf).
 
-    Devuelve un diccionario estructurado o {} si los datos están truncados o corruptos.
+    Return a structured dictionary, or {} if data is truncated or corrupted.
     """
     if not data:
         return {}
@@ -369,10 +369,10 @@ def parse_binary_vdf(data: bytes) -> dict:
         while offset < length:
             type_byte = data[offset]
             offset += 1
-            if type_byte == 8:  # 0x08: Fin de diccionario / bloque
+            if type_byte == 8:  # 0x08: End of dictionary / block
                 break
             key = read_string()
-            if type_byte == 0:  # 0x00: Sub-diccionario
+            if type_byte == 0:  # 0x00: Sub-dictionary
                 result[key] = parse_dict()
             elif type_byte == 1:  # 0x01: String
                 result[key] = read_string()
@@ -401,7 +401,7 @@ def parse_binary_vdf(data: bytes) -> dict:
                     offset = length
                     raise ValueError("Truncated int64")
             else:
-                # Tipo desconocido o byte inesperado; abortar para evitar corrupcion de datos
+                # Unknown type or unexpected byte; abort to avoid data corruption
                 raise ValueError(f"Unknown VDF type byte: {type_byte} at offset {offset - 1}")
         return result
 
@@ -413,10 +413,10 @@ def parse_binary_vdf(data: bytes) -> dict:
 
 def discover_steam_shortcuts(steam_root: Path | str | None = None) -> list[SteamShortcut]:
     """
-    Descubre accesos directos de Steam (Non-Steam Games) en los perfiles de userdata.
+    Discover Steam shortcuts (Non-Steam Games) across userdata profiles.
 
-    Lee todos los archivos shortcuts.vdf encontrados y devuelve una lista desduplicada
-    de objetos SteamShortcut ordenados por nombre y AppID.
+    Reads all shortcuts.vdf files found and returns a deduplicated list
+    of SteamShortcut objects sorted by name and AppID.
     """
     if steam_root is None:
         candidates = [

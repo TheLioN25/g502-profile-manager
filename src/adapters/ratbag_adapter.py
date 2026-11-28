@@ -1,8 +1,8 @@
 """
-Adaptador de hardware para libratbag y ratbagctl.
+Hardware adapter for libratbag and ratbagctl.
 
-Traduce las configuraciones de dominio (Profile, DPI, LED, Botones) a comandos
-reales de ratbagctl sobre el ratón Logitech G502 HERO.
+Translates domain configurations (Profile, DPI, LED, Buttons) into real
+ratbagctl commands on the Logitech G502 HERO mouse.
 """
 
 from __future__ import annotations
@@ -56,7 +56,7 @@ G502_DEFAULT_BUTTON_FALLBACKS: dict[str, tuple[str, str]] = {
 }
 
 KEY_TRANSLATIONS: dict[str, str] = {
-    # Modificadores
+    # Modifiers
     "ctrl": "KEY_LEFTCTRL",
     "leftctrl": "KEY_LEFTCTRL",
     "rightctrl": "KEY_RIGHTCTRL",
@@ -71,7 +71,7 @@ KEY_TRANSLATIONS: dict[str, str] = {
     "leftmeta": "KEY_LEFTMETA",
     "rightmeta": "KEY_RIGHTMETA",
 
-    # Puntuación y símbolos estándar de teclado
+    # Punctuation & standard keyboard symbols
     ".": "KEY_DOT",
     "dot": "KEY_DOT",
     "period": "KEY_DOT",
@@ -115,7 +115,7 @@ KEY_TRANSLATIONS: dict[str, str] = {
     "rightbracket": "KEY_RIGHTBRACE",
     "corcheteder": "KEY_RIGHTBRACE",
 
-    # Control, Espacio y Navegación
+    # Control, Space & Navigation
     "space": "KEY_SPACE",
     " ": "KEY_SPACE",
     "espacio": "KEY_SPACE",
@@ -180,8 +180,8 @@ MODIFIER_KEYCODES: set[str] = {
 
 def normalize_key_to_input_code(key: str) -> str:
     """
-    Convierte una tecla simple (ej. '1', 'e', 'leftctrl') al código linux/input-event-codes.h
-    esperado por ratbagctl (ej. 'KEY_1', 'KEY_E', 'KEY_LEFTCTRL').
+    Convert a simple key (e.g. '1', 'e', 'leftctrl') to the linux/input-event-codes.h
+    code expected by ratbagctl (e.g. 'KEY_1', 'KEY_E', 'KEY_LEFTCTRL').
     """
     clean_key = key.strip().casefold()
     if clean_key.startswith("key_"):
@@ -199,7 +199,7 @@ def normalize_key_to_input_code(key: str) -> str:
 
 
 def default_command_runner(command: list[str]) -> subprocess.CompletedProcess:
-    """Ejecutor predeterminado de comandos del sistema."""
+    """Default system command runner."""
     return subprocess.run(
         command,
         capture_output=True,
@@ -216,7 +216,7 @@ G502_DEVICE_REGEXES: tuple[re.Pattern, ...] = (
 
 class RatbagDeviceAdapter:
     """
-    Adaptador de hardware para comunicación con ratbagctl.
+    Hardware adapter for communicating with ratbagctl.
     """
 
     def __init__(
@@ -290,7 +290,7 @@ class RatbagDeviceAdapter:
             pass
 
     def invalidate_cache(self, device: str | None = None) -> None:
-        """Invalida la caché del estado físico y batería del ratón."""
+        """Invalidate the cached physical state and battery level of the mouse."""
         if device:
             self._device_state_cache.pop(device, None)
             self._battery_cache.pop(device, None)
@@ -305,11 +305,11 @@ class RatbagDeviceAdapter:
         self, target_name: str | None = None
     ) -> str | None:
         """
-        Localiza el identificador de libratbag correspondiente al dispositivo buscado
-        (ej. 'warbling-mara').
+        Locate the libratbag identifier corresponding to the target device
+        (e.g., 'warbling-mara').
 
-        Si target_name es None, busca cualquier variante compatible de la familia Logitech G502.
-        Si target_name es un string, busca por coincidencia en el nombre reportado por ratbagctl.
+        If target_name is None, search for any compatible Logitech G502 variant.
+        If target_name is a string, match against the name reported by ratbagctl.
         """
         result = self._runner(["ratbagctl", "list"])
         if result.returncode != 0 or not result.stdout:
@@ -332,11 +332,11 @@ class RatbagDeviceAdapter:
 
     def detect_device_variant(self, device: str) -> DeviceVariant:
         """
-        Determina la variante exacta de la familia Logitech G502 conectada.
-        Aplica una heurística en dos pasos y almacena el resultado en caché:
-        1. Comprueba la denominación del modelo en 'ratbagctl list'.
-        2. Si el nombre es genérico o ambiguo, consulta 'ratbagctl <device> info'
-           (número de LEDs, sensor máximo) para desambiguar entre Proteus Core y Spectrum.
+        Determine the exact connected Logitech G502 variant.
+        Applies a two-step heuristic and caches the result:
+        1. Check the model name from 'ratbagctl list'.
+        2. If the name is generic or ambiguous, query 'ratbagctl <device> info'
+           (LED count, max sensor) to disambiguate Proteus Core vs. Spectrum.
         """
         device_clean = device.strip()
         if device_clean in self._variant_cache:
@@ -345,7 +345,7 @@ class RatbagDeviceAdapter:
         matched_name = ""
         leds_known = True
 
-        # 1. Obtener el nombre descriptivo mediante 'ratbagctl list'
+        # 1. Fetch descriptive name via 'ratbagctl list'
         list_res = self._runner(["ratbagctl", "list"])
         if list_res.returncode == 0 and list_res.stdout:
             for line in list_res.stdout.strip().splitlines():
@@ -358,16 +358,15 @@ class RatbagDeviceAdapter:
         matched_name_lower = matched_name.casefold()
 
         variant = DEFAULT_VARIANT
-        # Detección directa por nombres inequívocos
+        # Direct detection by unambiguous names
         if "g502 x" in matched_name_lower or "g502x" in matched_name_lower:
             if "wireless" in matched_name_lower or "plus" in matched_name_lower:
-                # '046d:c098' cubre G502 X LIGHTSPEED y G502 X PLUS: el nombre no los
-                # distingue y solo el PLUS tiene el array RGB de 8 LEDs. La verdad está
-                # en el hardware, no en el catálogo.
+                # '046d:c098' covers both G502 X LIGHTSPEED and G502 X PLUS: the name does not
+                # distinguish them, and only PLUS has the 8-LED RGB array. Hardware is the source of truth.
                 leds = self._probe_led_count(device_clean)
                 leds_known = leds is not None
                 if leds is None:
-                    # Sin dato fiable no se escriben zonas que pueden no existir.
+                    # Without reliable data, never write zones that may not exist.
                     variant = self._with_led_capabilities(G502_VARIANTS["g502_x_wireless"], 0)
                 else:
                     variant = self._with_led_capabilities(G502_VARIANTS["g502_x_wireless"], leds)
@@ -388,20 +387,20 @@ class RatbagDeviceAdapter:
         elif "proteus core" in matched_name_lower or "core" in matched_name_lower:
             variant = G502_VARIANTS["g502_proteus_core"]
         else:
-            # 2. Paso de desambiguación si el nombre es genérico (ej. 'Logitech Gaming Mouse G502')
+            # 2. Disambiguation step for generic names (e.g. 'Logitech Gaming Mouse G502')
             info_res = self._runner(["ratbagctl", device_clean, "info"])
             if info_res.returncode == 0 and info_res.stdout:
                 stdout_lower = info_res.stdout.casefold()
-                # Si tiene batería o capacidades inalámbricas reportadas -> G502 Lightspeed
+                # If battery or wireless capabilities are reported -> G502 Lightspeed
                 if "battery" in stdout_lower:
                     if "number of leds: 8" in stdout_lower:
                         variant = G502_VARIANTS["g502_x_wireless"]
                     else:
                         variant = G502_VARIANTS["g502_lightspeed"]
-                # Si tiene 1 LED -> Proteus Core
+                # If 1 LED -> Proteus Core
                 elif "number of leds: 1" in stdout_lower:
                     variant = G502_VARIANTS["g502_proteus_core"]
-                # Si tiene 2 LEDs y sensor max 12000 -> Proteus Spectrum
+                # If 2 LEDs and 12000 max sensor -> Proteus Spectrum
                 elif "number of leds: 2" in stdout_lower and "12000" in stdout_lower:
                     variant = G502_VARIANTS["g502_proteus_spectrum"]
                 elif "number of leds: 8" in stdout_lower:
@@ -419,8 +418,8 @@ class RatbagDeviceAdapter:
 
     def get_battery_level(self, device: str) -> int | None:
         """
-        Obtiene el porcentaje de batería actual (0..100) para dispositivos inalámbricos.
-        Devuelve None si el dispositivo no posee batería, está apagado o no responde.
+        Return current battery percentage (0..100) for wireless devices.
+        Returns None if the device has no battery, is powered off, or does not respond.
         """
         result = self._runner(["ratbagctl", device, "info"])
         if result.returncode == 0 and result.stdout:
@@ -432,7 +431,7 @@ class RatbagDeviceAdapter:
                 except ValueError:
                     pass
 
-        # Intento de lectura secundaria con comando específico
+        # Secondary read attempt with dedicated command
         res_bat = self._runner(["ratbagctl", device, "battery", "get"])
         if res_bat.returncode == 0 and res_bat.stdout:
             match = re.search(r"(\d+)%?", res_bat.stdout)
@@ -447,8 +446,8 @@ class RatbagDeviceAdapter:
 
     def get_cached_battery_level(self, device: str, ttl_seconds: float = 30.0) -> int | None:
         """
-        Devuelve el nivel de batería cacheado para evitar sobrecarga de llamadas a libratbag.
-        Refresca el valor si han transcurrido más de ttl_seconds (por defecto 30 segundos).
+        Return cached battery level to avoid overloading libratbag calls.
+        Refreshes the value if more than ttl_seconds (default 30s) have elapsed.
         """
         now = time.time()
         if device in self._battery_cache:
@@ -462,8 +461,8 @@ class RatbagDeviceAdapter:
 
     def get_active_profile_slot(self, device: str) -> int | None:
         """
-        Obtiene el índice del perfil de hardware activo en el ratón (0..4).
-        Sincroniza la caché de estado con el valor real devuelto por el hardware.
+        Get the active hardware profile slot index on the mouse (0..4).
+        Syncs the state cache with the real value returned by hardware.
         """
         result = self._runner(["ratbagctl", device, "profile", "active", "get"])
         if result.returncode != 0:
@@ -481,8 +480,8 @@ class RatbagDeviceAdapter:
 
     def switch_profile_slot(self, device: str, slot: int) -> bool:
         """
-        Conmuta la ranura del perfil activo en el hardware (0..4).
-        Actualiza y persiste inmediatamente la ranura activa en la caché de estado.
+        Switch the active hardware profile slot (0..4).
+        Immediately updates and persists the active slot in the state cache.
         """
         result = self._runner(
             ["ratbagctl", device, "profile", "active", "set", str(slot)]
@@ -497,7 +496,7 @@ class RatbagDeviceAdapter:
     def build_dpi_command(
         self, device: str, dpi: int, slot: int | None = None
     ) -> list[str]:
-        """Construye el comando para configurar DPI."""
+        """Build the ratbagctl command to set DPI."""
         cmd = ["ratbagctl", device]
         if slot is not None:
             cmd.extend(["profile", str(slot)])
@@ -514,7 +513,7 @@ class RatbagDeviceAdapter:
         duration: int | None = None,
         led_count: int | None = None,
     ) -> list[list[str]]:
-        """Construye los comandos para configurar modo, color y duración de las zonas LED."""
+        """Build commands to configure LED zone mode, color, and duration."""
         mode_clean = mode.strip().lower() if isinstance(mode, str) else "on"
         if mode_clean not in ("on", "breathing", "cycle", "off"):
             mode_clean = "on"
@@ -527,7 +526,7 @@ class RatbagDeviceAdapter:
         elif led_count is not None:
             indices = list(range(led_count))
         else:
-            indices = [0, 1]  # G502 HERO posee exactamente 2 zonas: Logo 'G' (0) y DPI (1)
+            indices = [0, 1]  # G502 HERO has exactly 2 zones: 'G' Logo (0) and DPI (1)
         commands = []
         for idx in indices:
             cmd_mode = ["ratbagctl", device]
@@ -559,7 +558,7 @@ class RatbagDeviceAdapter:
         action: Action,
         slot: int | None = None,
     ) -> list[str] | None:
-        """Construye el comando para configurar la acción de un botón físico."""
+        """Build the ratbagctl command to configure a physical button action."""
         btn_key = button_id.strip().upper()
         if btn_key not in G502_BUTTON_INDEX_MAP:
             return None
@@ -573,13 +572,13 @@ class RatbagDeviceAdapter:
 
         if action.binding_type == "key" and action.binding_value:
             key_code = normalize_key_to_input_code(action.binding_value)
-            # Para modificadores (Shift, Ctrl, Alt, Meta), el driver hidpp20 de libratbag
-            # rechaza 'macro <KEY>' con error -22 (EINVAL) al escribir en la EEPROM del ratón.
-            # Además, 'key' es obligatorio para permitir mantener presionada la tecla (hold)
-            # al correr, acelerar en vuelo o esquivar en el juego.
-            # Para teclas estándar simples (ej. 1, 2, e, r, .), se utiliza 'macro <KEY>' para
-            # forzar modifiers=0, neutralizar modificadores residuales pegados (bug libratbag 0.18)
-            # y garantizar que Proton/Wine y el motor del juego reciban eventos completos (down/up).
+            # For modifiers (Shift, Ctrl, Alt, Meta), libratbag's hidpp20 driver
+            # rejects 'macro <KEY>' with error -22 (EINVAL) when writing to mouse EEPROM.
+            # Additionally, 'key' is required to support holding the key down (hold)
+            # while sprinting, boosting, or dodging in-game.
+            # For simple standard keys (e.g. 1, 2, e, r, .), 'macro <KEY>' is used to
+            # force modifiers=0, clear sticky residual modifiers (libratbag 0.18 bug),
+            # and ensure Proton/Wine and game engines receive complete down/up events.
             if key_code in MODIFIER_KEYCODES:
                 cmd.extend(["key", key_code])
             else:
@@ -599,14 +598,14 @@ class RatbagDeviceAdapter:
         self, device: str, dpi: int, slot: int | None = None
     ) -> bool:
         """
-        Ajusta el valor de DPI en el mouse.
+        Set the DPI value on the mouse.
         """
         cmd = self.build_dpi_command(device, dpi, slot=slot)
         result = self._runner(cmd)
         return result.returncode == 0
 
     def _probe_led_count(self, device: str) -> int | None:
-        """Número de zonas LED que reporta el hardware, o None si no se puede saber."""
+        """Number of LED zones reported by hardware, or None if unavailable."""
         result = self._runner(["ratbagctl", device, "info"])
         if result.returncode == 0 and result.stdout:
             for line in result.stdout.splitlines():
@@ -618,13 +617,13 @@ class RatbagDeviceAdapter:
         return None
 
     def get_led_count(self, device: str) -> int:
-        """Número de zonas LED, con 2 como valor histórico por defecto."""
+        """Number of LED zones, defaulting to 2 for legacy compatibility."""
         leds = self._probe_led_count(device)
         return 2 if leds is None else leds
 
     @staticmethod
     def _with_led_capabilities(variant: DeviceVariant, led_count: int) -> DeviceVariant:
-        """Ajusta iluminación y zonas LED a lo que el ratón reporta realmente."""
+        """Adjust lighting and LED zones to match what the mouse actually reports."""
         if led_count <= 0:
             capabilities = replace(variant.capabilities, has_lighting=False, has_rgb=False, led_zones=0)
         elif led_count == 1:
@@ -643,7 +642,7 @@ class RatbagDeviceAdapter:
         duration: int | None = None,
     ) -> bool:
         """
-        Configura el modo, color y duración de la iluminación LED.
+        Configure LED lighting mode, color, and duration.
         """
         commands = self.build_led_commands(
             device,
@@ -672,7 +671,7 @@ class RatbagDeviceAdapter:
         led_index: int | None = None,
     ) -> bool:
         """
-        Configura el color de iluminación LED en modo estático ('on').
+        Configure static LED lighting color ('on' mode).
         """
         return self.set_led_lighting(
             device=device,
@@ -690,7 +689,7 @@ class RatbagDeviceAdapter:
         slot: int | None = None,
     ) -> bool:
         """
-        Configura la acción en un botón físico del ratón mediante ratbagctl.
+        Configure an action on a physical mouse button via ratbagctl.
         """
         cmd = self.build_button_command(device, button_id, action, slot=slot)
         if not cmd:
@@ -709,35 +708,34 @@ class RatbagDeviceAdapter:
         force_slot_switch: bool = False,
     ) -> bool:
         """
-        Aplica integralmente un Profile de dominio al hardware:
-        - Ajusta el DPI activo (clampeado dinámicamente al límite de la variante).
-        - Ajusta la iluminación adaptada a las zonas y capacidades de la variante.
-        - Asigna los botones físicos correspondientes y restaura los no asignados.
+        Fully apply a domain Profile to hardware:
+        - Sets active DPI (dynamically clamped to the variant's sensor limit).
+        - Sets lighting adapted to the variant's LED zones and capabilities.
+        - Assigns configured physical buttons and restores unassigned ones.
 
-        Ejecución Atómica y Diferencial:
-        Si diff_only=True y existe estado previo en caché, únicamente transmite
-        al ratón los parámetros que difieren del perfil actual (delta), evitando
-        escrituras redundantes en la EEPROM y bloqueos del sensor óptico.
-        Aplica los comandos preparatorios con '--nocommit' para evitar múltiples
-        escrituras en la memoria Flash/EEPROM del ratón, ejecuta el último comando
-        sin '--nocommit' para consolidar los cambios en una sola escritura instantánea,
-        y asegura que la ranura de hardware quede explícitamente activa en el ratón.
+        Atomic & Differential Execution:
+        If diff_only=True and cached state exists, only transmits parameters
+        that differ from current hardware state (delta), avoiding redundant
+        EEPROM writes and optical sensor stalls.
+        Uses '--nocommit' on preparatory commands to batch changes without
+        multiple Flash/EEPROM writes, runs the final command without '--nocommit'
+        to commit atomically, and ensures the hardware slot is active.
         """
         target_slot = slot if slot is not None else 0
         actual_variant = variant or self.detect_device_variant(device)
 
-        # 1. Comando DPI (clampeado al sensor máximo de la variante)
+        # 1. DPI command (clamped to variant's max sensor DPI)
         effective_dpi = min(profile.dpi.dpi, actual_variant.capabilities.max_dpi)
         dpi_cmd = self.build_dpi_command(device, effective_dpi, slot=target_slot)
 
-        # 2. Comandos LED adaptados a capacidades de la variante
+        # 2. LED commands adapted to variant capabilities
         led_commands: list[list[str]] = []
         if actual_variant.capabilities.has_lighting:
             led_mode = getattr(profile, "led_mode", "on")
             led_duration = getattr(profile, "led_duration", None)
             led_count = actual_variant.capabilities.led_zones
 
-            # Proteus Core: monocromo azul fijo (sin RGB configurable)
+            # Proteus Core: fixed monochrome blue (no configurable RGB)
             if not actual_variant.capabilities.has_rgb:
                 if led_mode in ("on", "off", "breathing"):
                     led_commands.extend(
@@ -762,7 +760,7 @@ class RatbagDeviceAdapter:
                     )
                 )
 
-        # 3. Comandos de botones (Asignados y Restauración de no asignados para aislamiento total)
+        # 3. Button commands (Assigned and factory-restored unassigned for full isolation)
         assigned_button_ids = {
             assignment.button.button_id.strip().upper(): assignment.action
             for assignment in profile.list_assignments()
@@ -770,7 +768,7 @@ class RatbagDeviceAdapter:
 
         button_cmds_ordered: list[tuple[int, list[str]]] = []
 
-        # Programar los botones configurados por el usuario
+        # Program user-configured buttons
         for btn_id, action in assigned_button_ids.items():
             cmd = self.build_button_command(
                 device=device,
@@ -783,7 +781,7 @@ class RatbagDeviceAdapter:
                 btn_idx = G502_BUTTON_INDEX_MAP.get(btn_key, -1)
                 button_cmds_ordered.append((btn_idx, cmd))
 
-        # Restaurar a sus valores de fábrica los botones no asignados en este perfil
+        # Restore buttons unassigned in this profile to factory defaults
         for fallback_btn_id, (action_type, action_val) in G502_DEFAULT_BUTTON_FALLBACKS.items():
             is_assigned = fallback_btn_id in assigned_button_ids
             if fallback_btn_id == "SNIPER" and "G6" in assigned_button_ids:
@@ -808,7 +806,7 @@ class RatbagDeviceAdapter:
 
         commands: list[list[str]] = []
         if diff_only and cached_slot_state is not None:
-            # Filtrado diferencial: solo lo que cambió respecto al hardware
+            # Differential filtering: only what changed relative to hardware
             if cached_slot_state.get("dpi") != effective_dpi:
                 commands.append(dpi_cmd)
 
@@ -829,8 +827,8 @@ class RatbagDeviceAdapter:
         needs_slot_switch = force_slot_switch or (not diff_only) or (cached_active_slot != target_slot)
 
         if not commands:
-            # Sin diferencias físicas en DPI/LED/botones para esta ranura.
-            # Si la ranura de hardware difiere o se fuerza la conmutación, conmutar la ranura.
+            # No physical differences in DPI/LED/buttons for this slot.
+            # If the hardware slot differs or switching is forced, switch the slot.
             if needs_slot_switch:
                 if not self.switch_profile_slot(device, target_slot):
                     return False
@@ -846,17 +844,17 @@ class RatbagDeviceAdapter:
             is_last = (i == total - 1)
             actual_cmd = list(cmd)
             if not is_last:
-                # Flag '--nocommit' permite agrupar todas las operaciones previas
-                # sin saturar la EEPROM del ratón.
+                # '--nocommit' flag batches all prior operations
+                # without wearing out the mouse EEPROM.
                 actual_cmd.insert(1, "--nocommit")
 
             res = self._runner(actual_cmd)
             if res.returncode != 0:
                 all_success = False
 
-        # 4. Asegurar que la ranura de hardware quede activa físicamente
-        # Si diff_only=True y la ranura ya está activa en hardware según la caché,
-        # evitamos ejecutar 'profile active set' para ahorrar ~1.5s y evitar recargas en flash
+        # 4. Ensure the hardware slot is physically active
+        # If diff_only=True and the slot is already active per cache,
+        # skip 'profile active set' to save ~1.5s and avoid flash reloads
         if needs_slot_switch:
             if not self.switch_profile_slot(device, target_slot):
                 all_success = False
@@ -869,7 +867,7 @@ class RatbagDeviceAdapter:
             self._device_state_cache.setdefault(device, {})[target_slot] = new_cached_state
             self._save_state_cache()
         else:
-            # Si falló la comunicación, invalidar para forzar escritura completa futura
+            # If communication failed, invalidate to force a full write next time
             if device in self._device_state_cache:
                 self._device_state_cache[device].pop(target_slot, None)
             self._save_state_cache()

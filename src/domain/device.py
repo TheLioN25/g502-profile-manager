@@ -1,5 +1,5 @@
 """
-Módulo de dispositivos y controles físicos del dominio.
+Domain module for physical devices and controls.
 """
 
 from __future__ import annotations
@@ -11,9 +11,9 @@ from typing import Iterable
 @dataclass(frozen=True)
 class DeviceCapabilities:
     """
-    Capacidades de hardware de una variante de ratón.
+    Hardware capabilities of a mouse variant.
 
-    Inmutable y desacoplada de la interfaz gráfica.
+    Immutable and decoupled from the graphical interface.
     """
 
     max_dpi: int = 25600
@@ -32,7 +32,7 @@ class DeviceCapabilities:
 @dataclass(frozen=True)
 class DeviceVariant:
     """
-    Definición inmutable de una variante de hardware de la familia Logitech G502.
+    Immutable definition of a Logitech G502 hardware variant.
     """
 
     key: str
@@ -164,7 +164,7 @@ DEFAULT_VARIANT: DeviceVariant = G502_VARIANTS["g502_hero"]
 
 def get_variant_by_key(key: str) -> DeviceVariant:
     """
-    Obtiene la variante por su clave canónica o devuelve la variante HERO por defecto.
+    Return the variant by its canonical key, or fall back to the default HERO variant.
     """
     if not isinstance(key, str):
         return DEFAULT_VARIANT
@@ -174,9 +174,9 @@ def get_variant_by_key(key: str) -> DeviceVariant:
 @dataclass(frozen=True)
 class Button:
     """
-    Representa un botón físico o control disponible en un dispositivo.
+    Represents a physical button or control available on a device.
 
-    Inmutable y desacoplado de aplicaciones o perfiles.
+    Immutable and decoupled from applications or profiles.
     """
 
     button_id: str
@@ -193,10 +193,10 @@ class Button:
 
 class Device:
     """
-    Representa un dispositivo físico (ratón, teclado, gamepad, etc.)
-    que aporta una colección de controles (Buttons).
+    Represents a physical device (mouse, keyboard, gamepad, etc.)
+    providing a collection of controls (Buttons).
 
-    Permite que el dominio sea extensible a otros dispositivos además del G502.
+    Allows the domain to extend to devices beyond the G502.
     """
 
     def __init__(
@@ -222,22 +222,22 @@ class Device:
 
     @property
     def device_id(self) -> str:
-        """Identificador único del dispositivo (ej. 'logitech:g502_hero')."""
+        """Unique device identifier (e.g., 'logitech:g502_hero')."""
         return self._device_id
 
     @property
     def name(self) -> str:
-        """Nombre descriptivo del dispositivo."""
+        """Descriptive device name."""
         return self._name
 
     @property
     def variant(self) -> DeviceVariant:
-        """Variante de hardware asociada al dispositivo."""
+        """Hardware variant associated with the device."""
         return self._variant
 
     def add_button(self, button: Button) -> None:
         """
-        Registra un botón disponible en el dispositivo.
+        Register an available button on the device.
         """
         if not isinstance(button, Button):
             raise TypeError("button debe ser una instancia de Button.")
@@ -245,7 +245,7 @@ class Device:
 
     def get_button(self, button_id: str) -> Button | None:
         """
-        Busca un botón por su identificador.
+        Look up a button by its identifier.
         """
         if not isinstance(button_id, str):
             return None
@@ -253,6 +253,6 @@ class Device:
 
     def list_buttons(self) -> tuple[Button, ...]:
         """
-        Devuelve una tupla inmutable con todos los botones registrados.
+        Return an immutable tuple with all registered buttons.
         """
         return tuple(self._buttons.values())

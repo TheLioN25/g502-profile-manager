@@ -1,5 +1,5 @@
 """
-Capa de servicios de aplicación para G502 Profile Manager.
+Application services layer for G502 Profile Manager.
 """
 
 from .action_catalog import ActionCatalogService

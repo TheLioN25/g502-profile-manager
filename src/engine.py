@@ -1,9 +1,9 @@
 """
-Motor de automatización en tiempo real para G502 Profile Manager.
+Real-time automation engine for G502 Profile Manager.
 
-Supervisa los procesos del sistema, detecta lanzamientos de videojuegos y aplicaciones,
-y aplica automáticamente las preferencias de interacción al ratón Logitech G502 HERO
-utilizando la capa de dominio y adaptadores de hardware.
+Monitors system processes, detects game and application launches, and
+automatically applies interaction preferences to the Logitech G502 HERO
+mouse via the domain layer and hardware adapters.
 """
 
 from __future__ import annotations
@@ -44,8 +44,8 @@ DEFAULT_STEAM_LIBRARYFOLDERS_FILE = (
 
 class AutomationEngine:
     """
-    Motor reactivo que supervisa los procesos del sistema y conmutadores de perfiles.
-    Soporta Steam, Epic Games y aplicaciones de escritorio de Linux.
+    Reactive engine that monitors system processes and switches profiles.
+    Supports Steam, Epic Games, and Linux desktop applications.
     """
 
     def __init__(
@@ -98,10 +98,10 @@ class AutomationEngine:
         self._profile_release_grace_until: float = 0.0
 
     def _should_attempt(self, target_key: str) -> bool:
-        """Indica si toca intentar una escritura, sin heredar el castigo de otra distinta.
+        """Return True if a write should be attempted, without inheriting another target's backoff.
 
-        Un fallo al restaurar el escritorio no debe impedir aplicar el perfil de un
-        juego recién lanzado, y viceversa.
+        A failure restoring the desktop profile must not block applying a newly
+        launched game's profile, and vice versa.
         """
         if target_key != self._apply_failure_target:
             self._apply_failures = 0
@@ -109,13 +109,13 @@ class AutomationEngine:
         return time.monotonic() >= self._next_apply_attempt
 
     def _reset_apply_backoff(self) -> None:
-        """Reinicia el contador y temporizador de fallos de escritura."""
+        """Reset the write failure counter and backoff timer."""
         self._apply_failures = 0
         self._apply_failure_target = None
         self._next_apply_attempt = 0.0
 
     def _register_apply_failure(self, target_key: str, label: str) -> None:
-        """Programa el siguiente intento con espera creciente para no martillear la EEPROM."""
+        """Schedule the next attempt with exponential backoff to avoid hammering EEPROM."""
         self._apply_failure_target = target_key
         self._apply_failures += 1
         delay = min(60.0, float(2 ** min(self._apply_failures, 6)))
@@ -127,30 +127,30 @@ class AutomationEngine:
 
     @property
     def current_profile_id(self) -> str | None:
-        """ID del perfil de dominio actualmente aplicado al mouse, o None si está en escritorio."""
+        """ID of the domain profile currently applied to the mouse, or None when on desktop."""
         return self._current_profile_id
 
     @property
     def device_variant(self) -> DeviceVariant:
-        """Variante de hardware de la familia G502 actualmente detectada."""
+        """Currently detected G502 hardware variant."""
         return self._device_variant
 
     @property
     def battery_level(self) -> int | None:
-        """Nivel de batería actual en porcentaje (0..100) o None si no aplica."""
+        """Current battery level percentage (0..100), or None if not applicable."""
         return self._battery_level
 
     @property
     def notification_adapter(self) -> DesktopNotificationAdapter | None:
-        """Adaptador de notificaciones OSD asociado al motor."""
+        """OSD notification adapter associated with the engine."""
         return self._notification_adapter
 
     def initialize(self) -> bool:
         """
-        Verifica la conexión con el hardware del ratón, sincroniza catálogos
-        con las descargas instaladas y cachea las entradas de escritorio.
+        Verify mouse hardware connection, synchronize catalogs with installed
+        titles, and cache desktop entries.
         """
-        # Si target_device_name es el genérico por defecto, buscar dinámicamente cualquier variante
+        # If target_device_name is the generic default, dynamically search for any variant
         if self._target_device_name == "Logitech G502 HERO Gaming Mouse":
             self._device_id = self._device_adapter.find_device()
         else:
@@ -171,20 +171,20 @@ class AutomationEngine:
         bat_str = f" [Batería: 🔋 {self._battery_level}%]" if self._battery_level is not None else ""
         self._log(f"Dispositivo detectado: '{self._device_variant.name}' (libratbag ID: {self._device_id}){bat_str}")
 
-        # Cachear entradas de escritorio
+        # Cache desktop entries
         self._desktop_entries_cache = [
             entry
             for desktop_file in discover_desktop_entries()
             if (entry := parse_desktop_entry(desktop_file)) is not None
         ]
 
-        # Sincronizar catálogo con aplicaciones instaladas (Steam y Epic Games)
+        # Synchronize catalog with installed applications (Steam and Epic Games)
         self._sync_catalogs_with_installed()
 
         return True
 
     def _sync_catalogs_with_installed(self) -> None:
-        """Comprueba e inicializa al vuelo los catálogos para juegos descargados."""
+        """Check and initialize catalogs on the fly for newly installed games."""
         all_apps = self._discovery.discover_all_applications()
         new_catalogs = self._catalog_service.sync_with_installed_applications(all_apps)
         for app_id in new_catalogs:
@@ -193,7 +193,7 @@ class AutomationEngine:
     def _apply_profile_to_device(
         self, profile: Profile, diff_only: bool = True, force_slot_switch: bool = False
     ) -> bool:
-        """Aplica el perfil al hardware a través del adaptador de dispositivo."""
+        """Apply the profile to hardware through the device adapter."""
         if not self._device_id:
             return False
         if hasattr(self._device_adapter, "apply_profile"):
@@ -207,8 +207,8 @@ class AutomationEngine:
 
     def _resolve_target_profile_for_app(self, app: ActiveApplication) -> Profile | None:
         """
-        Resuelve el mejor perfil para una aplicación activa evaluando asignaciones,
-        coincidencia exacta y equivalencias canónicas de catálogo.
+        Resolve the best profile for an active application by evaluating
+        assignments, exact match, and canonical catalog equivalences.
         """
         all_profiles = (
             self._profile_manager.list_all_profiles()
@@ -248,12 +248,12 @@ class AutomationEngine:
                 is_default = (def_p is not None and def_p.id == p.id)
 
                 score = (
-                    is_direct and assignments_count > 0,  # 1. Perfil directo con botones configurados
-                    assignments_count > 0,                # 2. Perfil con botones (alias canónico exacto)
-                    is_direct,                            # 3. Perfil directo propio (ej. solo DPI/LED)
-                    is_default,                           # 4. Es perfil predeterminado
-                    assignments_count,                    # 5. Cantidad de asignaciones
-                    p.updated_at or "",                   # 6. Modificado más recientemente
+                    is_direct and assignments_count > 0,  # 1. Direct profile with configured buttons
+                    assignments_count > 0,                # 2. Profile with buttons (exact canonical alias)
+                    is_direct,                            # 3. Own direct profile (e.g., DPI/LED only)
+                    is_default,                           # 4. Default profile
+                    assignments_count,                    # 5. Assignment count
+                    p.updated_at or "",                   # 6. Most recently modified
                 )
                 candidates.append((score, p))
 
@@ -265,11 +265,11 @@ class AutomationEngine:
 
     def step(self) -> bool:
         """
-        Ciclo de inspección y reacción:
-        1. Comprueba si hay nuevas aplicaciones/juegos descargados periódicamente.
-        2. Detecta procesos activos (Steam, Epic Games, Desktop).
-        3. Aplica o restaura el perfil adecuado en el mouse G502 HERO.
-        Devuelve True si la iteración se completó con éxito.
+        Inspection and reaction cycle:
+        1. Periodically check for newly installed applications/games.
+        2. Detect active processes (Steam, Epic Games, Desktop).
+        3. Apply or restore the appropriate profile on the G502 HERO mouse.
+        Return True if the iteration completed successfully.
         """
         if not self._device_id:
             if self._target_device_name == "Logitech G502 HERO Gaming Mouse":
@@ -286,14 +286,14 @@ class AutomationEngine:
         if self._device_variant.capabilities.has_battery and hasattr(self._device_adapter, "get_cached_battery_level"):
             self._battery_level = self._device_adapter.get_cached_battery_level(self._device_id, ttl_seconds=30.0)
 
-        # Cada 15 ciclos (~30s), revisar si se terminó de descargar un juego nuevo
+        # Every 15 cycles (~30s), check if a newly downloaded game finished installing
         self._tick_counter += 1
         if self._tick_counter % 15 == 0:
             self._sync_catalogs_with_installed()
 
         processes = discover_processes()
 
-        # 1. Resolver aplicaciones de escritorio con alias y binarios secundarios
+        # 1. Resolve desktop applications with aliases and child binaries
         alias_map = (
             self._catalog_service.get_alias_map()
             if hasattr(self._catalog_service, "get_alias_map")
@@ -305,18 +305,18 @@ class AutomationEngine:
             alias_map=alias_map,
         )
 
-        # 2. Resolver juegos de Steam
+        # 2. Resolve Steam games
         steam_active = discover_active_steam_apps(processes, self._steam_file)
         steam_apps = resolve_steam_applications(steam_active)
 
-        # 3. Resolver juegos de Epic Games
+        # 3. Resolve Epic Games titles
         epic_active = discover_active_epic_apps(processes)
         epic_apps = resolve_epic_applications(epic_active)
 
-        # 4. Combinar identidades activas (priorizando juegos y plataformas)
+        # 4. Combine active identities (prioritizing games and platforms)
         active_applications = combine_active_applications((steam_apps, epic_apps, desktop_apps))
 
-        # 5. Buscar si alguna aplicación activa tiene un perfil configurado
+        # 5. Check if any active application has a configured profile
         target_profile: Profile | None = None
         detected_app_name: str = "Escritorio"
 
@@ -327,7 +327,7 @@ class AutomationEngine:
                 detected_app_name = app.name
                 break
 
-        # 5. Aplicar o restaurar según corresponda
+        # 5. Apply or restore accordingly
         if target_profile is not None:
             self._profile_release_grace_until = 0.0
             current_slot = self._device_adapter.get_active_profile_slot(self._device_id)
@@ -368,10 +368,10 @@ class AutomationEngine:
                 else:
                     self._register_apply_failure(target_profile.id, f"el perfil '{target_profile.name}'")
         else:
-            # Volver a perfil de escritorio si estábamos en otro perfil
+            # Return to desktop profile if another profile was active
             if self._current_profile_id is not None:
-                # Anti-flapping: Si pasamos de un juego a None, esperar ventana de gracia
-                # para tolerar la transición entre launcher y binario real (Soulframe.x64.exe)
+                # Anti-flapping: When transitioning from a game to None, wait a grace window
+                # to tolerate the handoff from launcher to real binary (Soulframe.x64.exe)
                 if self._profile_release_grace_seconds > 0.0:
                     now = time.monotonic()
                     if self._profile_release_grace_until == 0.0:
@@ -388,7 +388,7 @@ class AutomationEngine:
         return True
 
     def stop(self, restore_desktop_profile: bool = True) -> None:
-        """Detiene el bucle de monitoreo y opcionalmente restaura el perfil de escritorio."""
+        """Stop the monitoring loop and optionally restore the desktop profile."""
         self._stop_event.set()
         if restore_desktop_profile:
             if not self.restore_desktop(force=True):
@@ -397,7 +397,7 @@ class AutomationEngine:
 
     def run(self) -> None:
         """
-        Bucle de monitoreo continuo.
+        Continuous monitoring loop.
         """
         if not self.initialize():
             return
@@ -435,12 +435,12 @@ class AutomationEngine:
                 self.stop(restore_desktop_profile=not stopped_by_sigterm)
 
     def restore_desktop(self, force: bool = False) -> bool:
-        """Restaura el perfil de escritorio en el hardware del ratón.
+        """Restore the desktop profile on the mouse hardware.
 
-        Devuelve True solo si el hardware aceptó la restauración. Si falla, conserva
-        `_current_profile_id` para reintentar en el siguiente ciclo en lugar de
-        declarar un éxito que no ha ocurrido. `force=True` ignora el backoff de C-07
-        (usado en el apagado, donde interesa un último intento).
+        Returns True only if hardware accepted the restoration. On failure, keeps
+        `_current_profile_id` to retry on the next cycle instead of claiming a
+        success that never happened. `force=True` bypasses the C-07 backoff
+        (used on shutdown, where a final attempt is desirable).
         """
         if not self._device_id:
             return False

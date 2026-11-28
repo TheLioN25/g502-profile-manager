@@ -1,9 +1,9 @@
 """
-Módulo de indicador en la bandeja del sistema (System Tray) para Linux.
+System Tray indicator module for Linux.
 
-Implementa la especificación freedesktop/KDE StatusNotifierItem (SNI)
-directamente sobre D-Bus utilizando Gio.DBusConnection, garantizando compatibilidad
-nativa con GTK4 y Libadwaita sin colisiones de dependencias de GTK 3.0.
+Implements the freedesktop/KDE StatusNotifierItem (SNI) specification
+directly over D-Bus using Gio.DBusConnection, ensuring native GTK4 and
+Libadwaita compatibility without GTK 3.0 dependency collisions.
 """
 
 from __future__ import annotations
@@ -53,7 +53,7 @@ SNI_INTROSPECTION_XML = """
 
 class TrayIndicator:
     """
-    Indicador para la bandeja del sistema basado en StatusNotifierItem.
+    System tray indicator based on StatusNotifierItem.
     """
 
     def __init__(
@@ -83,11 +83,11 @@ class TrayIndicator:
 
     @property
     def is_available(self) -> bool:
-        """Devuelve True si el tray está conectado exitosamente a D-Bus."""
+        """Return True if the tray is successfully connected to D-Bus."""
         return self._is_registered
 
     def _initialize_dbus(self) -> None:
-        """Conecta al bus de sesión y registra el StatusNotifierItem."""
+        """Connect to the session bus and register the StatusNotifierItem."""
         try:
             self._bus = Gio.bus_get_sync(Gio.BusType.SESSION, None)
             if not self._bus:
@@ -104,7 +104,7 @@ class TrayIndicator:
                 None,
             )
 
-            # Registrar ante el servicio de vigilancia de bandejas del entorno de escritorio
+            # Register with the desktop environment tray watcher service
             self._bus.call_sync(
                 "org.kde.StatusNotifierWatcher",
                 "/StatusNotifierWatcher",
@@ -131,7 +131,7 @@ class TrayIndicator:
         battery_level: int | None = None,
     ) -> None:
         """
-        Actualiza los datos expuestos en el Tooltip y emite la señal de refresco.
+        Update tooltip data and emit the refresh signal.
         """
         self._profile_name = profile_name
         self._app_name = app_name
@@ -161,7 +161,7 @@ class TrayIndicator:
         params: GLib.Variant,
         invocation: Gio.DBusMethodInvocation,
     ) -> None:
-        """Maneja las invocaciones de métodos desde el panel de escritorio."""
+        """Handle method invocations from the desktop panel."""
         if method in ("Activate", "ContextMenu"):
             if self._on_activate:
                 GLib.idle_add(self._on_activate)
@@ -181,7 +181,7 @@ class TrayIndicator:
         interface: str,
         prop_name: str,
     ) -> GLib.Variant | None:
-        """Devuelve las propiedades requeridas por la especificación SNI."""
+        """Return properties required by the SNI specification."""
         if prop_name == "Category":
             return GLib.Variant("s", "Hardware")
         elif prop_name == "Id":
@@ -205,7 +205,7 @@ class TrayIndicator:
         return None
 
     def destroy(self) -> None:
-        """Desregistra el objeto D-Bus al salir."""
+        """Unregister the D-Bus object on exit."""
         if self._bus and self._registration_id:
             try:
                 self._bus.unregister_object(self._registration_id)

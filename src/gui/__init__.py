@@ -1,5 +1,5 @@
 """
-Módulo de interfaz gráfica nativa (GTK4 + Libadwaita) para G502 Profile Manager.
+Native GTK4 + Libadwaita graphical interface module for G502 Profile Manager.
 """
 
 from gui.app import G502Application
