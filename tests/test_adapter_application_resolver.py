@@ -1,5 +1,5 @@
 """
-Pruebas unitarias para ApplicationResolver (resolución dinámica de procesos y binarios secundarios).
+Unit tests for ApplicationResolver (dynamic resolution of processes and secondary binaries).
 """
 
 from __future__ import annotations
@@ -24,7 +24,7 @@ from adapters.process_discovery import ProcessInfo
 
 
 class TestApplicationResolver(unittest.TestCase):
-    """Verifica la resolución dinámica de procesos hacia aplicaciones y perfiles."""
+    """Verify dynamic resolution of processes to applications and profiles."""
 
     def setUp(self) -> None:
         self.soulframe_entry = DesktopEntry(
@@ -82,7 +82,7 @@ class TestApplicationResolver(unittest.TestCase):
         self.assertEqual(app.executable, "Soulframe.x64.exe")
 
     def test_resolve_active_applications_tree_heuristic_fallback(self) -> None:
-        # Proceso auxiliar sin alias explícito, pero que corre bajo el árbol del juego
+        # Helper process without explicit alias, running under the game's directory tree
         proc = ProcessInfo(
             pid=9999,
             name="UnlistedHelper.exe",
@@ -90,7 +90,7 @@ class TestApplicationResolver(unittest.TestCase):
             real_executable_path="/usr/bin/wine64-preloader",
             command="/home/user/.wine/drive_c/users/user/AppData/Local/Soulframe/Downloaded/Public/Tools/UnlistedHelper.exe",
         )
-        # Sin pasar alias_map, para forzar el uso de la heurística de subárbol
+        # Without passing alias_map, to force using the subtree heuristic
         resolved = resolve_active_applications([proc], [self.soulframe_entry], alias_map=None)
         self.assertEqual(len(resolved), 1)
         app = resolved[0]
@@ -99,7 +99,7 @@ class TestApplicationResolver(unittest.TestCase):
         self.assertEqual(app.executable, "UnlistedHelper.exe")
 
     def test_tree_heuristic_does_not_cross_attribute_games_under_program_files(self) -> None:
-        # Dos juegos distintos bajo Program Files
+        # Two distinct games under Program Files
         entry_game_a = DesktopEntry(
             name="Game A",
             executable="gamea.exe",
@@ -114,12 +114,12 @@ class TestApplicationResolver(unittest.TestCase):
             real_executable_path="/usr/bin/wine64-preloader",
             command='"C:\\Program Files\\GameB\\GameB.exe"',
         )
-        # GameB no debe asociarse a GameA por el directorio padre Program Files
+        # GameB must not be associated with GameA via parent directory Program Files
         resolved = resolve_active_applications([proc_game_b], [entry_game_a], alias_map=None)
         self.assertEqual(len(resolved), 0)
 
     def test_unrelated_game_with_generic_launcher_does_not_hijack_soulframe_alias(self) -> None:
-        # Entrada de otro juego que casualmente usa Launcher.exe
+        # Entry for another game that happens to use Launcher.exe
         unrelated_entry = DesktopEntry(
             name="Other RPG",
             executable="launcher.exe",
@@ -128,7 +128,7 @@ class TestApplicationResolver(unittest.TestCase):
             is_game=True,
         )
         index = build_desktop_entry_index([unrelated_entry], alias_map=self.alias_map)
-        # No debe asociar soulframe.x64.exe a Other RPG
+        # Must not associate soulframe.x64.exe with Other RPG
         self.assertNotIn("soulframe.x64.exe", index)
 
         proc_unrelated = ProcessInfo(
@@ -145,7 +145,7 @@ class TestApplicationResolver(unittest.TestCase):
         self.assertNotEqual(resolved[0].application_id, "desktop:soulframe")
 
     def test_active_application_is_immutable(self) -> None:
-        """Verifica que ActiveApplication sea una dataclass inmutable (frozen)."""
+        """Verify that ActiveApplication is an immutable (frozen) dataclass."""
         app = ActiveApplication(
             name="Test",
             application_id="desktop:test",
@@ -160,7 +160,7 @@ class TestApplicationResolver(unittest.TestCase):
             app.name = "Modified"  # type: ignore
 
     def test_active_application_default_is_game_is_false(self) -> None:
-        """Verifica que el campo is_game sea False por defecto en ActiveApplication."""
+        """Verify that the is_game field defaults to False in ActiveApplication."""
         app = ActiveApplication(
             name="Test",
             application_id="desktop:test",
@@ -173,14 +173,14 @@ class TestApplicationResolver(unittest.TestCase):
         self.assertFalse(app.is_game)
 
     def test_build_desktop_entry_index_handles_non_dict_alias_map(self) -> None:
-        """Verifica que valores no-diccionario en alias_map no provoquen errores."""
+        """Verify that non-dict values in alias_map do not cause errors."""
         index = build_desktop_entry_index([self.soulframe_entry], alias_map="invalid_string")  # type: ignore
         self.assertIn("launcher.exe", index)
         index2 = build_desktop_entry_index([self.soulframe_entry], alias_map=123)  # type: ignore
         self.assertIn("launcher.exe", index2)
 
     def test_combine_active_applications_prioritizes_games(self) -> None:
-        """Verifica que combine_active_applications ordene juegos antes que utilidades de escritorio."""
+        """Verify that combine_active_applications orders games before desktop utilities."""
         desktop_util = ActiveApplication(
             name="Brave Browser",
             application_id="desktop:brave",
@@ -203,7 +203,7 @@ class TestApplicationResolver(unittest.TestCase):
         )
         combined = combine_active_applications([[desktop_util], [steam_game]])
         self.assertEqual(len(combined), 2)
-        # El juego debe quedar en primera posición aunque alfabéticamente "Brave" < "Soulframe"
+        # The game must come first even though alphabetically "Brave" < "Soulframe"
         self.assertEqual(combined[0].application_id, "steam:3519040750")
         self.assertEqual(combined[1].application_id, "desktop:brave")
 

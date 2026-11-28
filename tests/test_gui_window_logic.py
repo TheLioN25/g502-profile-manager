@@ -1,5 +1,5 @@
 """
-Pruebas unitarias para la lógica de la interfaz gráfica GTK4 / Libadwaita.
+Unit tests for GTK4 / Libadwaita GUI logic.
 """
 
 from __future__ import annotations
@@ -32,7 +32,7 @@ from storage.profile_repository import JsonProfileRepository
 class TestGuiLogic(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        # Inicializar Adw para entorno de pruebas
+        # Initialize Adw for test environment
         Adw.init()
 
     def setUp(self):
@@ -42,7 +42,7 @@ class TestGuiLogic(unittest.TestCase):
         self.profile_manager = ProfileManager(self.repo)
         self.catalog_service = ActionCatalogService()
 
-        # Aislar archivo de preferencias i18n para no modificar el entorno del usuario
+        # Isolate i18n preferences file to avoid modifying user environment
         self.pref_file = Path(self.temp_dir.name) / "test-gui-preferences.json"
         from i18n import set_preferences_file, set_language
         set_preferences_file(self.pref_file)
@@ -88,7 +88,7 @@ class TestGuiLogic(unittest.TestCase):
         self.assertIsNotNone(window)
         self.assertEqual(window.get_title(), "G502 Profile Manager")
         self.assertEqual(len(window._app_rows), 2)
-        # Verifica que los botones del G502 estén mapeados
+        # Verify G502 buttons are mapped
         self.assertIn("G5", window._button_rows)
         self.assertIn("G4", window._button_rows)
         self.assertIn("SNIPER", window._button_rows)
@@ -110,11 +110,11 @@ class TestGuiLogic(unittest.TestCase):
         self.assertEqual(window._selected_app.application_id, "steam:230410")
         self.assertIsNotNone(window._current_profile)
 
-        # Modificar DPI y color
+        # Modify DPI and color
         window._dpi_adjustment.set_value(8000)
         window._color_hex_entry.set_text("#00E5FF")
 
-        # Asignar acción a G5
+        # Assign action to G5
         action_h1 = Action(
             action_id="wf_ability_1",
             name="Habilidad 1",
@@ -125,7 +125,7 @@ class TestGuiLogic(unittest.TestCase):
         )
         window._current_profile.assign(Button(button_id="G5", name="Botón G5"), action_h1)
 
-        # Simular clic en Guardar
+        # Simulate clicking Save
         window._on_save_profile_clicked(None)
 
         saved = self.profile_manager.get_active_profile_for_application("steam:230410")
@@ -183,34 +183,34 @@ class TestGuiLogic(unittest.TestCase):
         self.assertIsNotNone(dialog)
         self.assertEqual(len(dialog._rows), 1)
 
-        # [M-01] Validar que el diálogo sea modal para evitar desincronización de estado
+        # [M-01] Validate dialog is modal to avoid state desynchronization
         self.assertTrue(dialog.get_modal())
 
-        # [M-02] Validar que el buscador expanda horizontalmente
+        # [M-02] Validate search entry expands horizontally
         self.assertTrue(dialog._search_entry.get_hexpand())
 
-        # [M-03, M-04] Validar que el contenedor con scroll expanda en ambas dimensiones
+        # [M-03, M-04] Validate scrollable container expands in both dimensions
         viewport = dialog._pref_page.get_parent()
         scrolled = viewport.get_parent() if isinstance(viewport, Gtk.Viewport) else viewport
         self.assertIsInstance(scrolled, Gtk.ScrolledWindow)
         self.assertTrue(scrolled.get_vexpand())
         self.assertTrue(scrolled.get_hexpand())
 
-        # [M-05] Validar que la fila de acción sea activable
+        # [M-05] Validate action row is activatable
         row, action_item = dialog._rows[0]
         self.assertTrue(row.get_activatable())
 
-        # Probar selección de acción mediante activación de la fila (señal 'activated')
+        # Test action selection via row activation ('activated' signal)
         row.emit("activated")
         self.assertIsNotNone(selected_action)
         self.assertEqual(selected_action.action_id, "act_melee")
 
-        # Probar selección de acción mediante handler directo del botón
+        # Test action selection via direct button handler
         handler = dialog._make_select_handler(categories["Combate"][0])
         handler()
         self.assertEqual(selected_action.action_id, "act_melee")
 
-        # Probar limpieza de asignación
+        # Test clearing assignment
         dialog._on_clear_clicked(None)
         self.assertIsNone(selected_action)
 
@@ -228,16 +228,16 @@ class TestGuiLogic(unittest.TestCase):
             on_profile_created=callback,
         )
         self.assertIsNotNone(dialog)
-        # Blindaje preventivo de modalidad en diálogo de creación
+        # Preventive modality guard on creation dialog
         self.assertTrue(dialog.get_modal())
 
-        # Simular cambio de texto y clic en Crear
+        # Simulate text change and clicking Create
         dialog._entry_row.set_text("Warframe Eidolon Hunt")
         dialog._on_create_clicked(None)
         self.assertEqual(created_name, "Warframe Eidolon Hunt")
 
     def test_main_window_multi_profile_dropdown_and_switching(self):
-        # Crear 2 perfiles iniciales para Warframe
+        # Create 2 initial profiles for Warframe
         p1 = self.profile_manager.create_profile("DPS Saryn", "steam:230410", 1200)
         p2 = self.profile_manager.create_profile("Volt Speed", "steam:230410", 2400)
 
@@ -255,7 +255,7 @@ class TestGuiLogic(unittest.TestCase):
         self.assertEqual(len(window._current_app_profiles), 2)
         self.assertEqual(window._current_profile.id, p1.id)
 
-        # Simular cambio de selección en el dropdown a Volt Speed (índice 1)
+        # Simulate changing dropdown selection to Volt Speed (index 1)
         window._profile_dropdown.set_selected(1)
         self.assertEqual(window._current_profile.id, p2.id)
         self.assertEqual(window._current_profile.dpi.dpi, 2400)
@@ -274,28 +274,28 @@ class TestGuiLogic(unittest.TestCase):
         app_warframe = Application(application_id="steam:230410", name="Warframe")
         window._select_application(app_warframe)
 
-        # 1. Duplicar perfil
+        # 1. Duplicate profile
         window._on_duplicate_profile_clicked(None)
         self.assertEqual(len(window._current_app_profiles), 2)
         duplicated = window._current_profile
         self.assertIn("(Copia)", duplicated.name)
 
-        # 2. Marcar como predeterminado
+        # 2. Set as default
         window._on_set_default_profile_clicked(None)
         default_p = self.profile_manager.get_default_profile("steam:230410")
         self.assertEqual(default_p.id, duplicated.id)
 
-        # 3. Eliminar perfil duplicado
+        # 3. Delete duplicated profile
         window._on_delete_profile_clicked(None)
         self.assertEqual(len(window._current_app_profiles), 1)
         self.assertEqual(window._current_profile.id, p1.id)
 
-        # 4. Intentar eliminar el único perfil no debe eliminarlo
+        # 4. Attempting to delete the sole profile must not delete it
         window._on_delete_profile_clicked(None)
         self.assertEqual(len(window._current_app_profiles), 1)
 
     def test_main_window_configured_and_unconfigured_separation_and_search(self):
-        # Crear perfil solo para Warframe
+        # Create profile only for Warframe
         self.profile_manager.create_profile("Warframe Main", "steam:230410", 1600)
 
         window = MainWindow(
@@ -306,13 +306,13 @@ class TestGuiLogic(unittest.TestCase):
             ratbag_adapter=self.mock_ratbag,
         )
 
-        # Warframe debe estar en _configured_rows y Guild Wars 2 en _unconfigured_rows
+        # Warframe must be in _configured_rows and Guild Wars 2 in _unconfigured_rows
         conf_ids = [app.application_id for _, app in window._configured_rows]
         unconf_ids = [app.application_id for _, app in window._unconfigured_rows]
         self.assertIn("steam:230410", conf_ids)
         self.assertIn("steam:1284210", unconf_ids)
 
-        # Probar búsqueda en no configuradas
+        # Test search in unconfigured list
         window._app_search_entry.set_text("Guild")
         window._on_app_search_changed(window._app_search_entry)
         for row, app in window._unconfigured_rows:
@@ -340,27 +340,27 @@ class TestGuiLogic(unittest.TestCase):
         self.assertIsNotNone(window._auto_switch)
         self.assertFalse(window._auto_switch.get_active())
 
-        # 1. Activar el interruptor
+        # 1. Enable switch
         window._auto_switch.set_active(True)
         self.assertTrue(window._auto_switch.get_active())
         self.assertIsNotNone(window._auto_thread)
 
-        # Probar callback de perfil aplicado
+        # Test applied profile callback
         test_prof = Profile(name="Saryn Test", application_id="steam:230410", dpi=1600, profile_id="p1")
         window._on_auto_profile_applied("Warframe", test_prof)
         self.assertIn("Warframe", window._window_title.get_subtitle())
         self.assertIn("1600 DPI", window._window_title.get_subtitle())
 
-        # Probar callback de escritorio restaurado
+        # Test desktop restored callback
         window._on_auto_desktop_restored()
         self.assertIn("steam:230410", window._window_title.get_subtitle())
 
-        # 2. Desactivar el interruptor
+        # 2. Disable switch
         window._auto_switch.set_active(False)
         self.assertFalse(window._auto_switch.get_active())
         mock_engine.stop.assert_called()
 
-        # 3. Probar _on_close_request cuando estaba activo
+        # 3. Test _on_close_request when it was active
         mock_engine.reset_mock()
         window._auto_switch.set_active(True)
         window._on_close_request(window)
@@ -379,11 +379,11 @@ class TestGuiLogic(unittest.TestCase):
             ratbag_adapter=self.mock_ratbag,
         )
 
-        # Inicialmente está en Warframe (primera configurada)
+        # Initially on Warframe (first configured)
         self.assertEqual(window._selected_app.application_id, "steam:230410")
         self.assertEqual(window._current_profile.id, p_wf.id)
 
-        # Seleccionar Guild Wars 2 mediante su ID y cargar su perfil específico
+        # Select Guild Wars 2 by ID and load its specific profile
         res = window.select_application_by_id("steam:1284210", profile_id=p_gw2.id)
         self.assertTrue(res)
         self.assertEqual(window._selected_app.application_id, "steam:1284210")
@@ -391,7 +391,7 @@ class TestGuiLogic(unittest.TestCase):
         self.assertEqual(window._current_profile.dpi.dpi, 2000)
         self.assertEqual(window._dpi_display_label.get_text(), "2000 DPI")
 
-        # Intentar seleccionar un ID inexistente debe devolver False
+        # Attempting to select a nonexistent ID must return False
         res_non = window.select_application_by_id("non_existent_app")
         self.assertFalse(res_non)
 
@@ -407,41 +407,41 @@ class TestGuiLogic(unittest.TestCase):
         app_warframe = Application(application_id="steam:230410", name="Warframe")
         window._select_application(app_warframe)
 
-        # 1. Estado inicial
+        # 1. Initial state
         self.assertEqual(window._led_mode_row.get_selected(), 0)  # 'on'
         self.assertTrue(window._color_row.get_sensitive())
         self.assertFalse(window._duration_row.get_sensitive())
 
-        # 2. Cambiar a modo 'breathing' (índice 1)
+        # 2. Switch to 'breathing' mode (index 1)
         window._led_mode_row.set_selected(1)
         self.assertEqual(window._current_profile.led_mode, "breathing")
         self.assertTrue(window._color_row.get_sensitive())
         self.assertTrue(window._duration_row.get_sensitive())
 
-        # 3. Ajustar duración del efecto a 3000 ms
+        # 3. Set effect duration to 3000 ms
         window._duration_adjustment.set_value(3000)
         self.assertEqual(window._current_profile.led_duration, 3000)
         self.assertIn("3000 ms", window._duration_display_label.get_text())
 
-        # 4. Cambiar a modo 'cycle' (índice 2)
+        # 4. Switch to 'cycle' mode (index 2)
         window._led_mode_row.set_selected(2)
         self.assertEqual(window._current_profile.led_mode, "cycle")
         self.assertFalse(window._color_row.get_sensitive())
         self.assertTrue(window._duration_row.get_sensitive())
 
-        # 5. Cambiar a modo 'off' (índice 3)
+        # 5. Switch to 'off' mode (index 3)
         window._led_mode_row.set_selected(3)
         self.assertEqual(window._current_profile.led_mode, "off")
         self.assertFalse(window._color_row.get_sensitive())
         self.assertFalse(window._duration_row.get_sensitive())
 
-        # 6. Volver a 'on' y seleccionar color calibrado (Púrpura Real #5500DD)
+        # 6. Return to 'on' and select calibrated color (Royal Purple #5500DD)
         window._led_mode_row.set_selected(0)
         window._make_quick_color_handler("#5500DD")(None)
         self.assertEqual(window._current_profile.led_color, "#5500DD")
         self.assertEqual(window._color_hex_entry.get_text(), "#5500DD")
 
-        # 7. Guardar perfil y verificar persistencia
+        # 7. Save profile and verify persistence
         window._on_save_profile_clicked(None)
         saved = self.profile_manager.get_active_profile_for_application("steam:230410")
         self.assertEqual(saved.led_color, "#5500DD")
@@ -457,7 +457,7 @@ class TestGuiLogic(unittest.TestCase):
             ratbag_adapter=self.mock_ratbag,
         )
 
-        # 1. Variante Proteus Core (12.000 DPI max, monocromo azul)
+        # 1. Proteus Core variant (12,000 DPI max, monochrome blue)
         self.mock_ratbag.detect_device_variant.return_value = G502_VARIANTS["g502_proteus_core"]
         self.mock_ratbag.get_cached_battery_level.return_value = None
         window._update_mouse_hardware_status()
@@ -467,7 +467,7 @@ class TestGuiLogic(unittest.TestCase):
         self.assertFalse(window._color_row.get_sensitive())
         self.assertTrue(window._community_banner.get_revealed())
 
-        # 2. Variante LIGHTSPEED con batería
+        # 2. LIGHTSPEED variant with battery
         self.mock_ratbag.detect_device_variant.return_value = G502_VARIANTS["g502_lightspeed"]
         self.mock_ratbag.get_cached_battery_level.return_value = 92
         window._update_mouse_hardware_status()
@@ -475,7 +475,7 @@ class TestGuiLogic(unittest.TestCase):
         self.assertIn("G502 LIGHTSPEED Conectado (🔋 92%)", window._mouse_status_label.get_text())
         self.assertEqual(window._dpi_adjustment.get_upper(), 25600)
 
-        # 3. Variante G502 X (sin iluminación)
+        # 3. G502 X variant (no lighting)
         self.mock_ratbag.detect_device_variant.return_value = G502_VARIANTS["g502_x"]
         self.mock_ratbag.get_cached_battery_level.return_value = None
         window._update_mouse_hardware_status()
@@ -485,7 +485,7 @@ class TestGuiLogic(unittest.TestCase):
         self.assertFalse(window._color_row.get_sensitive())
         self.assertTrue(window._community_banner.get_revealed())
 
-        # 4. Variante G502 HERO (hardware principal, el banner debe permanecer oculto)
+        # 4. G502 HERO variant (primary hardware, banner must stay hidden)
         self.mock_ratbag.detect_device_variant.return_value = G502_VARIANTS["g502_hero"]
         window._update_mouse_hardware_status()
         self.assertIn("G502 HERO Conectado", window._mouse_status_label.get_text())
@@ -507,7 +507,7 @@ class TestGuiLogic(unittest.TestCase):
         self.assertIsNotNone(window._lang_menu_btn)
         self.assertEqual(get_language(), "es")
 
-        # 1. Cambiar a inglés mediante _on_change_language
+        # 1. Switch to English via _on_change_language
         window._on_change_language("en")
         self.assertEqual(get_language(), "en")
         self.assertEqual(window._apply_mouse_btn.get_label(), "Apply to Mouse")
@@ -515,7 +515,7 @@ class TestGuiLogic(unittest.TestCase):
         self.assertEqual(window._auto_label.get_label(), "Auto-Profile")
         self.assertIn("My Games & Apps", window._sidebar_title.get_title())
 
-        # 2. Cambiar de regreso a español
+        # 2. Switch back to Spanish
         window._on_change_language("es")
         self.assertEqual(get_language(), "es")
         self.assertEqual(window._apply_mouse_btn.get_label(), "Aplicar al Ratón")
@@ -531,7 +531,7 @@ class TestGuiLogic(unittest.TestCase):
 
         set_language("en", persist=False)
         try:
-            # 1. Probar ActionPickerDialog en inglés
+            # 1. Test ActionPickerDialog in English
             categories = {
                 "Portapapeles": [
                     Action(action_id="gen_copy", name="Copiar", application_id="desktop:general", description="Copiar selección al portapapeles (Ctrl+C)", binding_type="macro", binding_value="ctrl+c"),
@@ -553,11 +553,11 @@ class TestGuiLogic(unittest.TestCase):
                 on_action_selected=lambda act: None,
             )
 
-            # Verificar título traducido
+            # Verify translated title
             self.assertIn("Assign", dialog.get_title())
             self.assertIn("Button G5 (Front Side)", dialog.get_title())
 
-            # Verificar que las filas de acciones y categorías estén traducidas
+            # Verify action rows and categories are translated
             row_titles = [row.get_title() for row, _ in dialog._rows]
             self.assertIn("Copy", row_titles)
             self.assertIn("Paste", row_titles)
@@ -566,7 +566,7 @@ class TestGuiLogic(unittest.TestCase):
             row_subtitles = [row.get_subtitle() for row, _ in dialog._rows]
             self.assertTrue(any("Copy selection to clipboard" in s for s in row_subtitles))
 
-            # 2. Probar MainWindow en inglés
+            # 2. Test MainWindow in English
             window = MainWindow(
                 app=self.app,
                 profile_manager=self.profile_manager,
@@ -575,10 +575,10 @@ class TestGuiLogic(unittest.TestCase):
                 ratbag_adapter=self.mock_ratbag,
             )
 
-            # Buscador
+            # Search entry
             self.assertEqual(window._app_search_entry.get_placeholder_text(), "Search game or app...")
 
-            # Columna de botones
+            # Buttons column
             group_titles = [grp.get_title() for grp, _ in window._button_pref_groups]
             self.assertIn("Side Buttons", group_titles)
             self.assertIn("Top Buttons", group_titles)
@@ -590,11 +590,11 @@ class TestGuiLogic(unittest.TestCase):
             self.assertEqual(row_widget[1].get_text(), "Unassigned")
             self.assertEqual(row_widget[2].get_label(), "Change")
 
-            # Pestaña DPI
+            # DPI tab
             self.assertEqual(window._dpi_group.get_title(), "HERO 25K Sensor Sensitivity")
             self.assertEqual(window._dpi_row.get_title(), "Primary Sensitivity")
 
-            # Pestaña Iluminación
+            # Lighting tab
             self.assertEqual(window._led_group.get_title(), "LIGHTSYNC RGB Lighting")
             self.assertEqual(window._led_mode_row.get_title(), "Lighting Effect")
             self.assertEqual(window._color_row.get_title(), "Lighting Color")
@@ -612,7 +612,7 @@ class TestGuiLogic(unittest.TestCase):
             corrupt_repo = JsonProfileRepository(Path(f.name))
             corrupt_mgr = ProfileManager(corrupt_repo)
 
-            # Debe inicializar sin lanzar excepciones no controladas
+            # Must initialize without raising unhandled exceptions
             window = MainWindow(
                 app=self.app,
                 profile_manager=corrupt_mgr,
@@ -627,7 +627,7 @@ class TestGuiLogic(unittest.TestCase):
             self.assertFalse(window._new_profile_btn.get_sensitive())
             self.assertFalse(window._del_btn.get_sensitive())
 
-            # Clics directos no deben reventar la app
+            # Direct clicks must not crash the app
             window._on_save_profile_clicked(None)
             window._on_new_profile_clicked(None)
             window._on_delete_profile_clicked(None)
@@ -636,15 +636,15 @@ class TestGuiLogic(unittest.TestCase):
 
     def test_app_do_activate_instantiates_window_with_start_auto(self):
         """
-        [M-01] Verifica que do_activate instancie MainWindow con start_auto=True
-        y que sea idempotente al activarse repetidamente.
+        [M-01] Verify do_activate instantiates MainWindow with start_auto=True
+        and is idempotent on repeated activations.
         """
         app = G502Application()
         with patch("gui.app.MainWindow") as mock_window_cls:
             mock_win = MagicMock()
             mock_window_cls.return_value = mock_win
 
-            # Primera activación: debe crear MainWindow con start_auto=True y presentarla
+            # First activation: must create MainWindow with start_auto=True and present it
             app.do_activate()
 
             mock_window_cls.assert_called_once()
@@ -653,13 +653,13 @@ class TestGuiLogic(unittest.TestCase):
             self.assertTrue(kwargs["start_auto"])
             mock_win.present.assert_called_once()
 
-            # Segunda activación: debe reutilizar la ventana sin volver a instanciar
+            # Second activation: must reuse window without re-instantiating
             app.do_activate()
             self.assertEqual(mock_window_cls.call_count, 1)
             self.assertEqual(mock_win.present.call_count, 2)
 
     def test_main_window_default_notifications_enabled_when_manager_lacks_method(self):
-        """[M-01] Verifica que initial_notif sea True por defecto cuando profile_manager no tiene get_notifications_enabled."""
+        """[M-01] Verify initial_notif defaults to True when profile_manager lacks get_notifications_enabled."""
         class NoNotifManager:
             def __init__(self, inner):
                 self._inner = inner

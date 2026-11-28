@@ -1,5 +1,5 @@
 """
-Pruebas unitarias para AutomationEngine.
+Unit tests for AutomationEngine.
 """
 
 from pathlib import Path
@@ -20,7 +20,7 @@ from adapters import DesktopNotificationAdapter
 
 
 class DummyDeviceAdapter:
-    """Adaptador de dispositivo simulado para pruebas de automatización."""
+    """Mocked device adapter for automation tests."""
 
     def __init__(self):
         self.device_id = "test-g502"
@@ -60,7 +60,7 @@ class TestAutomationEngine(unittest.TestCase):
             logger=lambda msg: self.logs.append(msg),
         )
 
-        # Crear perfil para Warframe
+        # Create profile for Warframe
         self.wf_profile = self.manager.create_profile(
             name="Saryn DPS",
             application_id="steam:230410",
@@ -112,7 +112,7 @@ class TestAutomationEngine(unittest.TestCase):
         )
         engine_with_callbacks.initialize()
 
-        # Al restaurar escritorio se llama al callback de restauración
+        # Restoring desktop triggers the restore callback
         engine_with_callbacks.restore_desktop()
         self.assertEqual(len(restored_events), 1)
 
@@ -172,17 +172,17 @@ class TestAutomationEngine(unittest.TestCase):
         with patch("engine.discover_processes", return_value=[]), \
              patch("engine.resolve_active_applications", return_value=[game_app]), \
              patch("engine.combine_active_applications", return_value=[game_app]):
-            # 1. Primer ciclo: debe intentar aplicar y registrar el fallo
+            # 1. First cycle: must attempt apply and record failure
             engine.step()
             self.assertEqual(failing_adapter.apply_call_count, 1)
             self.assertEqual(engine._apply_failures, 1)
 
-            # 2. Ciclos subsiguientes inmediatos: deben ser ignorados por el backoff
+            # 2. Subsequent immediate cycles: must be skipped due to backoff
             engine.step()
             engine.step()
             self.assertEqual(failing_adapter.apply_call_count, 1)
 
-            # 3. Al vencer la ventana de backoff, debe reintentar
+            # 3. Once backoff window expires, must retry
             engine._next_apply_attempt = 0.0
             engine.step()
             self.assertEqual(failing_adapter.apply_call_count, 2)
@@ -211,11 +211,11 @@ class TestAutomationEngine(unittest.TestCase):
         engine.initialize()
         engine._current_profile_id = self.wf_profile.id
 
-        # Simular fallo en desktop
+        # Simulate failure on desktop
         engine._register_apply_failure("desktop", "escritorio")
         self.assertEqual(engine._apply_failure_target, "desktop")
 
-        # Un perfil de juego diferente no debe heredar el backoff de desktop
+        # A different game profile must not inherit desktop backoff
         from adapters.application_resolver import ActiveApplication
         game_app = ActiveApplication(
             name="Game Test",
@@ -230,7 +230,7 @@ class TestAutomationEngine(unittest.TestCase):
              patch("engine.resolve_active_applications", return_value=[game_app]), \
              patch("engine.combine_active_applications", return_value=[game_app]):
             engine.step()
-            # Debe haber intentado aplicar el juego porque el target cambió
+            # Must have attempted to apply the game because target changed
             self.assertEqual(failing_adapter.apply_call_count, 1)
             self.assertEqual(engine._apply_failure_target, self.wf_profile.id)
 
@@ -288,19 +288,19 @@ class TestAutomationEngine(unittest.TestCase):
         engine.initialize()
         engine._current_profile_id = self.wf_profile.id
 
-        # Simular que por 1 ciclo no hay ningún proceso activo (transición launcher -> binario real)
+        # Simulate 1 cycle with no active processes (launcher -> real binary transition)
         with patch("engine.discover_processes", return_value=[]), \
              patch("engine.resolve_active_applications", return_value=[]), \
              patch("engine.discover_active_steam_apps", return_value=[]), \
              patch("engine.discover_active_epic_apps", return_value=[]):
             engine.step()
 
-            # El perfil NO debe haber sido desarmado aún gracias a la ventana anti-flapping
+            # Profile must NOT be cleared yet thanks to the anti-flapping window
             self.assertEqual(engine._current_profile_id, self.wf_profile.id)
             self.assertGreater(engine._profile_release_grace_until, 0.0)
 
-            # Si el tiempo supera la ventana de gracia, entonces sí se restaura el escritorio
-            engine._profile_release_grace_until = 1.0  # tiempo en el pasado
+            # Once time exceeds grace window, desktop is restored
+            engine._profile_release_grace_until = 1.0  # time in the past
             engine.step()
             self.assertIsNone(engine._current_profile_id)
             self.assertEqual(engine._profile_release_grace_until, 0.0)
@@ -308,11 +308,11 @@ class TestAutomationEngine(unittest.TestCase):
     def test_unrelated_game_with_generic_launcher_does_not_receive_soulframe_profile(self) -> None:
         from adapters.application_resolver import ActiveApplication
         from adapters.process_discovery import ProcessInfo
-        # Perfil guardado únicamente para Soulframe
+        # Profile saved only for Soulframe
         soulframe_profile = self.manager.create_profile("Soulframe Profile", "desktop:soulframe")
         self.manager.set_default_profile("desktop:soulframe", soulframe_profile.id)
 
-        # Proceso ajeno con lanzador genérico que resolvió a su propia identidad
+        # Unrelated process with generic launcher that resolved to its own identity
         unrelated_app = ActiveApplication(
             name="Other RPG",
             application_id="desktop:other_rpg",
@@ -328,22 +328,22 @@ class TestAutomationEngine(unittest.TestCase):
              patch("engine.discover_active_steam_apps", return_value=[]), \
              patch("engine.discover_active_epic_apps", return_value=[]):
             self.engine.step()
-            # El motor NO debe aplicar el perfil de Soulframe
+            # Engine MUST NOT apply the Soulframe profile
             self.assertIsNone(self.engine._current_profile_id)
 
     def test_engine_prioritizes_populated_profile_over_empty_canonical_alias(self) -> None:
         """
-        Verifica que si existen múltiples perfiles para el mismo juego canónico
-        (uno vacío y otro con asignaciones), el motor elija siempre el perfil con botones.
+        Verify that if multiple profiles exist for the same canonical game
+        (one empty and one with assignments), the engine always picks the profile with buttons.
         """
         from adapters.application_resolver import ActiveApplication
         from adapters.process_discovery import ProcessInfo
         from domain import Action, Button
 
-        # 1. Perfil vacío para el lanzador
+        # 1. Empty profile for launcher
         empty_prof = self.manager.create_profile("Soulframe Vacío", "desktop:launcher.exe")
 
-        # 2. Perfil con botones para la versión Steam
+        # 2. Profile with buttons for Steam version
         populated_prof = self.manager.create_profile("Soulframe Configurado", "steam:3519040750")
         btn = Button(button_id="G4", name="G4")
         act = Action(
@@ -356,14 +356,14 @@ class TestAutomationEngine(unittest.TestCase):
         )
         self.manager.assign_button(populated_prof.id, btn, act)
 
-        # Mock catalog_service para resolver ambos a la clave 'soulframe'
+        # Mock catalog_service to resolve both to the 'soulframe' key
         mock_cat = MagicMock()
         mock_cat.resolve_application_id.side_effect = lambda app_id: "soulframe" if app_id in (
             "desktop:soulframe", "desktop:launcher.exe", "steam:3519040750"
         ) else None
         self.engine._catalog_service = mock_cat
 
-        # Simular proceso activo detectado como desktop:soulframe
+        # Simulate active process detected as desktop:soulframe
         active_app = ActiveApplication(
             name="Soulframe",
             application_id="desktop:soulframe",
@@ -381,26 +381,26 @@ class TestAutomationEngine(unittest.TestCase):
              patch("engine.discover_active_epic_apps", return_value=[]):
             self.engine.step()
 
-            # El motor DEBE aplicar el perfil poblado (populated_prof.id) y no el vacío
+            # Engine MUST apply the populated profile (populated_prof.id) and not the empty one
             self.assertEqual(self.engine._current_profile_id, populated_prof.id)
             self.assertIn(populated_prof, self.adapter.applied_profiles)
             self.assertNotIn(empty_prof, self.adapter.applied_profiles)
 
     def test_direct_profile_not_hijacked_by_fuzzy_substring_alias(self) -> None:
         """
-        R-01: Verifica que un perfil directo exacto propio (ej. desktop:soulframe2)
-        no sea suplantado por un perfil canónico ajeno solo por contener la subcadena.
+        R-01: Verify that a direct exact profile (e.g. desktop:soulframe2)
+        is not hijacked by an unrelated canonical profile just for containing the substring.
         """
         from adapters.application_resolver import ActiveApplication
         from adapters.process_discovery import ProcessInfo
         from domain import Action, Button
         from services.action_catalog import ActionCatalogService
 
-        # 1. Perfil directo para una app diferente pero cuyo nombre contiene 'soulframe'
+        # 1. Direct profile for a different app whose name contains 'soulframe'
         direct_prof = self.manager.create_profile("Soulframe 2 Directo", "desktop:soulframe2", dpi=1600)
         self.manager.set_default_profile("desktop:soulframe2", direct_prof.id)
 
-        # 2. Perfil poblado para el Soulframe original
+        # 2. Populated profile for original Soulframe
         sf_populated = self.manager.create_profile("Soulframe Original", "steam:3519040750")
         btn = Button(button_id="G4", name="G4")
         act = Action(
@@ -413,7 +413,7 @@ class TestAutomationEngine(unittest.TestCase):
         )
         self.manager.assign_button(sf_populated.id, btn, act)
 
-        # Usar ActionCatalogService real
+        # Use real ActionCatalogService
         self.engine._catalog_service = ActionCatalogService()
 
         active_app = ActiveApplication(
@@ -433,13 +433,13 @@ class TestAutomationEngine(unittest.TestCase):
              patch("engine.discover_active_epic_apps", return_value=[]):
             self.engine.step()
 
-            # El motor DEBE aplicar el perfil directo de soulframe2 y NO el ajeno
+            # Engine MUST apply the direct soulframe2 profile and NOT the unrelated one
             self.assertEqual(self.engine._current_profile_id, direct_prof.id)
             self.assertIn(direct_prof, self.adapter.applied_profiles)
             self.assertNotIn(sf_populated, self.adapter.applied_profiles)
 
     def test_default_notification_adapter_enabled_by_default(self) -> None:
-        """Verifica que el adaptador de notificación por defecto esté habilitado (True)."""
+        """Verify that the default notification adapter is enabled (True)."""
         engine = AutomationEngine(
             profile_manager=object(),  # type: ignore
             device_adapter=self.adapter,

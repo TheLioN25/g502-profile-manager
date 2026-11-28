@@ -1,5 +1,5 @@
 """
-Pruebas unitarias para el módulo de Internacionalización (i18n).
+Unit tests for the Internationalization (i18n) module.
 """
 
 import json
@@ -31,12 +31,12 @@ class TestI18n(unittest.TestCase):
     def setUp(self):
         self.temp_dir = tempfile.mkdtemp()
         self.pref_file = Path(self.temp_dir) / "test-preferences.json"
-        # Configurar archivo temporal para no interferir con las preferencias del usuario
+        # Configure temporary file to avoid interfering with user preferences
         set_preferences_file(self.pref_file)
         set_language("es", persist=False)
 
     def tearDown(self):
-        # Restaurar configuración predeterminada
+        # Restore default configuration
         set_preferences_file(i18n.DEFAULT_PREFERENCES_FILE)
         set_language("es", persist=False)
         shutil.rmtree(self.temp_dir, ignore_errors=True)
@@ -57,7 +57,7 @@ class TestI18n(unittest.TestCase):
         self.assertEqual(_("Iluminación LED"), "LED Lighting")
         self.assertEqual(_("Dar Feedback / Reportar"), "Give Feedback / Report")
 
-        # [M-01, M-02, M-03, M-04] Validar cadenas bilingües con conjunciones 'or'
+        # [M-01, M-02, M-03, M-04] Validate bilingual strings with 'or' conjunctions
         self.assertEqual(
             _("Conmutación automática de perfiles según el juego o aplicación activa"),
             "Automatic profile switching based on active game or application",
@@ -94,7 +94,7 @@ class TestI18n(unittest.TestCase):
         self.assertEqual(langs["en"], "English")
 
     def test_persistence_atomic_write_and_reload(self):
-        # Guardar en inglés
+        # Save in English
         set_language("en", persist=True)
         self.assertTrue(self.pref_file.exists())
 
@@ -102,7 +102,7 @@ class TestI18n(unittest.TestCase):
             data = json.load(f)
         self.assertEqual(data.get("language"), "en")
 
-        # Crear una nueva instancia independiente y verificar que cargue "en"
+        # Create a new independent instance and verify it loads "en"
         new_manager = I18nManager(preferences_file=self.pref_file)
         self.assertEqual(new_manager.get_language(), "en")
         self.assertEqual(new_manager.translate("Guardar"), "Save")
@@ -123,7 +123,7 @@ class TestI18n(unittest.TestCase):
         finally:
             unregister_language_change_callback(callback)
 
-        # Después de desregistrar, no debe recibir más notificaciones
+        # After unregistering, must not receive further notifications
         set_language("en", persist=False)
         self.assertEqual(notified, ["en", "es"])
 
@@ -154,18 +154,18 @@ class TestI18n(unittest.TestCase):
         from unittest.mock import patch
         import os
 
-        # Caso Español
+        # Spanish case
         with patch.dict(os.environ, {"LANG": "es_CO.UTF-8", "LC_ALL": "", "LC_MESSAGES": ""}):
             self.assertEqual(i18n.detect_system_language(), "es")
 
         with patch.dict(os.environ, {"LANG": "es_ES.UTF-8", "LC_ALL": "", "LC_MESSAGES": ""}):
             self.assertEqual(i18n.detect_system_language(), "es")
 
-        # Caso Inglés
+        # English case
         with patch.dict(os.environ, {"LANG": "en_US.UTF-8", "LC_ALL": "", "LC_MESSAGES": ""}):
             self.assertEqual(i18n.detect_system_language(), "en")
 
-        # Caso Internacional (ej. Francés, Alemán) -> fallback inglés
+        # International case (e.g., French, German) -> English fallback
         with patch.dict(os.environ, {"LANG": "fr_FR.UTF-8", "LC_ALL": "", "LC_MESSAGES": ""}):
             self.assertEqual(i18n.detect_system_language(), "en")
 
@@ -173,8 +173,8 @@ class TestI18n(unittest.TestCase):
         from unittest.mock import patch
         import os
 
-        # Si el archivo de preferencias no existe y el sistema está en inglés,
-        # debe autodetectar "en" y persistirlo
+        # If preferences file does not exist and system is in English,
+        # must auto-detect "en" and persist it
         test_pref = Path(self.temp_dir) / "first_run_pref.json"
         self.assertFalse(test_pref.exists())
 
@@ -197,7 +197,7 @@ class TestI18n(unittest.TestCase):
         mock_adapter.find_device.return_value = None
 
         with patch("cli.get_services", return_value=(mock_repo, MagicMock(), MagicMock(), mock_adapter, MagicMock())):
-            # En Español
+            # In Spanish
             set_language("es", persist=False)
             out_es = io.StringIO()
             with patch("sys.stdout", out_es):
@@ -205,7 +205,7 @@ class TestI18n(unittest.TestCase):
             self.assertIn("G502 Profile Manager - Estado", out_es.getvalue())
             self.assertIn("Ningún ratón G502 detectado", out_es.getvalue())
 
-            # En Inglés
+            # In English
             set_language("en", persist=False)
             out_en = io.StringIO()
             with patch("sys.stdout", out_en):

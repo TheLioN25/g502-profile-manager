@@ -17,7 +17,7 @@ class TestProfilePortability(unittest.TestCase):
         self.repo = JsonProfileRepository(self.repo_file)
         self.manager = ProfileManager(self.repo)
 
-        # Crear perfiles de prueba
+        # Create test profiles
         self.prof1 = Profile("Warframe Solo", "steam:230410", DpiConfiguration(1200, 400), "#FF0000")
         self.prof1.assign(Button("G4", "Atrás"), Action("wf_roll", "Rodar", "steam:230410", binding_type="key", binding_value="shift"))
         self.repo.save(self.prof1)
@@ -61,7 +61,7 @@ class TestProfilePortability(unittest.TestCase):
         self.assertEqual(skipped, 0)
         self.assertEqual(len(clean_repo.list_all()), 3)
 
-        # Verificar integridad del perfil importado con asignación
+        # Verify integrity of imported profile with assignment
         imported_wf = clean_repo.get_by_id(self.prof1.id)
         self.assertIsNotNone(imported_wf)
         self.assertEqual(imported_wf.name, "Warframe Solo")
@@ -76,7 +76,7 @@ class TestProfilePortability(unittest.TestCase):
     def test_import_data_duplicate_skip(self):
         export_data = self.repo.export_data()
 
-        # Importar de nuevo en el mismo repositorio sin sobrescribir
+        # Import again into the same repository without overwriting
         imported, skipped = self.repo.import_data(export_data, overwrite=False)
         self.assertEqual(imported, 0)
         self.assertEqual(skipped, 3)
@@ -84,7 +84,7 @@ class TestProfilePortability(unittest.TestCase):
     def test_import_data_duplicate_overwrite(self):
         export_data = self.repo.export_data()
 
-        # Modificar un perfil en los datos exportados
+        # Modify a profile in the exported data
         export_data["profiles"][0]["name"] = "Warframe Modificado"
 
         imported, skipped = self.repo.import_data(export_data, overwrite=True)
@@ -99,7 +99,7 @@ class TestProfilePortability(unittest.TestCase):
             "version": 1,
             "profiles": [
                 "esto no es un dict",
-                {"name": "Incompleto"},  # Falta application_id, id, etc.
+                {"name": "Incompleto"},  # Missing application_id, id, etc.
             ]
         }
         imported, skipped = self.repo.import_data(corrupted_data)
@@ -112,7 +112,7 @@ class TestProfilePortability(unittest.TestCase):
         self.assertEqual(count, 3)
         self.assertTrue(target_json.exists())
 
-        # Crear nuevo manager con repositorio vacío
+        # Create a new manager with an empty repository
         new_repo_file = Path(self.temp_dir.name) / "migrated.json"
         new_repo = JsonProfileRepository(new_repo_file)
         new_manager = ProfileManager(new_repo)
@@ -126,7 +126,7 @@ class TestProfilePortability(unittest.TestCase):
         parser = create_parser()
         export_file = Path(self.temp_dir.name) / "cli_backup.json"
 
-        # Simular CLI export
+        # Simulate CLI export
         args_export = parser.parse_args(["export", str(export_file), "--app", "steam:230410"])
         with patch("cli.get_services") as mock_services:
             mock_services.return_value = (self.repo, self.manager, None, None, None)
@@ -137,7 +137,7 @@ class TestProfilePortability(unittest.TestCase):
             content = json.load(f)
             self.assertEqual(len(content["profiles"]), 2)
 
-        # Simular CLI import
+        # Simulate CLI import
         args_import = parser.parse_args(["import", str(export_file), "--overwrite"])
         with patch("cli.get_services") as mock_services:
             mock_services.return_value = (self.repo, self.manager, None, None, None)

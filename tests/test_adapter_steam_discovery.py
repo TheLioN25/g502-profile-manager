@@ -1,5 +1,5 @@
 """
-Pruebas unitarias para el descubrimiento de aplicaciones y accesos directos de Steam (shortcuts.vdf).
+Unit tests for Steam application and shortcut discovery (shortcuts.vdf).
 """
 
 from __future__ import annotations
@@ -28,7 +28,7 @@ from adapters.process_discovery import ProcessInfo
 
 
 def _build_synthetic_vdf(shortcuts: list[dict]) -> bytes:
-    """Construye un payload binario en formato Valve Binary KeyValues."""
+    """Build a binary payload in Valve Binary KeyValues format."""
     buf = bytearray()
     buf.append(0x00)
     buf.extend(b"shortcuts\x00")
@@ -48,14 +48,14 @@ def _build_synthetic_vdf(shortcuts: list[dict]) -> bytes:
                 buf.extend(f"{str_key}\x00".encode("utf-8"))
                 buf.extend(f"{s[str_key]}\x00".encode("utf-8"))
 
-        buf.append(0x08)  # Cierre del shortcut
+        buf.append(0x08)  # End of shortcut
 
-    buf.append(0x08)  # Cierre de shortcuts
+    buf.append(0x08)  # End of shortcuts
     return bytes(buf)
 
 
 class TestSteamShortcutsDiscovery(unittest.TestCase):
-    """Verifica el decodificador de Valve Binary KeyValues y el descubridor de shortcuts."""
+    """Verify the Valve Binary KeyValues decoder and shortcuts discoverer."""
 
     def test_parse_binary_vdf_empty_or_invalid(self) -> None:
         self.assertEqual(parse_binary_vdf(b""), {})
@@ -83,7 +83,7 @@ class TestSteamShortcutsDiscovery(unittest.TestCase):
         self.assertEqual(entry["LaunchOptions"], 'STEAM_COMPAT_MOUNTS="/games" %command%')
 
     def test_parse_binary_vdf_handles_negative_signed_int32(self) -> None:
-        # En C++, -775926546 en int32 con signo equivale a 3519040750 en uint32
+        # In C++, signed int32 -775926546 equals uint32 3519040750
         signed_bytes = struct.pack("<i", -775926546)
         buf = bytearray()
         buf.append(0x00)
@@ -124,7 +124,7 @@ class TestSteamShortcutsDiscovery(unittest.TestCase):
 
             shortcuts = discover_steam_shortcuts(steam_root=temp_path)
             self.assertEqual(len(shortcuts), 2)
-            # Ordenados por nombre: 'Another Non-Steam Game' antes que 'Soulframe'
+            # Sorted by name: 'Another Non-Steam Game' before 'Soulframe'
             self.assertEqual(shortcuts[0].name, "Another Non-Steam Game")
             self.assertEqual(shortcuts[0].app_id, 2000000001)
             self.assertEqual(shortcuts[1].name, "Soulframe")
@@ -158,7 +158,7 @@ class TestSteamShortcutsDiscovery(unittest.TestCase):
             self.assertEqual(shortcuts[0].app_id, 3519040750)
 
     def test_parse_binary_vdf_truncated_integer_returns_empty(self) -> None:
-        # \x02 seguido de clave y solo 2 bytes en lugar de 4 bytes
+        # \x02 followed by key and only 2 bytes instead of 4 bytes
         truncated_payload = b"\x00shortcuts\x00\x000\x00\x02appid\x00\xee\x4c"
         self.assertEqual(parse_binary_vdf(truncated_payload), {})
 
@@ -194,7 +194,7 @@ class TestSteamShortcutsDiscovery(unittest.TestCase):
             user_config.mkdir(parents=True, exist_ok=True)
             vdf_file = user_config / "shortcuts.vdf"
 
-            # Construir payload con 'Shortcuts' con mayúscula
+            # Build payload with capitalized 'Shortcuts'
             buf = bytearray()
             buf.append(0x00)
             buf.extend(b"Shortcuts\x00")
@@ -237,9 +237,9 @@ class TestSteamShortcutsDiscovery(unittest.TestCase):
 
     def test_steam_dataclasses_are_immutable(self) -> None:
         """
-        [M-01, M-02, M-03, M-04] Verifica que las dataclasses del dominio de Steam
-        (SteamLaunch, SteamAppManifest, ActiveSteamApplication y SteamShortcut)
-        sean inmutables (frozen=True).
+        [M-01, M-02, M-03, M-04] Verify that Steam domain dataclasses
+        (SteamLaunch, SteamAppManifest, ActiveSteamApplication, and SteamShortcut)
+        are immutable (frozen=True).
         """
         # [M-01] SteamLaunch
         launch = SteamLaunch(app_id=123, supervisor_pid=456, command="steam -applaunch 123")

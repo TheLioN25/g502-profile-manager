@@ -1,5 +1,5 @@
 """
-Pruebas unitarias para TrayIndicator (System Tray / StatusNotifierItem).
+Unit tests for TrayIndicator (System Tray / StatusNotifierItem).
 """
 
 from pathlib import Path
@@ -62,7 +62,7 @@ class TestGuiTray(unittest.TestCase):
             None,
         )
 
-        # Probar lectura de propiedades
+        # Test property reading
         id_val = tray._handle_get_property(mock_bus, "caller", "/StatusNotifierItem", "org.kde.StatusNotifierItem", "Id")
         self.assertEqual(id_val.unpack(), "io.github.thelion.G502ProfileManager")
 
@@ -72,7 +72,7 @@ class TestGuiTray(unittest.TestCase):
         self.assertIn("8000 DPI", unpacked_tooltip[3])
         self.assertIn("Auto: Activo", unpacked_tooltip[3])
 
-        # Probar con nivel de batería incluido
+        # Test with battery level included
         tray.update_status(
             profile_name="Lightspeed Game",
             app_name="Warframe",
@@ -145,7 +145,7 @@ class TestGuiTray(unittest.TestCase):
             set_language("es", persist=False)
 
     def test_sni_introspection_xml_validity(self):
-        """[M-01] Verifica que la introspección XML de SNI sea válida y contenga la propiedad Category."""
+        """[M-01] Verify SNI introspection XML is valid and includes the Category property."""
         node_info = Gio.DBusNodeInfo.new_for_xml(SNI_INTROSPECTION_XML)
         self.assertIsNotNone(node_info)
         iface = node_info.lookup_interface("org.kde.StatusNotifierItem")

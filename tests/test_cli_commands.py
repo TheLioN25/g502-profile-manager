@@ -1,5 +1,5 @@
 """
-Pruebas unitarias dedicadas para los comandos operativos del CLI (src/cli.py).
+Dedicated unit tests for CLI operational commands (src/cli.py).
 """
 
 from argparse import Namespace
@@ -20,30 +20,30 @@ from domain import Action, DpiConfiguration, Profile
 
 class TestCliCommands(unittest.TestCase):
     def test_cli_bootstraps_sys_path(self) -> None:
-        """[M-01] Verifica que cli.py inserte su directorio en sys.path cuando no está presente."""
+        """[M-01] Verify that cli.py inserts its directory into sys.path when not present."""
         src_dir_str = str(src_path)
         orig_sys_path = list(sys.path)
         cli_file = src_path / "cli.py"
 
         try:
-            # Retirar src_dir de sys.path
+            # Remove src_dir from sys.path
             sys.path = [p for p in sys.path if p != src_dir_str]
             self.assertNotIn(src_dir_str, sys.path)
 
-            # Cargar cli.py desde archivo sin depender de que src_dir esté en sys.path
+            # Load cli.py from file without relying on src_dir being in sys.path
             spec = importlib.util.spec_from_file_location("cli_bootstrap_test", cli_file)
             assert spec is not None and spec.loader is not None
             module = importlib.util.module_from_spec(spec)
             spec.loader.exec_module(module)
 
-            # Si la línea 14 de cli.py tiene 'not in', se inserta src_dir_str.
-            # Si se muta a 'in', la condición es False y NO se inserta, fallando la aserción.
+            # If line 14 of cli.py has 'not in', src_dir_str is inserted.
+            # If mutated to 'in', the condition is False and it is NOT inserted, failing the assertion.
             self.assertIn(src_dir_str, sys.path)
         finally:
             sys.path[:] = orig_sys_path
 
     def test_cmd_profiles_empty_repository_hint(self) -> None:
-        """[M-02, M-03] Verifica el mensaje exacto de creación cuando no hay perfiles configurados."""
+        """[M-02, M-03] Verify the exact creation hint when no profiles are configured."""
         mock_repo = MagicMock()
         mock_repo.list_all.return_value = []
 
@@ -53,11 +53,11 @@ class TestCliCommands(unittest.TestCase):
             output = mock_stdout.getvalue()
 
             self.assertIn("No hay perfiles configurados.", output)
-            # Validación estricta de delimitadores <app_id> y <name> (mata < por > y > por <)
+            # Strict validation of <app_id> and <name> delimiters (kills < for > and > for <)
             self.assertIn("g502 create <app_id> <name>", output)
 
     def test_cmd_profiles_default_tag_accuracy(self) -> None:
-        """[M-04] Verifica que la etiqueta [PREDETERMINADO] se aplique estrictamente al perfil default."""
+        """[M-04] Verify that the [PREDETERMINADO] tag is strictly applied to the default profile."""
         p_default = Profile(
             name="Default Profile",
             application_id="steam:warframe",
@@ -85,7 +85,7 @@ class TestCliCommands(unittest.TestCase):
             self.assertNotIn("'Secondary Profile' [PREDETERMINADO]", output)
 
     def test_cmd_presets_branching_list_vs_detail(self) -> None:
-        """[M-05] Verifica la bifurcación entre listado general y detalle de una aplicación específica."""
+        """[M-05] Verify branching between general listing and detail for a specific application."""
         mock_discovery = MagicMock()
         mock_discovery.discover_all_applications.return_value = []
         mock_catalog = MagicMock()
@@ -107,7 +107,7 @@ class TestCliCommands(unittest.TestCase):
 
         services = (MagicMock(), MagicMock(), mock_discovery, MagicMock(), mock_catalog)
 
-        # 1. Caso 'list' explícito: debe entrar a la vista general
+        # 1. Explicit 'list' case: must enter general view
         with patch("cli.get_services", return_value=services), \
              patch("sys.stdout", new_callable=io.StringIO) as stdout_list:
             cli.cmd_presets(Namespace(app_id="list"))
@@ -115,7 +115,7 @@ class TestCliCommands(unittest.TestCase):
             self.assertIn("Juegos y aplicaciones con catálogo de acciones", out_list)
             self.assertIn("[steam:warframe] Warframe", out_list)
 
-        # 2. Caso app_id específico: debe entrar a la vista de categorías, no a la lista general
+        # 2. Specific app_id case: must enter categories view, not general list
         with patch("cli.get_services", return_value=services), \
              patch("sys.stdout", new_callable=io.StringIO) as stdout_app:
             cli.cmd_presets(Namespace(app_id="steam:warframe"))
@@ -126,7 +126,7 @@ class TestCliCommands(unittest.TestCase):
             self.assertIn("Melee Attack", out_app)
 
     def test_cmd_create_success(self) -> None:
-        """Verifica la invocación exitosa del comando create desde CLI."""
+        """Verify successful invocation of the create command from CLI."""
         mock_manager = MagicMock()
         created_profile = Profile(
             name="New Profile",

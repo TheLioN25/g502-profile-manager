@@ -1,5 +1,5 @@
 """
-Pruebas unitarias para ProfileManager.
+Unit tests for ProfileManager.
 """
 
 import sys
@@ -40,12 +40,12 @@ class TestProfileManager(unittest.TestCase):
         self.assertEqual(profile1.application_id, self.app_id)
         self.assertEqual(profile1.dpi.dpi, 1200)
 
-        # Debe ser automáticamente el predeterminado
+        # Must automatically be the default
         default_profile = self.manager.get_default_profile(self.app_id)
         self.assertIsNotNone(default_profile)
         self.assertEqual(default_profile.id, profile1.id)
 
-        # El segundo perfil no sobrescribe el predeterminado existente
+        # The second profile does not overwrite the existing default
         profile2 = self.manager.create_profile("Perfil Dos", self.app_id, 1600)
         current_default = self.manager.get_default_profile(self.app_id)
         self.assertEqual(current_default.id, profile1.id)
@@ -56,7 +56,7 @@ class TestProfileManager(unittest.TestCase):
 
         self.assertEqual(updated.name, "Renombrado")
 
-        # Verificar persistencia en disco
+        # Verify persistence on disk
         saved = self.repo.get_by_id(profile.id)
         self.assertEqual(saved.name, "Renombrado")
 
@@ -80,13 +80,13 @@ class TestProfileManager(unittest.TestCase):
     def test_assign_and_unassign_button(self):
         profile = self.manager.create_profile("Perfil Asignaciones", self.app_id)
 
-        # Asignar
+        # Assign
         self.manager.assign_button(profile.id, self.btn_g5, self.action_1)
         saved = self.repo.get_by_id(profile.id)
         self.assertEqual(len(saved.list_assignments()), 1)
         self.assertEqual(saved.get_assignment_for_button(self.btn_g5).action, self.action_1)
 
-        # Desasignar
+        # Unassign
         self.manager.unassign_button(profile.id, self.btn_g5)
         saved = self.repo.get_by_id(profile.id)
         self.assertIsNone(saved.get_assignment_for_button(self.btn_g5))
@@ -100,21 +100,21 @@ class TestProfileManager(unittest.TestCase):
         saved = self.repo.get_by_id(profile.id)
         self.assertEqual(len(saved.list_assignments()), 2)
 
-        # Resetear
+        # Reset
         reset = self.manager.reset_profile(profile.id)
         self.assertEqual(len(reset.list_assignments()), 0)
 
-        # Comprobar persistencia del reset
+        # Verify reset persistence
         saved_after_reset = self.repo.get_by_id(profile.id)
         self.assertEqual(len(saved_after_reset.list_assignments()), 0)
-        # El perfil sigue existiendo, solo se limpiaron sus asignaciones
+        # The profile still exists, only its assignments were cleared
         self.assertEqual(saved_after_reset.name, "Perfil Para Resetear")
 
     def test_get_active_profile_for_application(self):
-        # Caso 1: Aplicación sin perfiles
+        # Case 1: Application with no profiles
         self.assertIsNone(self.manager.get_active_profile_for_application("app:desconocida"))
 
-        # Caso 2: Aplicación con perfiles y predeterminado explícito
+        # Case 2: Application with profiles and explicit default
         p1 = self.manager.create_profile("P1", self.app_id)
         p2 = self.manager.create_profile("P2", self.app_id)
 
@@ -174,21 +174,21 @@ class TestProfileManager(unittest.TestCase):
         self.assertTrue(self.manager.get_notifications_enabled())
 
     def test_profile_manager_defaults_when_repository_lacks_features(self):
-        """[M-01, M-02] Verifica que is_corrupted sea False y get_notifications_enabled sea True si el repo no los tiene."""
+        """[M-01, M-02] Verify is_corrupted is False and get_notifications_enabled is True if the repo lacks them."""
         mock_repo = MagicMock(spec=["get_all", "get_by_id", "save", "delete"])
         mgr = ProfileManager(mock_repo)
         # M-01: getattr(self._repository, "is_corrupted", False)
         self.assertFalse(mgr.is_corrupted)
-        # M-02: return True por defecto si el repo no tiene get_notifications_enabled
+        # M-02: return True by default if the repo lacks get_notifications_enabled
         self.assertTrue(mgr.get_notifications_enabled())
 
     def test_get_target_profile_for_app_desktop_fallback_without_colon(self):
-        """[M-03] Verifica que un application_id sin dos puntos resuelva como desktop:<app>."""
-        # Crear perfil para 'desktop:vlc'
+        """[M-03] Verify that an application_id without a colon resolves as desktop:<app>."""
+        # Create profile for 'desktop:vlc'
         prof = self.manager.create_profile("VLC Profile", "desktop:vlc", 1600)
         self.manager.set_default_profile("desktop:vlc", prof.id)
 
-        # Consultar usando solo "vlc" sin dos puntos
+        # Query using only "vlc" without a colon
         resolved = self.manager.get_active_profile_for_application("vlc")
         self.assertIsNotNone(resolved)
         self.assertEqual(resolved.id, prof.id)

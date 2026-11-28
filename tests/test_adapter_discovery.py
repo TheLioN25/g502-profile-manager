@@ -1,5 +1,5 @@
 """
-Pruebas unitarias para ApplicationDiscoveryAdapter.
+Unit tests for ApplicationDiscoveryAdapter.
 """
 
 from pathlib import Path
@@ -51,7 +51,7 @@ class TestApplicationDiscoveryAdapter(unittest.TestCase):
             ),
         ]
 
-        # Inyectamos lector simulado
+        # Inject mocked reader
         apps = self.adapter.discover_steam_applications(
             reader=lambda _: dummy_manifests
         )
@@ -60,7 +60,7 @@ class TestApplicationDiscoveryAdapter(unittest.TestCase):
         app_ids = {a.application_id for a in apps}
         self.assertIn("steam:230410", app_ids)
         self.assertIn("steam:1284210", app_ids)
-        # M-02: Verificar que todos los juegos de Steam se marquen como is_game=True
+        # M-02: Verify all Steam games are marked as is_game=True
         self.assertTrue(all(a.is_game for a in apps), "Todos los juegos de Steam deben tener is_game=True")
 
     def test_discover_steam_applications_includes_shortcuts(self):
@@ -96,24 +96,24 @@ class TestApplicationDiscoveryAdapter(unittest.TestCase):
 
     def test_discover_steam_guard_skips_default_reader_when_file_missing(self):
         """
-        M-01: Verifica la guarda lógica de la línea 63.
-        Con el lector por defecto y sin archivo en disco, debe devolver [].
-        Con un lector inyectado y sin archivo en disco, SÍ debe ejecutarse.
+        M-01: Verify the logic guard on line 63.
+        With the default reader and no file on disk, it must return [].
+        With an injected reader and no file on disk, it MUST execute.
         """
         from adapters.steam_discovery import discover_installed_steam_apps
 
-        # Adaptador apuntando a un archivo que NO existe
+        # Adapter pointing to a file that DOES NOT exist
         missing_file = Path(self.temp_dir.name) / "no_existe.vdf"
         adapter_no_file = ApplicationDiscoveryAdapter(steam_libraryfolders_file=missing_file)
 
-        # Con lector por defecto y archivo inexistente: la guarda impide la lectura → []
+        # With default reader and nonexistent file: guard prevents reading -> []
         apps_default = adapter_no_file.discover_steam_applications(
             reader=discover_installed_steam_apps,
             shortcuts_finder=lambda **_: [],
         )
         self.assertEqual(apps_default, [])
 
-        # Con lector inyectado personalizado y archivo inexistente: la guarda NO impide → se ejecuta
+        # With custom injected reader and nonexistent file: guard does NOT block -> executes
         dummy = [SteamAppManifest(app_id=999, name="TestGame", install_dir="/g", manifest_file="m.acf", library_path="/g")]
         apps_custom = adapter_no_file.discover_steam_applications(
             reader=lambda _: dummy,
@@ -125,8 +125,8 @@ class TestApplicationDiscoveryAdapter(unittest.TestCase):
 
     def test_discover_epic_applications_mocked(self):
         """
-        M-03: Verifica que discover_epic_applications marque is_game=True
-        y retorne aplicaciones ordenadas alfabéticamente.
+        M-03: Verify discover_epic_applications marks is_game=True
+        and returns applications sorted alphabetically.
         """
         dummy_epic = [
             EpicAppManifest(app_name="zephyr-123", title="Zephyr Online", install_path="/games/Zephyr"),
@@ -136,13 +136,13 @@ class TestApplicationDiscoveryAdapter(unittest.TestCase):
         apps = self.adapter.discover_epic_applications(finder=lambda: dummy_epic)
 
         self.assertEqual(len(apps), 2)
-        # Verificar orden alfabético (AION 2 antes de Zephyr Online)
+        # Verify alphabetical order (AION 2 before Zephyr Online)
         self.assertEqual(apps[0].name, "AION 2")
         self.assertEqual(apps[1].name, "Zephyr Online")
-        # Verificar IDs (app_id es propiedad derivada: "epic:" + app_name)
+        # Verify IDs (app_id is derived property: "epic:" + app_name)
         self.assertEqual(apps[0].application_id, "epic:aion-456")
         self.assertEqual(apps[1].application_id, "epic:zephyr-123")
-        # M-03: Verificar que TODOS sean is_game=True
+        # M-03: Verify ALL have is_game=True
         self.assertTrue(all(a.is_game for a in apps), "Todos los juegos de Epic deben tener is_game=True")
 
     def test_discover_desktop_applications_mocked(self):
@@ -186,7 +186,7 @@ class TestApplicationDiscoveryAdapter(unittest.TestCase):
         self.assertEqual(app.name, "Escritorio / Sistema")
 
     def test_extract_steam_app_id_variants(self):
-        # 1. Proceso reaper estándar
+        # 1. Standard reaper process
         proc_reaper = ProcessInfo(
             pid=1001,
             name="reaper",
@@ -196,7 +196,7 @@ class TestApplicationDiscoveryAdapter(unittest.TestCase):
         )
         self.assertEqual(extract_steam_app_id(proc_reaper), 230410)
 
-        # 2. Proceso srt-bwrap / pressure-vessel sin nombre reaper
+        # 2. srt-bwrap / pressure-vessel process without reaper name
         proc_bwrap = ProcessInfo(
             pid=1002,
             name="srt-bwrap",
@@ -206,7 +206,7 @@ class TestApplicationDiscoveryAdapter(unittest.TestCase):
         )
         self.assertEqual(extract_steam_app_id(proc_bwrap), 1284210)
 
-        # 3. Proceso irrelevante sin SteamLaunch
+        # 3. Irrelevant process without SteamLaunch
         proc_other = ProcessInfo(
             pid=1003,
             name="bash",
@@ -229,12 +229,12 @@ class TestApplicationDiscoveryAdapter(unittest.TestCase):
             "Exec=systemsettings\n"
         )
 
-        # En español
+        # In Spanish
         entry_es = parse_desktop_entry(desktop_file, lang="es")
         self.assertIsNotNone(entry_es)
         self.assertEqual(entry_es.name, "Preferencias del sistema")
 
-        # En inglés
+        # In English
         entry_en = parse_desktop_entry(desktop_file, lang="en")
         self.assertIsNotNone(entry_en)
         self.assertEqual(entry_en.name, "System Settings")
@@ -325,10 +325,10 @@ class TestApplicationDiscoveryAdapter(unittest.TestCase):
         self.assertEqual(index["soulframe"][0].name, "Soulframe")
         self.assertEqual(index["launcher.exe"][0].name, "Soulframe")
 
-    # --- Tests de blindaje para desktop_entries.py (Módulo 2 del Diario) ---
+    # --- Hardening tests for desktop_entries.py (Module 2 of Diary) ---
 
     def test_desktop_entry_is_immutable(self):
-        """M-01: DesktopEntry debe ser frozen (inmutable)."""
+        """M-01: DesktopEntry must be frozen (immutable)."""
         entry = DesktopEntry(
             name="Test", executable="test", exec_value="test", desktop_file="/tmp/t.desktop"
         )
@@ -336,23 +336,23 @@ class TestApplicationDiscoveryAdapter(unittest.TestCase):
             entry.name = "Modified"
 
     def test_desktop_entry_default_is_game_is_false(self):
-        """M-02: El default de is_game debe ser False cuando no se pasa explícitamente."""
+        """M-02: Default for is_game must be False when not explicitly passed."""
         entry = DesktopEntry(
             name="Blender", executable="blender", exec_value="blender %f", desktop_file="/tmp/b.desktop"
         )
         self.assertFalse(entry.is_game, "is_game debe ser False por defecto")
 
     def test_extract_exec_name_returns_none_for_empty_input(self):
-        """M-03: extract_exec_name con input vacío debe retornar None."""
+        """M-03: extract_exec_name with empty input must return None."""
         self.assertIsNone(extract_exec_name(""))
         self.assertIsNone(extract_exec_name(None))
 
     def test_extract_exec_name_returns_none_for_malformed_quotes(self):
-        """M-04: extract_exec_name con comillas desbalanceadas (ValueError en shlex) debe retornar None."""
+        """M-04: extract_exec_name with unbalanced quotes (ValueError in shlex) must return None."""
         self.assertIsNone(extract_exec_name('wine "broken'))
 
     def test_extract_exec_name_returns_none_when_only_env_variables(self):
-        """M-05: extract_exec_name con solo env y variables sin binario debe retornar None."""
+        """M-05: extract_exec_name with only env and variables without binary must return None."""
         self.assertIsNone(extract_exec_name("env FOO=bar BAZ=qux"))
 
 

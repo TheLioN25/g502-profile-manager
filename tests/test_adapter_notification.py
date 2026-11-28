@@ -1,5 +1,5 @@
 """
-Pruebas unitarias para DesktopNotificationAdapter (OSD / Gaming Toast).
+Unit tests for DesktopNotificationAdapter (OSD / Gaming Toast).
 """
 
 from pathlib import Path
@@ -22,7 +22,7 @@ from storage import JsonProfileRepository
 
 class TestDesktopNotificationAdapter(unittest.TestCase):
     def test_default_initialization(self):
-        """Verifica los valores predeterminados del constructor de DesktopNotificationAdapter."""
+        """Verify default values of the DesktopNotificationAdapter constructor."""
         adapter = DesktopNotificationAdapter()
         self.assertTrue(adapter.enabled)
         self.assertFalse(adapter._dbus_init_attempted)
@@ -30,7 +30,7 @@ class TestDesktopNotificationAdapter(unittest.TestCase):
         self.assertEqual(adapter._icon, "io.github.thelion.G502ProfileManager")
 
     def test_dbus_init_attempted_transition_on_first_call(self):
-        """Verifica que _dbus_init_attempted cambie de False a True tras el primer intento de conexión."""
+        """Verify _dbus_init_attempted transitions from False to True after the first connection attempt."""
         adapter = DesktopNotificationAdapter()
         self.assertFalse(adapter._dbus_init_attempted)
         adapter._get_dbus_connection()
@@ -116,12 +116,12 @@ class TestDesktopNotificationAdapter(unittest.TestCase):
             adapter = DesktopNotificationAdapter(enabled=True, command_runner=mock_runner)
             adapter._dbus_retry_cooldown_sec = 0.0
 
-            # Primer intento: falla Gio.bus_get_sync -> usa fallback notify-send
+            # First attempt: Gio.bus_get_sync fails -> uses notify-send fallback
             res1 = adapter.send_notification("T1", "B1")
             self.assertTrue(res1)
             self.assertEqual(len(runner_calls), 1)
 
-            # Segundo intento: tras cooldown (0.0s), Gio.bus_get_sync tiene éxito -> usa fake_conn
+            # Second attempt: after cooldown (0.0s), Gio.bus_get_sync succeeds -> uses fake_conn
             res2 = adapter.send_notification("T2", "B2")
             self.assertTrue(res2)
             self.assertEqual(mock_bus.call_count, 2)
@@ -136,15 +136,15 @@ class TestDesktopNotificationAdapter(unittest.TestCase):
             )
             adapter._dbus_retry_cooldown_sec = 30.0
 
-            # Primer intento: falla e inicia cooldown de 30s
+            # First attempt: fails and starts 30s cooldown
             adapter.send_notification("T1", "B1")
             self.assertEqual(mock_bus.call_count, 1)
 
-            # Segundo intento inmediato: respeta cooldown -> no llama a bus_get_sync
+            # Immediate second attempt: respects cooldown -> does not call bus_get_sync
             adapter.send_notification("T2", "B2")
             self.assertEqual(mock_bus.call_count, 1)
 
-            # Tras vencer cooldown: reintenta la conexión
+            # After cooldown expires: retries connection
             adapter._dbus_last_attempt = time.monotonic() - 35.0
             adapter.send_notification("T3", "B3")
             self.assertEqual(mock_bus.call_count, 2)
@@ -229,7 +229,7 @@ class TestDesktopNotificationAdapter(unittest.TestCase):
 
         self.assertTrue(res1)
         self.assertTrue(res2)
-        # Solo se despachó 1 llamada física a D-Bus debido al debounce
+        # Only 1 physical D-Bus call was dispatched due to debouncing
         self.assertEqual(len(sent), 1)
 
     def test_notification_force_bypasses_debounce(self):
@@ -258,17 +258,17 @@ class TestDesktopNotificationAdapter(unittest.TestCase):
             sent.append((title, body))
             return ("id_burst",)
 
-        # Configurar cortacircuitos: máximo 3 notificaciones en ventana de 10s
+        # Configure circuit breaker: max 3 notifications within a 10s window
         adapter = DesktopNotificationAdapter(
             enabled=True,
             dbus_call_sync=mock_dbus,
-            debounce_window_sec=0.0,  # Sin debounce para probar ráfaga con distintos contenidos
+            debounce_window_sec=0.0,  # Disable debounce to test bursts with distinct contents
             max_burst_count=3,
             burst_window_sec=10.0,
             circuit_cooldown_sec=15.0,
         )
 
-        # 3 notificaciones distintas dentro de la ventana: deben pasar
+        # 3 distinct notifications within window: must pass
         r1 = adapter.send_notification("App 1", "Msg 1")
         r2 = adapter.send_notification("App 2", "Msg 2")
         r3 = adapter.send_notification("App 3", "Msg 3")
@@ -277,12 +277,12 @@ class TestDesktopNotificationAdapter(unittest.TestCase):
         self.assertTrue(r3)
         self.assertEqual(len(sent), 3)
 
-        # La 4ta notificación en ráfaga debe disparar el cortacircuitos y suprimirse
+        # 4th notification in burst must trip circuit breaker and be suppressed
         r4 = adapter.send_notification("App 4", "Msg 4")
         self.assertFalse(r4)
         self.assertEqual(len(sent), 3)
 
-        # Con force=True se debe poder bypassar incluso con cortacircuitos abierto
+        # With force=True it must bypass even with an open circuit breaker
         r_forced = adapter.send_notification("App 5", "Msg 5", force=True)
         self.assertTrue(r_forced)
         self.assertEqual(len(sent), 4)
@@ -355,7 +355,7 @@ class TestEngineNotificationIntegration(unittest.TestCase):
         )
         engine.initialize()
 
-        # Simular aplicación de perfil
+        # Simulate profile application
         from adapters.application_resolver import ActiveApplication
         active_app = ActiveApplication(
             name="Warframe",
@@ -374,7 +374,7 @@ class TestEngineNotificationIntegration(unittest.TestCase):
         self.assertEqual(len(notifications), 1)
         self.assertEqual(notifications[0], ("switch", "Warframe", "Excalibur", 1600))
 
-        # Simular vuelta al escritorio
+        # Simulate returning to desktop
         with unittest.mock.patch("engine.discover_processes", return_value=[]), \
              unittest.mock.patch("engine.combine_active_applications", return_value=[]):
             engine.step()
@@ -398,7 +398,7 @@ class TestEngineNotificationIntegration(unittest.TestCase):
         mock_notifier.enabled = True
         mock_notifier.notify_profile_switched.side_effect = lambda app_name, profile_name, dpi, led_color=None: notifications.append(("switch", app_name, profile_name, dpi))
 
-        # Dispositivo que simula deriva a slot 1 después de activarse
+        # Device that simulates drifting to slot 1 after activation
         current_slot_val = [0]
         class DriftingDeviceAdapter(DummyDeviceAdapter):
             def get_active_profile_slot(self, device: str) -> int | None:
@@ -429,17 +429,17 @@ class TestEngineNotificationIntegration(unittest.TestCase):
         with unittest.mock.patch("engine.discover_processes", return_value=[]), \
              unittest.mock.patch("engine.resolve_active_applications", return_value=[active_app]), \
              unittest.mock.patch("engine.combine_active_applications", return_value=[active_app]):
-            # 1. Primer ciclo: activación de perfil (debe notificar una única vez)
+            # 1. First cycle: profile activation (must notify once)
             engine.step()
             self.assertEqual(len(notifications), 1)
 
-            # 2. Simular deriva de hardware en el ratón (slot cambió a 1 físicamente)
+            # 2. Simulate hardware drift on mouse (slot physically changed to 1)
             current_slot_val[0] = 1
 
-            # Segundo ciclo: debe detectar la deriva, aplicar corrección, pero NO spamear notificación
+            # Second cycle: must detect drift, apply correction, and NOT spam notification
             engine.step()
             self.assertEqual(len(notifications), 1)
 
-            # Tercer ciclo con deriva todavía en 1: sigue sin notificar
+            # Third cycle with drift still at 1: still must not notify
             engine.step()
             self.assertEqual(len(notifications), 1)

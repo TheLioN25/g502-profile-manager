@@ -1,5 +1,5 @@
 """
-Pruebas unitarias para la integración con el entorno de escritorio (CLI install/uninstall desktop).
+Unit tests for desktop environment integration (CLI install/uninstall desktop).
 """
 
 import configparser
@@ -49,7 +49,7 @@ class TestCliDesktopIntegration(unittest.TestCase):
     @patch("subprocess.run")
     def test_cmd_install_and_uninstall_desktop(self, mock_subprocess):
         with patch("pathlib.Path.home", return_value=self.fake_home):
-            # 1. Ejecutar instalación
+            # 1. Run installation
             cmd_install_desktop(None)
 
             dest_desktop = self.fake_home / ".local/share/applications/io.github.thelion.G502ProfileManager.desktop"
@@ -58,7 +58,7 @@ class TestCliDesktopIntegration(unittest.TestCase):
             self.assertTrue(dest_desktop.exists(), "El archivo .desktop debe existir tras la instalación.")
             self.assertTrue(dest_icon.exists(), "El icono SVG debe existir tras la instalación.")
 
-            # Validar formato del archivo .desktop
+            # Validate .desktop file format
             config = configparser.ConfigParser(interpolation=None)
             config.read(dest_desktop, encoding="utf-8")
             self.assertIn("Desktop Entry", config.sections())
@@ -68,7 +68,7 @@ class TestCliDesktopIntegration(unittest.TestCase):
             self.assertEqual(entry["StartupWMClass"], "io.github.thelion.G502ProfileManager")
             self.assertIn("gui", entry["Exec"])
 
-            # 2. Ejecutar desinstalación
+            # 2. Run uninstallation
             cmd_uninstall_desktop(None)
             self.assertFalse(dest_desktop.exists(), "El archivo .desktop debe haberse eliminado.")
             self.assertFalse(dest_icon.exists(), "El icono SVG debe haberse eliminado.")
@@ -80,7 +80,7 @@ class TestCliDesktopIntegration(unittest.TestCase):
         mock_subprocess.return_value = mock_proc
 
         with patch("pathlib.Path.home", return_value=self.fake_home):
-            # Preparar launcher simulado en ~/.local/bin/g502
+            # Prepare mocked launcher in ~/.local/bin/g502
             fake_bin = self.fake_home / ".local/bin"
             fake_bin.mkdir(parents=True, exist_ok=True)
             fake_launcher = fake_bin / "g502"
@@ -88,13 +88,13 @@ class TestCliDesktopIntegration(unittest.TestCase):
             fake_launcher.chmod(0o755)
 
             with patch("shutil.which", return_value=str(fake_launcher)):
-                # 1. Instalar servicio systemd
+                # 1. Install systemd service
                 cmd_install_service(None)
 
                 service_file = self.fake_home / ".config/systemd/user/g502-profile-manager.service"
                 self.assertTrue(service_file.exists(), "El archivo .service debe existir tras la instalación.")
 
-                # Validar estructura INI del servicio systemd
+                # Validate systemd service INI structure
                 config = configparser.ConfigParser(interpolation=None)
                 config.read(service_file, encoding="utf-8")
                 self.assertIn("Unit", config.sections())
@@ -104,13 +104,13 @@ class TestCliDesktopIntegration(unittest.TestCase):
                 self.assertNotIn("src/cli.py", config["Service"]["ExecStart"])
                 self.assertEqual(config["Install"]["WantedBy"], "default.target")
 
-            # Si el launcher no existe en PATH ni en ~/.local/bin, debe advertir y retornar 1
+            # If the launcher is missing from PATH and ~/.local/bin, it must warn and return 1
             fake_launcher.unlink()
             with patch("shutil.which", return_value=None):
                 res = cmd_install_service(None)
                 self.assertEqual(res, 1)
 
-            # 2. Desinstalar servicio systemd
+            # 2. Uninstall systemd service
             cmd_uninstall_service(None)
             self.assertFalse(service_file.exists(), "El archivo .service debe haberse eliminado.")
 
@@ -206,11 +206,11 @@ class TestCliDesktopIntegration(unittest.TestCase):
         import sys
         cli_script = Path(__file__).resolve().parent.parent / "src/cli.py"
 
-        # Import inexistente en proceso real
+        # Non-existent import in real process
         res = subprocess.run([sys.executable, str(cli_script), "import", "/tmp/non_existent_g502.json"], capture_output=True)
         self.assertEqual(res.returncode, 1)
 
-        # Export a destino inválido en proceso real
+        # Export to invalid destination in real process
         res = subprocess.run([sys.executable, str(cli_script), "export", "/proc/unwritable.json"], capture_output=True)
         self.assertEqual(res.returncode, 1)
     def test_cli_export_and_import_success_returns_code_0(self):
@@ -229,7 +229,7 @@ class TestCliDesktopIntegration(unittest.TestCase):
             manager.create_profile("Isolated Test Profile", "steam:12345")
 
             export_file = Path(tmp_dir) / "exported_test.json"
-            # Export exitoso
+            # Successful export
             test_argv_export = ["g502", "export", str(export_file)]
             with patch.dict(os.environ, {"HOME": tmp_dir}):
                 with patch("cli.get_services", return_value=(repo, manager, None, None, None)):
@@ -238,7 +238,7 @@ class TestCliDesktopIntegration(unittest.TestCase):
                         self.assertEqual(exit_code_export, 0)
             self.assertTrue(export_file.exists())
 
-            # Import exitoso
+            # Successful import
             test_argv_import = ["g502", "import", str(export_file), "--overwrite"]
             with patch.dict(os.environ, {"HOME": tmp_dir}):
                 with patch("cli.get_services", return_value=(repo, manager, None, None, None)):

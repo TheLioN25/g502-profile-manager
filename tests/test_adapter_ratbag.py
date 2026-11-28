@@ -1,5 +1,5 @@
 """
-Pruebas unitarias para RatbagDeviceAdapter.
+Unit tests for RatbagDeviceAdapter.
 """
 
 import json
@@ -28,11 +28,11 @@ class TestRatbagDeviceAdapter(unittest.TestCase):
         self.assertEqual(normalize_key_to_input_code("leftctrl"), "KEY_LEFTCTRL")
         self.assertEqual(normalize_key_to_input_code("ctrl"), "KEY_LEFTCTRL")
         self.assertEqual(normalize_key_to_input_code("KEY_SPACE"), "KEY_SPACE")
-        # Símbolos mapeados explícitamente
+        # Explicitly mapped symbols
         self.assertEqual(normalize_key_to_input_code("."), "KEY_DOT")
         self.assertEqual(normalize_key_to_input_code(","), "KEY_COMMA")
         self.assertEqual(normalize_key_to_input_code("-"), "KEY_MINUS")
-        # Símbolos no soportados deben lanzar ValueError
+        # Unsupported symbols must raise ValueError
         with self.assertRaises(ValueError):
             normalize_key_to_input_code("!")
         with self.assertRaises(ValueError):
@@ -61,7 +61,7 @@ class TestRatbagDeviceAdapter(unittest.TestCase):
         adapter = RatbagDeviceAdapter(state_cache_file=None, command_runner=mock_runner)
         slot = adapter.get_active_profile_slot("warbling-mara")
         self.assertEqual(slot, 2)
-        # Debe sincronizar la caché interna con el slot devuelto por hardware
+        # Must synchronize internal cache with hardware-returned slot
         self.assertEqual(adapter._device_state_cache["warbling-mara"]["active_slot"], 2)
 
     def test_switch_profile_slot(self):
@@ -150,7 +150,7 @@ class TestRatbagDeviceAdapter(unittest.TestCase):
     def test_build_led_commands_all_modes(self):
         adapter = RatbagDeviceAdapter(state_cache_file=None)
 
-        # 1. Modo 'on' (Estático)
+        # 1. 'on' mode (Static)
         cmds_on = adapter.build_led_commands("warbling-mara", hex_color="#5500DD", mode="on", led_index=0)
         self.assertEqual(
             cmds_on,
@@ -160,7 +160,7 @@ class TestRatbagDeviceAdapter(unittest.TestCase):
             ],
         )
 
-        # 2. Modo 'breathing' (Respiración con duración)
+        # 2. 'breathing' mode (Breathing with duration)
         cmds_breathe = adapter.build_led_commands("warbling-mara", hex_color="#FF0033", mode="breathing", duration=2500, led_index=1)
         self.assertEqual(
             cmds_breathe,
@@ -171,7 +171,7 @@ class TestRatbagDeviceAdapter(unittest.TestCase):
             ],
         )
 
-        # 3. Modo 'cycle' (Ciclo de espectro, no requiere color)
+        # 3. 'cycle' mode (Spectrum cycle, no color required)
         cmds_cycle = adapter.build_led_commands("warbling-mara", mode="cycle", duration=4000, led_index=0)
         self.assertEqual(
             cmds_cycle,
@@ -181,7 +181,7 @@ class TestRatbagDeviceAdapter(unittest.TestCase):
             ],
         )
 
-        # 4. Modo 'off' (Apagado)
+        # 4. 'off' mode (Off)
         cmds_off = adapter.build_led_commands("warbling-mara", mode="off", led_index=0)
         self.assertEqual(
             cmds_off,
@@ -219,7 +219,7 @@ class TestRatbagDeviceAdapter(unittest.TestCase):
     def test_build_button_command_modifiers_vs_macros(self):
         adapter = RatbagDeviceAdapter(state_cache_file=None)
         
-        # 1. Modificador LeftShift (debe usar 'key' para hold y evitar error -22 en hidpp20)
+        # 1. LeftShift modifier (must use 'key' for hold and avoid error -22 in hidpp20)
         action_shift = Action(
             action_id="sprint",
             name="Acelerar",
@@ -230,7 +230,7 @@ class TestRatbagDeviceAdapter(unittest.TestCase):
         cmd_shift = adapter.build_button_command("dev", "G4", action_shift, slot=0)
         self.assertEqual(cmd_shift, ["ratbagctl", "dev", "profile", "0", "button", "3", "action", "set", "key", "KEY_LEFTSHIFT"])
 
-        # 2. Modificador LeftCtrl
+        # 2. LeftCtrl modifier
         action_ctrl = Action(
             action_id="crouch",
             name="Agacharse",
@@ -241,7 +241,7 @@ class TestRatbagDeviceAdapter(unittest.TestCase):
         cmd_ctrl = adapter.build_button_command("dev", "G4", action_ctrl, slot=0)
         self.assertEqual(cmd_ctrl, ["ratbagctl", "dev", "profile", "0", "button", "3", "action", "set", "key", "KEY_LEFTCTRL"])
 
-        # 4. Tecla de puntuación '.' (debe convertirse en KEY_DOT y usar 'macro' para disparar evento en juegos)
+        # 4. Punctuation key '.' (must become KEY_DOT and use 'macro' to trigger events in games)
         action_dot = Action(
             action_id="dot_key",
             name="Tecla .",
@@ -252,7 +252,7 @@ class TestRatbagDeviceAdapter(unittest.TestCase):
         cmd_dot = adapter.build_button_command("dev", "G4", action_dot, slot=0)
         self.assertEqual(cmd_dot, ["ratbagctl", "dev", "profile", "0", "button", "3", "action", "set", "macro", "KEY_DOT"])
 
-        # 3. Tecla estándar (debe usar 'macro' para forzar modifiers=0 y garantizar recepción en DirectInput/Proton)
+        # 3. Standard key (must use 'macro' to force modifiers=0 and ensure DirectInput/Proton reception)
         action_regular = Action(
             action_id="skill",
             name="Habilidad 1",
@@ -291,13 +291,13 @@ class TestRatbagDeviceAdapter(unittest.TestCase):
         success = adapter.apply_profile("warbling-mara", profile, slot=0)
         self.assertTrue(success)
 
-        # Debe haber ejecutado comandos en lote atómico:
-        # Los pasos intermedios llevan '--nocommit' y el último ejecuta el commit final
+        # Must have executed commands in atomic batch:
+        # Intermediate steps include '--nocommit' and the last step runs the final commit
         flattened = [" ".join(cmd) for cmd in executed_commands]
         self.assertIn("ratbagctl --nocommit warbling-mara profile 0 dpi set 1200", flattened)
         self.assertIn("ratbagctl --nocommit warbling-mara profile 0 led 0 set color 00ff00", flattened)
         self.assertIn("ratbagctl --nocommit warbling-mara profile 0 button 4 action set macro KEY_1", flattened)
-        # Comprobar que los botones no asignados se restablecen a sus valores de fábrica
+        # Verify unassigned buttons are restored to their factory defaults
         self.assertIn("ratbagctl --nocommit warbling-mara profile 0 button 0 action set button 1", flattened)
         self.assertIn("ratbagctl --nocommit warbling-mara profile 0 button 1 action set button 2", flattened)
         self.assertIn("ratbagctl --nocommit warbling-mara profile 0 button 2 action set button 3", flattened)
@@ -306,7 +306,7 @@ class TestRatbagDeviceAdapter(unittest.TestCase):
         self.assertIn("ratbagctl --nocommit warbling-mara profile 0 button 6 action set special resolution-down", flattened)
         self.assertIn("ratbagctl warbling-mara profile active set 0", flattened)
 
-        # Si slot=None, debe por defecto dirigirse al perfil 0 del hardware
+        # If slot=None, must default to hardware profile 0
         executed_commands.clear()
         success_default = adapter.apply_profile("warbling-mara", profile, slot=None)
         self.assertTrue(success_default)
@@ -351,7 +351,7 @@ class TestRatbagDeviceAdapter(unittest.TestCase):
         self.assertEqual(var_ls, G502_VARIANTS["g502_lightspeed"])
         self.assertTrue(var_ls.capabilities.has_battery)
 
-        # 2b. G502 Hero Wireless (denominación oficial upstream en /usr/share/libratbag)
+        # 2b. G502 Hero Wireless (official upstream naming in /usr/share/libratbag)
         def mock_hero_wireless(cmd: list[str]) -> subprocess.CompletedProcess:
             if cmd == ["ratbagctl", "list"]:
                 return subprocess.CompletedProcess(cmd, 0, "dev2b: Logitech G502 Hero Wireless\n", "")
@@ -362,7 +362,7 @@ class TestRatbagDeviceAdapter(unittest.TestCase):
         self.assertEqual(var_hero_wl, G502_VARIANTS["g502_lightspeed"])
         self.assertTrue(var_hero_wl.capabilities.has_battery)
 
-        # 3. G502 X (sin RGB)
+        # 3. G502 X (without RGB)
         def mock_x(cmd: list[str]) -> subprocess.CompletedProcess:
             if cmd == ["ratbagctl", "list"]:
                 return subprocess.CompletedProcess(cmd, 0, "dev3: Logitech G502 X Gaming Mouse\n", "")
@@ -389,7 +389,7 @@ class TestRatbagDeviceAdapter(unittest.TestCase):
         self.assertEqual(var_x_plus.capabilities.led_zones, 8)
         self.assertTrue(var_x_plus.capabilities.has_rgb)
 
-        # 5. Proteus Core (desambiguación por info: 1 LED)
+        # 5. Proteus Core (disambiguation by info: 1 LED)
         def mock_core(cmd: list[str]) -> subprocess.CompletedProcess:
             if cmd == ["ratbagctl", "list"]:
                 return subprocess.CompletedProcess(cmd, 0, "dev5: Logitech Gaming Mouse G502\n", "")
@@ -402,7 +402,7 @@ class TestRatbagDeviceAdapter(unittest.TestCase):
         self.assertEqual(var_core, G502_VARIANTS["g502_proteus_core"])
         self.assertEqual(var_core.capabilities.max_dpi, 12000)
 
-        # 6. Proteus Spectrum (desambiguación por info: 2 LEDs + 12000 DPI)
+        # 6. Proteus Spectrum (disambiguation by info: 2 LEDs + 12000 DPI)
         def mock_spectrum(cmd: list[str]) -> subprocess.CompletedProcess:
             if cmd == ["ratbagctl", "list"]:
                 return subprocess.CompletedProcess(cmd, 0, "dev6: Logitech Gaming Mouse G502\n", "")
@@ -414,7 +414,7 @@ class TestRatbagDeviceAdapter(unittest.TestCase):
         var_spec = adapter.detect_device_variant("dev6")
         self.assertEqual(var_spec, G502_VARIANTS["g502_proteus_spectrum"])
 
-        # 7. Dispositivo genérico con batería -> G502 LIGHTSPEED
+        # 7. Generic device with battery -> G502 LIGHTSPEED
         def mock_generic_wireless(cmd: list[str]) -> subprocess.CompletedProcess:
             if cmd == ["ratbagctl", "list"]:
                 return subprocess.CompletedProcess(cmd, 0, "dev7: Logitech Gaming Mouse G502\n", "")
@@ -442,11 +442,11 @@ number of leds: 2
         level = adapter.get_battery_level("singing-porcupine")
         self.assertEqual(level, 78)
 
-        # Prueba de caché diferido
+        # Deferred cache test
         cached = adapter.get_cached_battery_level("singing-porcupine", ttl_seconds=60.0)
         self.assertEqual(cached, 78)
 
-        # Dispositivo sin batería
+        # Device without battery
         self.assertIsNone(adapter.get_battery_level("cable-device"))
 
     def test_apply_profile_dpi_clamping_and_variant_lighting(self):
@@ -458,7 +458,7 @@ number of leds: 2
 
         adapter = RatbagDeviceAdapter(state_cache_file=None, command_runner=mock_runner)
 
-        # Perfil con 16.000 DPI (superior al sensor de Proteus Core que es 12.000)
+        # Profile with 16,000 DPI (exceeds Proteus Core sensor limit of 12,000)
         profile_high_dpi = Profile(
             name="High DPI",
             application_id="app",
@@ -467,29 +467,29 @@ number of leds: 2
             led_mode="on",
         )
 
-        # 1. Aplicar a Proteus Core: debe clampear a 12.000 DPI y no mandar hex color RGB
+        # 1. Apply to Proteus Core: must clamp to 12,000 DPI and not send RGB hex color
         core_variant = G502_VARIANTS["g502_proteus_core"]
         success = adapter.apply_profile("dev_core", profile_high_dpi, slot=0, variant=core_variant)
         self.assertTrue(success)
 
         flattened = [" ".join(cmd) for cmd in executed_commands]
-        # DPI debe estar clampeado a 12000
+        # DPI must be clamped to 12000
         self.assertIn("ratbagctl --nocommit dev_core profile 0 dpi set 12000", flattened)
-        # Proteus Core solo tiene 1 LED (0) y modo 'on', sin comando de color RGB
+        # Proteus Core only has 1 LED (0) and 'on' mode, no RGB color command
         self.assertIn("ratbagctl --nocommit dev_core profile 0 led 0 set mode on", flattened)
         color_cmds = [c for c in flattened if "led 0 set color" in c]
         self.assertEqual(len(color_cmds), 0)
 
-        # 2. Aplicar a G502 X (sin iluminación)
+        # 2. Apply to G502 X (without lighting)
         executed_commands.clear()
         x_variant = G502_VARIANTS["g502_x"]
         success_x = adapter.apply_profile("dev_x", profile_high_dpi, slot=0, variant=x_variant)
         self.assertTrue(success_x)
 
         flattened_x = [" ".join(cmd) for cmd in executed_commands]
-        # DPI en G502 X es hasta 25600, por lo que 16000 no se clampa
+        # DPI on G502 X goes up to 25600, so 16000 is not clamped
         self.assertIn("ratbagctl --nocommit dev_x profile 0 dpi set 16000", flattened_x)
-        # No debe haber ningún comando de LED
+        # Must not emit any LED command
         led_cmds = [c for c in flattened_x if "led" in c]
         self.assertEqual(len(led_cmds), 0)
 
@@ -521,18 +521,18 @@ number of leds: 2
         )
         profile.assign(btn_g5, action)
 
-        # 1. Primera ejecución con diff_only=True: como la caché está vacía, debe aplicar todo
+        # 1. First execution with diff_only=True: cache is empty, must apply all
         success_first = adapter.apply_profile("dev_diff", profile, slot=0, diff_only=True)
         self.assertTrue(success_first)
         self.assertGreater(len(executed_commands), 5)
 
-        # 2. Segunda ejecución idéntica con diff_only=True: 0 comandos ejecutados (0ms)
+        # 2. Second identical execution with diff_only=True: 0 commands executed (0ms)
         executed_commands.clear()
         success_second = adapter.apply_profile("dev_diff", profile, slot=0, diff_only=True)
         self.assertTrue(success_second)
         self.assertEqual(len(executed_commands), 0)
 
-        # 3. Tercera ejecución con un solo cambio (botón G4 asignado a "2")
+        # 3. Third execution with a single change (button G4 assigned to "2")
         btn_g4 = Button("G4", "G4")
         action_g4 = Action(
             action_id="act_2",
@@ -547,38 +547,38 @@ number of leds: 2
         success_third = adapter.apply_profile("dev_diff", profile, slot=0, diff_only=True)
         self.assertTrue(success_third)
 
-        # Debe haber ejecutado ÚNICAMENTE el comando del botón G4 (índice 3),
-        # evitando el comando redundante de ranura activa porque la ranura 0 ya está activa en hardware
+        # Must have executed ONLY the G4 button command (index 3),
+        # avoiding redundant active slot command because slot 0 is already active on hardware
         flattened = [" ".join(cmd) for cmd in executed_commands]
         self.assertEqual(len(flattened), 1)
         self.assertIn("ratbagctl dev_diff profile 0 button 3 action set macro KEY_2", flattened)
 
-        # 3b. Cambio de ranura física: si la ranura solicitada difiere, sí debe conmutarla
+        # 3b. Physical slot change: if requested slot differs, must switch it
         executed_commands.clear()
         success_slot_change = adapter.apply_profile("dev_diff", profile, slot=1, diff_only=True)
         self.assertTrue(success_slot_change)
         flattened_slot = [" ".join(cmd) for cmd in executed_commands]
         self.assertIn("ratbagctl dev_diff profile active set 1", flattened_slot)
 
-        # 4. Invalidación de caché: la siguiente llamada vuelve a ejecutar todos los comandos
+        # 4. Cache invalidation: next call runs all commands again
         adapter.invalidate_cache("dev_diff")
         executed_commands.clear()
         success_after_inv = adapter.apply_profile("dev_diff", profile, slot=0, diff_only=True)
         self.assertTrue(success_after_after := success_after_inv)
         self.assertGreater(len(executed_commands), 5)
 
-        # 5. Deriva de hardware / force_slot_switch con diff=0:
-        # Aunque los botones/DPI/LED no cambiaron, si el slot activo difiere o se fuerza,
-        # debe ejecutar exactamente la conmutación de ranura física
+        # 5. Hardware drift / force_slot_switch with diff=0:
+        # Even if buttons/DPI/LED did not change, if active slot differs or is forced,
+        # must execute physical slot switch
         executed_commands.clear()
-        adapter._device_state_cache["dev_diff"]["active_slot"] = 1  # hardware desfasado en slot 1
+        adapter._device_state_cache["dev_diff"]["active_slot"] = 1  # hardware drifted to slot 1
         success_drift = adapter.apply_profile("dev_diff", profile, slot=0, diff_only=True)
         self.assertTrue(success_drift)
         flattened_drift = [" ".join(cmd) for cmd in executed_commands]
         self.assertEqual(flattened_drift, ["ratbagctl dev_diff profile active set 0"])
         self.assertEqual(adapter._device_state_cache["dev_diff"]["active_slot"], 0)
 
-        # 6. Con force_slot_switch=True explícito
+        # 6. With explicit force_slot_switch=True
         executed_commands.clear()
         success_forced = adapter.apply_profile("dev_diff", profile, slot=0, diff_only=True, force_slot_switch=True)
         self.assertTrue(success_forced)
@@ -641,36 +641,36 @@ number of leds: 2
 
     def test_default_command_runner(self) -> None:
         """
-        [M-01, M-02, M-03] Verifica que default_command_runner capture la salida como texto
-        (capture_output=True, text=True) y no lance excepciones con check=False ante errores.
+        [M-01, M-02, M-03] Verify that default_command_runner captures output as text
+        (capture_output=True, text=True) and does not raise exceptions with check=False on errors.
         """
-        # 1. Comando exitoso: valida capture_output=True y text=True
+        # 1. Successful command: validates capture_output=True and text=True
         res = default_command_runner(["echo", "hello"])
         self.assertIsInstance(res.stdout, str)
         self.assertEqual(res.stdout.strip(), "hello")
         self.assertEqual(res.returncode, 0)
 
-        # 2. Comando con código de salida no cero: valida check=False (no lanza CalledProcessError)
+        # 2. Non-zero exit code command: validates check=False (does not raise CalledProcessError)
         res_fail = default_command_runner(["sh", "-c", "exit 42"])
         self.assertEqual(res_fail.returncode, 42)
 
     def test_load_state_cache_with_none_file(self) -> None:
         """
-        [M-04] Verifica que _load_state_cache maneje de forma segura cuando state_cache_file es None
-        (validando el cortocircuito del operador 'or' sin lanzar AttributeError).
+        [M-04] Verify that _load_state_cache safely handles state_cache_file=None
+        (validating short-circuit of 'or' operator without raising AttributeError).
         """
         adapter = RatbagDeviceAdapter(
             state_cache_file=None,
             command_runner=lambda cmd: subprocess.CompletedProcess(cmd, 0, "", ""),
         )
-        # Invocación directa: no debe lanzar AttributeError al evaluar .exists() sobre None
+        # Direct call: must not raise AttributeError when evaluating .exists() on None
         adapter._load_state_cache()
         self.assertEqual(adapter._device_state_cache, {})
 
     def test_load_state_cache_parses_profile_slots_correctly(self) -> None:
         """
-        [M-05] Verifica que _load_state_cache procese correctamente las ranuras de perfil
-        y no las salte al filtrar la clave 'active_slot' (validando 's_key == active_slot').
+        [M-05] Verify that _load_state_cache processes profile slots properly
+        and does not skip them when filtering the 'active_slot' key (validating 's_key == active_slot').
         """
         dummy_state = {
             "devices": {
@@ -693,9 +693,9 @@ number of leds: 2
                 state_cache_file=temp_path,
                 command_runner=lambda cmd: subprocess.CompletedProcess(cmd, 0, "", ""),
             )
-            # Verifica que active_slot se haya cargado
+            # Verify active_slot was loaded
             self.assertEqual(adapter._device_state_cache["dev_g502"]["active_slot"], 0)
-            # Verifica que la ranura 0 se haya procesado y esté presente (con != s_key se omitiría)
+            # Verify slot 0 was processed and is present (with != s_key it would be skipped)
             self.assertIn(0, adapter._device_state_cache["dev_g502"])
             self.assertEqual(adapter._device_state_cache["dev_g502"][0]["dpi"], 1200)
             self.assertIn(0, adapter._device_state_cache["dev_g502"][0]["buttons"])

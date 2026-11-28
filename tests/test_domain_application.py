@@ -1,5 +1,5 @@
 """
-Pruebas unitarias para la entidad Application.
+Unit tests for the Application entity.
 """
 
 from dataclasses import FrozenInstanceError
@@ -68,7 +68,7 @@ class TestDomainApplication(unittest.TestCase):
             app.add_action("invalido")  # type: ignore
 
     def test_action_is_immutable(self) -> None:
-        """[M-01] Verifica que Action sea una dataclass inmutable (frozen=True)."""
+        """[M-01] Verify that Action is an immutable dataclass (frozen=True)."""
         act = Action(
             action_id="attack",
             name="Ataque Primario",
@@ -79,10 +79,10 @@ class TestDomainApplication(unittest.TestCase):
 
     def test_action_binding_type_and_category_fallbacks(self) -> None:
         """
-        [M-02] Verifica que un binding_type vacío o no-string haga fallback seguro a 'key'
-        (evaluando estrictamente la conjunción 'isinstance and strip()', evitando pop o asignaciones vacías por 'or').
+        [M-02] Verify that an empty or non-string binding_type safely falls back to 'key'
+        (strictly evaluating 'isinstance and strip()', avoiding pop or empty assignments via 'or').
         """
-        # Cadena vacía debe hacer fallback a 'key'
+        # Empty string must fall back to 'key'
         act_empty = Action(
             action_id="test_empty",
             name="Test Empty",
@@ -91,7 +91,7 @@ class TestDomainApplication(unittest.TestCase):
         )
         self.assertEqual(act_empty.binding_type, "key")
 
-        # Cadena de solo espacios debe hacer fallback a 'key'
+        # Whitespace-only string must fall back to 'key'
         act_spaces = Action(
             action_id="test_spaces",
             name="Test Spaces",
@@ -100,7 +100,7 @@ class TestDomainApplication(unittest.TestCase):
         )
         self.assertEqual(act_spaces.binding_type, "key")
 
-        # Tipo no-string (None) debe hacer fallback seguro a 'key' sin lanzar AttributeError
+        # Non-string type (None) must safely fall back to 'key' without raising AttributeError
         act_none = Action(
             action_id="test_none",
             name="Test None",
@@ -109,7 +109,7 @@ class TestDomainApplication(unittest.TestCase):
         )
         self.assertEqual(act_none.binding_type, "key")
 
-        # Fallback de categoría vacía hacia 'General'
+        # Empty category fallback to 'General'
         act_cat = Action(
             action_id="test_cat",
             name="Test Cat",
