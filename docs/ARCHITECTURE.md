@@ -1,144 +1,144 @@
-# Arquitectura de Software y Decisiones de Diseño (ADR)
-## Logitech G502 HERO Profile Manager para Linux
+# Software Architecture and Design Decisions (ADR)
+## Logitech G502 HERO Profile Manager for Linux
 
-> **Estado del Documento:** Aprobado / Vigente  
-> **Nivel de Audiencia:** Senior / Staff Software Engineer, Desarrolladores de Sistemas Linux, Diseñadores de Infraestructura  
-> **Versión de Especificación:** 1.2.0  
-> **Repositorio:** [TheLioN25/g502-profile-manager](https://github.com/TheLioN25/g502-profile-manager)
-
----
-
-## 1. Resumen Ejecutivo y Contexto del Problema
-
-El ratón para videojuegos **Logitech G502 HERO** es uno de los periféricos de alta gama más populares del mercado. Dispone de un sensor óptico HERO 25K, 11 botones físicos programables, memoria física no volátil (EEPROM) y zonas de iluminación RGB programables.
-
-En sistemas operativos privativos (Windows/macOS), la gestión de este dispositivo depende de la suite *Logitech G HUB*, una aplicación cerrada y pesada basada en Electron, con consumo elevado de memoria RAM y telemetría activa. En entornos GNU/Linux, no existe soporte oficial de Logitech. La comunidad de código abierto ofrece [`libratbag`](https://github.com/libratbag/libratbag) y el demonio [`ratbagd`](https://github.com/libratbag/libratbag), que interactúan directamente con los dispositivos HID de Logitech a través del kernel Linux.
-
-Sin embargo, las interfaces existentes (como `piper`) presentan limitaciones críticas para usuarios exigentes:
-1. **Falta de reactividad automática:** No conmutan perfiles automáticamente al cambiar de ventana o videojuego activo.
-2. **Contaminación de la memoria EEPROM:** Al escribir perfiles directamente en el hardware sin sanitizar las funciones residuales, los botones no asignados heredan funciones de perfiles previos o de fábrica de manera errática.
-3. **Ausencia de integración nativa con el escritorio:** No se adaptan al estándar visual de Linux moderno (GNOME Libadwaita / KDE Plasma Breeze) ni proporcionan servicios en segundo plano (`systemd --user`) con indicadores en la bandeja del sistema (*StatusNotifierItem*).
-
-**G502 Profile Manager** resuelve esta problemática construyendo un sistema desacoplado, modular y altamente eficiente, diseñado bajo principios de **Clean Architecture** y **Domain-Driven Design (DDD)**, proporcionando automatización reactiva en tiempo real, interfaz gráfica GTK4/Libadwaita nativa y total seguridad anti-cheat.
+> **Document Status:** Approved / Active  
+> **Target Audience:** Senior / Staff Software Engineers, Linux Systems Developers, Infrastructure Designers  
+> **Specification Version:** 1.2.0  
+> **Repository:** [TheLioN25/g502-profile-manager](https://github.com/TheLioN25/g502-profile-manager)
 
 ---
 
-## 2. Diagramas de Arquitectura C4
+## 1. Executive Summary & Problem Context
 
-Para proporcionar una visión técnica completa a distintos niveles de abstracción, se emplea el modelo C4 (*Context, Containers, Components*).
+The **Logitech G502 HERO** gaming mouse is one of the most popular high-end peripherals on the market. It features a HERO 25K optical sensor, 11 programmable physical buttons, internal non-volatile memory (EEPROM), and programmable RGB lighting zones.
 
-### 2.1 C4 Nivel 1: Diagrama de Contexto de Sistema
+On proprietary operating systems (Windows/macOS), managing this device relies on *Logitech G HUB*, a closed-source, heavy Electron-based suite with high RAM usage and active telemetry. On GNU/Linux, Logitech provides no official support. The open-source community offers [`libratbag`](https://github.com/libratbag/libratbag) and the [`ratbagd`](https://github.com/libratbag/libratbag) daemon, which interact directly with Logitech HID devices through the Linux kernel.
 
-Ilustra la relación entre el usuario, el sistema G502 Profile Manager y los límites de su entorno (servidor gráfico, subsistema del kernel, juegos y demonios del sistema).
+However, existing frontends (such as `piper`) have critical limitations for demanding users:
+1. **Lack of automatic reactivity:** They do not automatically switch profiles when the active window or game changes.
+2. **EEPROM memory contamination:** Writing profiles directly to hardware without sanitizing residual bindings causes unassigned buttons to erratically inherit actions from previous or factory profiles.
+3. **Lack of native desktop integration:** They do not conform to modern Linux visual standards (GNOME Libadwaita / KDE Plasma Breeze) or provide background user services (`systemd --user`) with system tray indicators (*StatusNotifierItem*).
+
+**G502 Profile Manager** solves these issues by building a decoupled, modular, and highly efficient system designed under **Clean Architecture** and **Domain-Driven Design (DDD)** principles, delivering real-time reactive automation, a native GTK4/Libadwaita GUI, and strict anti-cheat compliance.
+
+---
+
+## 2. C4 Architecture Diagrams
+
+To provide a complete technical view across multiple levels of abstraction, the C4 model (*Context, Containers, Components*) is used.
+
+### 2.1 C4 Level 1: System Context Diagram
+
+Illustrates the relationship between the user, the G502 Profile Manager system, and its surrounding environment (display server, kernel subsystem, games, and system daemons).
 
 ```mermaid
 C4Context
-    title C4 Nivel 1: Contexto de Sistema - G502 Profile Manager
+    title C4 Level 1: System Context - G502 Profile Manager
 
-    Person(user, "Usuario / Gamer", "Usuario de Linux que juega títulos en Steam, Epic o usa aplicaciones de escritorio.")
+    Person(user, "User / Gamer", "Linux user playing Steam/Epic titles or using desktop applications.")
     
-    System(g502_system, "G502 Profile Manager", "Gestiona perfiles, asignación de botones, DPI, iluminación y conmuta automáticamente según el proceso activo.")
+    System(g502_system, "G502 Profile Manager", "Manages profiles, button mappings, DPI, and lighting, and automatically switches based on the active process.")
 
-    System_Ext(hardware, "Logitech G502 HERO", "Ratón físico USB con sensor HERO 25K y memoria EEPROM interna.")
-    System_Ext(ratbagd, "ratbagd (libratbag)", "Demonio del sistema Linux que expone D-Bus/CLI para interactuar con dispositivos HID.")
-    System_Ext(desktop_env, "Entorno de Escritorio", "KDE Plasma / GNOME / XFCE con soporte de bandeja (StatusNotifierItem) y X11/Wayland.")
-    System_Ext(steam_apps, "Steam / Proton / Wine", "Videojuegos y aplicaciones en ejecución (ej. Warframe, Guild Wars 2).")
+    System_Ext(hardware, "Logitech G502 HERO", "Physical USB mouse with HERO 25K sensor and internal EEPROM memory.")
+    System_Ext(ratbagd, "ratbagd (libratbag)", "Linux system daemon exposing D-Bus/CLI interfaces for HID devices.")
+    System_Ext(desktop_env, "Desktop Environment", "KDE Plasma / GNOME / XFCE with tray support (StatusNotifierItem) and X11/Wayland.")
+    System_Ext(steam_apps, "Steam / Proton / Wine", "Running games and applications (e.g., Warframe, Guild Wars 2).")
 
-    Rel(user, g502_system, "Configura botones, DPI y perfiles vía GUI o CLI")
-    Rel(user, hardware, "Opera físicamente")
-    Rel(g502_system, ratbagd, "Invoca comandos de hardware y aplica perfiles sanitizados")
-    Rel(ratbagd, hardware, "Envía reportes USB HID a la EEPROM")
-    Rel(g502_system, steam_apps, "Monitorea procesos activos e inspecciona manifiestos VDF/ACF")
-    Rel(g502_system, desktop_env, "Registra icono en bandeja (D-Bus SNI) y notifica cambios de estado")
+    Rel(user, g502_system, "Configures buttons, DPI, and profiles via GUI or CLI")
+    Rel(user, hardware, "Operates physically")
+    Rel(g502_system, ratbagd, "Invokes hardware commands and applies sanitized profiles")
+    Rel(ratbagd, hardware, "Sends USB HID reports to EEPROM")
+    Rel(g502_system, steam_apps, "Monitors active processes and inspects VDF/ACF manifests")
+    Rel(g502_system, desktop_env, "Registers tray icon (D-Bus SNI) and notifies state changes")
 ```
 
 ---
 
-### 2.2 C4 Nivel 2: Diagrama de Contenedores
+### 2.2 C4 Level 2: Container Diagram
 
-Detalla las unidades ejecutables independientes que componen la solución y sus mecanismos de comunicación inter-proceso (IPC).
+Details the independent executable units comprising the solution and their inter-process communication (IPC) mechanisms.
 
 ```mermaid
 C4Container
-    title C4 Nivel 2: Contenedores de G502 Profile Manager
+    title C4 Level 2: Containers of G502 Profile Manager
 
-    Person(user, "Usuario", "Interacción visual o terminal")
+    Person(user, "User", "Visual or terminal interaction")
 
-    Container(gui_app, "Aplicación Gráfica (g502-gui)", "Python 3, GTK4, Libadwaita, Cairo", "Interfaz gráfica moderna para gestión visual de perfiles y canvas interactivo del ratón.")
-    Container(tray_app, "Indicador de Bandeja (TrayIndicator)", "Python 3, Gio.DBusConnection", "Servicio StatusNotifierItem en el bus de sesión D-Bus de KDE/GNOME.")
-    Container(cli_app, "Línea de Comandos (g502)", "Python 3 CLI", "Herramienta terminal para scripts, backups y administración sin servidor gráfico.")
-    Container(engine_daemon, "Motor de Automatización (engine.py)", "Python 3, Threading", "Hilo de supervisión o servicio demonio que sondea procesos del sistema.")
-    Container(systemd_svc, "Servicio de Usuario (systemd --user)", "systemd unit", "Supervisión de ciclo de vida del motor en el arranque de la sesión.")
+    Container(gui_app, "GUI Application (g502-gui)", "Python 3, GTK4, Libadwaita, Cairo", "Modern graphical interface for visual profile management and interactive mouse canvas.")
+    Container(tray_app, "Tray Indicator (TrayIndicator)", "Python 3, Gio.DBusConnection", "StatusNotifierItem service on the KDE/GNOME D-Bus session bus.")
+    Container(cli_app, "Command Line (g502)", "Python 3 CLI", "Terminal tool for scripting, backups, and headless administration.")
+    Container(engine_daemon, "Automation Engine (engine.py)", "Python 3, Threading", "Monitoring thread or background daemon polling system processes.")
+    Container(systemd_svc, "User Service (systemd --user)", "systemd unit", "Lifecycle supervision of the engine on session startup.")
     
-    ContainerDb(json_store, "Almacén de Perfiles", "JSON atómico (~/.config/g502-profiles.json)", "Persistencia de perfiles con escritura atómica de doble fase (tempfile + replace).")
+    ContainerDb(json_store, "Profile Store", "Atomic JSON (~/.config/g502-profiles.json)", "Profile persistence with two-phase atomic writes (tempfile + replace).")
     
-    System_Ext(ratbagctl, "ratbagctl CLI / ratbagd", "Subproceso del sistema", "Controlador directo de bajo nivel de libratbag.")
+    System_Ext(ratbagctl, "ratbagctl CLI / ratbagd", "System subprocess", "Low-level libratbag controller.")
 
-    Rel(user, gui_app, "Gestiona visualmente")
-    Rel(user, cli_app, "Ejecuta comandos")
-    Rel(gui_app, tray_app, "Registra y sincroniza estado en la barra de tareas")
-    Rel(gui_app, engine_daemon, "Inicia/detiene supervisión reactiva en hilo secundario")
-    Rel(systemd_svc, engine_daemon, "Supervisa arranque y reinicio del proceso")
+    Rel(user, gui_app, "Manages visually")
+    Rel(user, cli_app, "Executes commands")
+    Rel(gui_app, tray_app, "Registers and syncs taskbar status")
+    Rel(gui_app, engine_daemon, "Starts/stops reactive monitoring on worker thread")
+    Rel(systemd_svc, engine_daemon, "Supervises startup and process restarts")
     
-    Rel(gui_app, json_store, "Lee y escribe perfiles")
-    Rel(cli_app, json_store, "Lee, exporta e importa perfiles")
-    Rel(engine_daemon, json_store, "Carga perfiles activos según proceso")
+    Rel(gui_app, json_store, "Reads and writes profiles")
+    Rel(cli_app, json_store, "Reads, exports, and imports profiles")
+    Rel(engine_daemon, json_store, "Loads active profiles by process")
     
-    Rel(gui_app, ratbagctl, "Aplica configuración al hardware")
-    Rel(engine_daemon, ratbagctl, "Aplica perfiles en conmutación reactiva")
+    Rel(gui_app, ratbagctl, "Applies configuration to hardware")
+    Rel(engine_daemon, ratbagctl, "Applies profiles during reactive switching")
 ```
 
 ---
 
-### 2.3 C4 Nivel 3: Diagrama de Componentes
+### 2.3 C4 Level 3: Component Diagram
 
-Descompone la arquitectura interna de código (`src/`) mostrando la adhesión a los principios de **Clean Architecture**.
+Breaks down the internal code architecture (`src/`) showing adherence to **Clean Architecture** principles.
 
 ```mermaid
 C4Component
-    title C4 Nivel 3: Componentes Internos de G502 Profile Manager
+    title C4 Level 3: Internal Components of G502 Profile Manager
 
-    Container_Boundary(domain_b, "Capa de Dominio (Pure Python)")
-        Component(profile_ent, "Profile (Agregado)", "Entidad de perfil que encapsula botones, DPI y reglas de negocio.")
-        Component(button_vo, "Button & ButtonAction (Value Objects)", "Invariantes de los 11 botones físicos del G502.")
-        Component(dpi_vo, "DpiConfiguration (Value Object)", "Validación de rango (100–25,600 DPI) y pasos de sensibilidad.")
-        Component(app_ent, "Application (Entidad)", "Identificador unificado (steam:<id>, heroic:<id>, desktop:<id>).")
+    Container_Boundary(domain_b, "Domain Layer (Pure Python)")
+        Component(profile_ent, "Profile (Aggregate)", "Profile entity encapsulating buttons, DPI, and business rules.")
+        Component(button_vo, "Button & ButtonAction (Value Objects)", "Invariants for the 11 physical G502 buttons.")
+        Component(dpi_vo, "DpiConfiguration (Value Object)", "Range validation (100–25,600 DPI) and sensitivity steps.")
+        Component(app_ent, "Application (Entity)", "Unified identifier (steam:<id>, heroic:<id>, desktop:<id>).")
     End
 
-    Container_Boundary(services_b, "Capa de Aplicación (Casos de Uso)")
-        Component(prof_mgr, "ProfileManager", "Orquesta creación, duplicación, cambio, persistencia e import/export de perfiles.")
-        Component(action_cat, "ActionCatalogService", "Carga presets modulares (JSON) y acciones por categoría de juego.")
+    Container_Boundary(services_b, "Application Layer (Use Cases)")
+        Component(prof_mgr, "ProfileManager", "Orchestrates creation, duplication, switching, persistence, and import/export.")
+        Component(action_cat, "ActionCatalogService", "Loads modular presets (JSON) and actions by game category.")
     End
 
-    Container_Boundary(adapters_b, "Capa de Adaptadores e Infraestructura")
-        Component(repo_adapter, "JsonProfileRepository", "Implementa IProfileRepository con persistencia atómica y sincronización por mtime.")
-        Component(hw_adapter, "RatbagHardwareAdapter", "Encapsula llamadas a ratbagctl y garantiza el aislamiento de EEPROM.")
-        Component(disc_adapter, "ApplicationDiscoveryAdapter", "Descubre juegos instalados en Steam (VDF/ACF), Epic (Heroic/Lutris) y XDG .desktop.")
-        Component(proc_adapter, "ProcessMonitorAdapter", "Inspecciona procesos del sistema para la conmutación reactiva.")
-        Component(tray_adapter, "TrayIndicator", "Expone interfaz StatusNotifierItem pura vía Gio.DBusConnection.")
+    Container_Boundary(adapters_b, "Adapters & Infrastructure Layer")
+        Component(repo_adapter, "JsonProfileRepository", "Implements IProfileRepository with atomic persistence and mtime sync.")
+        Component(hw_adapter, "RatbagHardwareAdapter", "Wraps ratbagctl calls and guarantees EEPROM isolation.")
+        Component(disc_adapter, "ApplicationDiscoveryAdapter", "Discovers installed games in Steam (VDF/ACF), Epic (Heroic/Lutris), and XDG .desktop.")
+        Component(proc_adapter, "ProcessMonitorAdapter", "Inspects system processes for reactive switching.")
+        Component(tray_adapter, "TrayIndicator", "Exposes pure StatusNotifierItem interface via Gio.DBusConnection.")
     End
 
-    Container_Boundary(ui_b, "Capa de Presentación")
-        Component(win_ctrl, "MainWindow (GTK4 / Libadwaita)", "Controlador de la ventana principal y gestión de eventos.")
-        Component(canvas_view, "G502MouseDiagram (Cairo)", "Renderizado vectorial del chasis del ratón y marcadores de botones.")
+    Container_Boundary(ui_b, "Presentation Layer")
+        Component(win_ctrl, "MainWindow (GTK4 / Libadwaita)", "Main window controller and event handling.")
+        Component(canvas_view, "G502MouseDiagram (Cairo)", "Vector rendering of the mouse chassis and button markers.")
     End
 
-    Rel(win_ctrl, prof_mgr, "Invoca operaciones de perfil")
-    Rel(win_ctrl, canvas_view, "Actualiza visualización")
-    Rel(win_ctrl, tray_adapter, "Sincroniza estado del tooltip y activa ventana")
-    Rel(prof_mgr, repo_adapter, "Persiste cambios")
-    Rel(prof_mgr, hw_adapter, "Aplica configuración al hardware")
-    Rel(prof_mgr, profile_ent, "Manipula agregados")
-    Rel(repo_adapter, profile_ent, "Reconstituye entidades")
-    Rel(hw_adapter, button_vo, "Lee asignaciones")
-    Rel(hw_adapter, dpi_vo, "Lee sensibilidades")
+    Rel(win_ctrl, prof_mgr, "Invokes profile operations")
+    Rel(win_ctrl, canvas_view, "Updates visualization")
+    Rel(win_ctrl, tray_adapter, "Syncs tooltip state and raises window")
+    Rel(prof_mgr, repo_adapter, "Persists changes")
+    Rel(prof_mgr, hw_adapter, "Applies configuration to hardware")
+    Rel(prof_mgr, profile_ent, "Manipulates aggregates")
+    Rel(repo_adapter, profile_ent, "Reconstitutes entities")
+    Rel(hw_adapter, button_vo, "Reads bindings")
+    Rel(hw_adapter, dpi_vo, "Reads sensitivities")
 ```
 
 ---
 
-## 3. Principios de Clean Architecture y Domain-Driven Design (DDD)
+## 3. Clean Architecture & Domain-Driven Design (DDD) Principles
 
-La solución aplica rigurosamente la regla de dependencia de Clean Architecture: **las dependencias del código fuente apuntan exclusivamente hacia adentro, en dirección a las políticas de alto nivel (Dominio)**.
+The solution strictly enforces the Clean Architecture dependency rule: **source code dependencies point exclusively inward, toward high-level policies (Domain)**.
 
 ```text
                +-------------------------------------------+
@@ -158,227 +158,227 @@ La solución aplica rigurosamente la regla de dependencia de Clean Architecture:
                +---+---+---+-------------------+---+---+---+
 ```
 
-### 3.1 Capa de Dominio (`src/domain/`)
-- **Independencia absoluta:** Cero imports de librerías externas o dependencias del sistema operativo. No importa `Gtk`, `subprocess`, `os` ni `json`.
-- **Invariantes de negocio protegidos:**
-  - `DpiConfiguration`: Garantiza que los DPI estén en el rango `[100, 25600]`, en múltiplos válidos del sensor HERO.
-  - `Button`: Define el enum canónico de los 11 botones físicos (`LEFT`, `RIGHT`, `MIDDLE`, `WHEEL_LEFT`, `WHEEL_RIGHT`, `THUMB_BACK`, `THUMB_FORWARD`, `DPI_SHIFT`, `DPI_UP`, `DPI_DOWN`, `PROFILE_CYCLE`).
-  - `Profile`: Agregado raíz que asegura la consistencia entre nombre, aplicación asociada, configuración de botones y DPI.
+### 3.1 Domain Layer (`src/domain/`)
+- **Absolute independence:** Zero imports of external libraries or OS dependencies. Never imports `Gtk`, `subprocess`, `os`, or `json`.
+- **Protected business invariants:**
+  - `DpiConfiguration`: Guarantees DPI values stay within `[100, 25600]`, in valid sensor increments.
+  - `Button`: Defines the canonical enum of the 11 physical buttons (`LEFT`, `RIGHT`, `MIDDLE`, `WHEEL_LEFT`, `WHEEL_RIGHT`, `THUMB_BACK`, `THUMB_FORWARD`, `DPI_SHIFT`, `DPI_UP`, `DPI_DOWN`, `PROFILE_CYCLE`).
+  - `Profile`: Aggregate root ensuring consistency across name, associated application, button bindings, and DPI.
 
-### 3.2 Capa de Aplicación (`src/services/`)
-- Contiene los casos de uso del sistema (`ProfileManager`, `ActionCatalogService`).
-- Define los contratos de abstracción (*Ports*) mediante `typing.Protocol`, desacoplándose de la infraestructura de almacenamiento.
-- Gestiona la orquestación: al activar un perfil, sincroniza el repositorio y el adaptador de hardware sin que ninguno de ellos conozca al otro.
+### 3.2 Application Layer (`src/services/`)
+- Contains system use cases (`ProfileManager`, `ActionCatalogService`).
+- Defines abstraction contracts (*Ports*) via `typing.Protocol`, decoupled from storage infrastructure.
+- Handles orchestration: when activating a profile, synchronizes the repository and hardware adapter without either knowing about the other.
 
-### 3.3 Capa de Adaptadores e Infraestructura (`src/adapters/`, `src/storage/`, `src/gui/`)
-- Transforma los datos entre el formato conveniente para el dominio y el formato conveniente para los agentes externos (archivos JSON, subprocesos de terminal, llamadas D-Bus o widgets de GTK4).
-
----
-
-## 4. Patrones de Diseño Implementados
-
-### 4.1 Patrón Repositorio (*Repository Pattern*) con Escritura Atómica
-- **Ubicación:** `src/storage/profile_repository.py` (`JsonProfileRepository`)
-- **Problema:** En sistemas de escritorio, cortes de energía o caídas abruptas de la sesión pueden corromper archivos JSON si se escriben directamente con `open(path, "w")`. Además, la CLI y la GUI pueden ejecutarse concurrentemente.
-- **Solución:**
-  1. **Escritura atómica en dos fases:** El estado serializado se escribe primero en un archivo temporal en el mismo sistema de archivos (`tempfile.NamedTemporaryFile`) y se realiza un `os.replace` atómico garantizado por el sistema de archivos POSIX.
-  2. **Detección de concurrencia mediante `mtime`:** El repositorio mantiene en memoria la marca temporal del archivo en disco (`os.path.getmtime`). Si detecta que otra instancia modificó el archivo, recarga dinámicamente antes de escribir para evitar pérdida de datos.
-
-### 4.2 Patrón Adaptador (*Adapter Pattern*) con Aislamiento de EEPROM
-- **Ubicación:** `src/adapters/ratbag_adapter.py` (`RatbagHardwareAdapter`)
-- **Problema:** La memoria física del ratón G502 HERO retiene los enlaces de botones escritos previamente. Si un perfil de juego no asigna explícitamente el botón `DPI_SHIFT` (botón de francotirador), este conservará la acción del juego anterior en lugar de regresar a su comportamiento normal.
-- **Solución:** `RatbagHardwareAdapter` implementa un mapeo de fábrica estricto (`BUTTON_DEFAULT_FACTORY_MAPPINGS`). Todo botón no mapeado explícitamente por el usuario se reprograma a su valor de fábrica antes de finalizar la escritura, reproduciendo fielmente el comportamiento de aislamiento de perfiles de Logitech G HUB.
-
-### 4.3 Patrón Observador y Trabajador en Hilo Secundario (*Worker Thread + Main Loop Marshalling*)
-- **Ubicación:** `src/engine.py`, `src/gui/window.py`
-- **Problema:** El sondeo de procesos en Linux (`ps`, `/proc`) y las llamadas de hardware a `ratbagctl` toman entre 50 ms y 400 ms. Ejecutar estas operaciones en el hilo principal de GTK congelaría la interfaz de usuario, produciendo caídas de frames y bloqueos visuales.
-- **Solución:**
-  - El motor de automatización se ejecuta en un `threading.Thread(daemon=True)`.
-  - Cuando se detecta un cambio de juego, la actualización visual se despacha hacia el hilo principal de GTK utilizando exclusivamente `GLib.idle_add(callback, *args)`. Esto garantiza la seguridad de hilos (*thread safety*) de acuerdo con las especificaciones de GTK4.
-
-### 4.4 Patrón *StatusNotifierItem* Nativo sobre D-Bus (Bandeja del Sistema)
-- **Ubicación:** `src/gui/tray.py` (`TrayIndicator`)
-- **Problema:** La biblioteca histórica `AppIndicator3` está ligada a GTK 3.0. En Python, cargar `AppIndicator3` en una aplicación que ya importó GTK 4.0 desencadena una colisión fatal de namespaces de GObject (`Namespace Gtk 3.0 cannot be loaded when 4.0 is active`).
-- **Solución:** Se implementó una clase pura basada en `Gio.DBusConnection` que registra un objeto D-Bus con el contrato XML estándar de `org.kde.StatusNotifierItem`. Esto elimina cualquier dependencia de librerías de C obsoletas y ofrece soporte nativo tanto en KDE Plasma como en GNOME (vía la extensión estándar de bandejas).
+### 3.3 Adapters & Infrastructure Layer (`src/adapters/`, `src/storage/`, `src/gui/`)
+- Translates data between the format convenient for the domain and the format convenient for external agents (JSON files, terminal subprocesses, D-Bus calls, or GTK4 widgets).
 
 ---
 
-## 5. Registros de Decisiones de Arquitectura (ADR)
+## 4. Implemented Design Patterns
+
+### 4.1 Repository Pattern with Atomic Writes
+- **Location:** `src/storage/profile_repository.py` (`JsonProfileRepository`)
+- **Problem:** On desktop systems, power loss or abrupt session crashes can corrupt JSON files if written directly with `open(path, "w")`. Additionally, CLI and GUI instances may run concurrently.
+- **Solution:**
+  1. **Two-phase atomic write:** Serialized state is first written to a temporary file on the same filesystem (`tempfile.NamedTemporaryFile`), followed by an atomic POSIX `os.replace`.
+  2. **Concurrency detection via `mtime`:** The repository keeps the on-disk modification timestamp (`os.path.getmtime`) in memory. If another instance modified the file, it reloads dynamically before writing to avoid data loss.
+
+### 4.2 Adapter Pattern with EEPROM Isolation
+- **Location:** `src/adapters/ratbag_adapter.py` (`RatbagHardwareAdapter`)
+- **Problem:** Physical mouse memory retains previously written button bindings. If a game profile does not explicitly assign `DPI_SHIFT` (sniper button), it retains the previous game's action instead of reverting to default behavior.
+- **Solution:** `RatbagHardwareAdapter` implements a strict factory mapping (`BUTTON_DEFAULT_FACTORY_MAPPINGS`). Every button not explicitly mapped by the user is reprogrammed to its factory default before completing the write, faithfully reproducing Logitech G HUB's profile isolation.
+
+### 4.3 Observer Pattern & Worker Thread (`Worker Thread + Main Loop Marshalling`)
+- **Location:** `src/engine.py`, `src/gui/window.py`
+- **Problem:** Linux process polling (`ps`, `/proc`) and `ratbagctl` hardware calls take 50 ms to 400 ms. Running them on GTK's main thread would freeze the UI, causing frame drops and visual stalls.
+- **Solution:**
+  - The automation engine runs on a `threading.Thread(daemon=True)`.
+  - When a game switch is detected, UI updates are dispatched to the GTK main thread exclusively via `GLib.idle_add(callback, *args)`, guaranteeing thread safety per GTK4 specifications.
+
+### 4.4 Native *StatusNotifierItem* over D-Bus (System Tray)
+- **Location:** `src/gui/tray.py` (`TrayIndicator`)
+- **Problem:** The legacy `AppIndicator3` library is tied to GTK 3.0. In Python, importing `AppIndicator3` in a GTK 4.0 application triggers a fatal GObject namespace collision (`Namespace Gtk 3.0 cannot be loaded when 4.0 is active`).
+- **Solution:** Implemented a pure `Gio.DBusConnection`-based class that registers a D-Bus object with the standard `org.kde.StatusNotifierItem` XML introspection contract. This removes obsolete C dependencies and works natively on KDE Plasma and GNOME (via standard tray extensions).
 
 ---
 
-### ADR-001: Persistencia en Archivo JSON Atómico vs Base de Datos Relacional (SQLite)
-
-* **Estado:** Aceptado
-* **Contexto:**  
-  El sistema necesita almacenar la lista de perfiles, mapeos de botones, configuraciones de DPI y colores LED. Los perfiles deben persistir entre reinicios del sistema y sesiones del usuario.
-* **Alternativas evaluadas:**
-  1. *SQLite:* Potente, transaccional, estándar para datos estructurados.
-  2. *Archivo JSON atómico:* Formato plano en `~/.config/g502-profiles.json`.
-* **Decisión:**  
-  Se seleccionó **JSON atómico** con reemplazo seguro de archivos (`tempfile.NamedTemporaryFile` + `os.replace`).
-* **Justificación:**  
-  - El volumen de datos es pequeño (típicamente entre 1 y 50 perfiles, < 100 KB).
-  - Los usuarios de Linux esperan poder inspeccionar, editar manualmente o realizar control de versiones (`git`) de sus configuraciones en formato de texto plano legible.
-  - Elimina dependencias de motores de bases de datos y la complejidad de migraciones de esquemas SQL.
-* **Consecuencias:**  
-  - *Positivas:* Máxima legibilidad, respaldos triviales, rendimiento instantáneo en memoria.
-  - *Negativas:* No es adecuado para millones de registros (no relevante para este caso de uso).
+## 5. Architecture Decision Records (ADR)
 
 ---
 
-### ADR-002: Concurrencia en GUI mediante Hilo Secundario y `GLib.idle_add` vs AsyncIO
+### ADR-001: Atomic JSON File Persistence vs Relational Database (SQLite)
 
-* **Estado:** Aceptado
-* **Contexto:**  
-  La interfaz gráfica debe mantener una tasa de refresco fluida (60+ FPS) mientras el motor de auto-detección inspecciona periódicamente los procesos del sistema y escribe configuraciones al hardware vía `ratbagctl` (llamadas bloqueantes de E/S).
-* **Alternativas evaluadas:**
-  1. *Python `asyncio`:* Requiere integrar el bucle de eventos de asyncio con el de GLib (`gasyncio` o polling del selector), lo cual es frágil y propenso a inconsistencias entre versiones de PyGObject.
-  2. *Worker Thread (`threading.Thread`) + `GLib.idle_add`:* Modelo multihilo estándar de GNOME/GTK.
-* **Decisión:**  
-  Se implementó **`threading.Thread(daemon=True)`** con despacho de eventos a través de **`GLib.idle_add`**.
-* **Justificación:**  
-  - Las operaciones de hardware de `ratbagctl` son subprocesos síncronos del sistema operativo (`subprocess.run`). No existen APIs asíncronas nativas en `libratbag`.
-  - `GLib.idle_add` es la forma idiomática y robusta de comunicar hilos secundarios con el hilo de renderizado de GTK4, garantizando cero bloqueos y total compatibilidad.
-* **Consecuencias:**  
-  - *Positivas:* Arquitectura simple, robusta, sin librerías externas ni hacks en el bucle de eventos.
-  - *Negativas:* Requiere disciplina estricta de no tocar widgets de GTK desde el hilo secundario.
-
----
-
-### ADR-003: Demonio en Segundo Plano mediante `systemd --user`
-
-* **Estado:** Aceptado
-* **Contexto:**  
-  Los usuarios desean que el ratón cambie de perfil automáticamente al abrir sus juegos sin necesidad de tener la ventana gráfica abierta constantemente o recordar abrir una terminal.
-* **Alternativas evaluadas:**
-  1. *Servicio global del sistema (`systemd /etc/systemd/system/`):* Requiere privilegios de root (`sudo`), no tiene acceso al contexto del usuario ni al bus de sesión D-Bus de X11/Wayland.
-  2. *Autostart XDG (`~/.config/autostart/*.desktop`):* Solo lanza el proceso al iniciar la sesión de escritorio, pero no proporciona supervisión de fallos, reinicio automático ni control de logs centralizado.
-  3. *Unidad de usuario systemd (`systemd --user`):* Servicio nativo supervisado por el gestor de servicios del usuario (`~/.config/systemd/user/`).
-* **Decisión:**  
-  Se seleccionó **`systemd --user`** con la unidad `g502-profile-manager.service`.
-* **Justificación:**  
-  - Cero privilegios de superusuario (`sudo`) requeridos para la instalación o ejecución diaria.
-  - Proporciona reinicio automático en caso de fallo (`Restart=on-failure`, `RestartSec=3s`).
-  - Integración nativa con `journalctl --user` para inspección de registros.
-  - La GUI y la CLI pueden consultar y conmutar el estado del servicio mediante comandos estándar `systemctl --user`.
-* **Consecuencias:**  
-  - *Positivas:* Robustez de nivel de producción en cualquier distribución Linux basada en systemd.
-  - *Negativas:* Requiere que la distribución use systemd (estándar en Fedora, Arch, Ubuntu, Debian, Pop!_OS, etc.).
+* **Status:** Accepted
+* **Context:**  
+  The system needs to store the profile list, button mappings, DPI configurations, and LED colors. Profiles must persist across system reboots and user sessions.
+* **Alternatives Evaluated:**
+  1. *SQLite:* Powerful, transactional, standard for structured data.
+  2. *Atomic JSON File:* Plain format at `~/.config/g502-profiles.json`.
+* **Decision:**  
+  Selected **atomic JSON** with safe file replacement (`tempfile.NamedTemporaryFile` + `os.replace`).
+* **Rationale:**  
+  - Data volume is small (typically 1 to 50 profiles, < 100 KB).
+  - Linux users expect to inspect, manually edit, or version-control (`git`) their configurations in human-readable plain text.
+  - Eliminates database engine dependencies and SQL schema migration complexity.
+* **Consequences:**  
+  - *Positive:* Maximum readability, trivial backups, instant in-memory performance.
+  - *Negative:* Not suited for millions of records (irrelevant for this use case).
 
 ---
 
-### ADR-004: Integración de System Tray vía D-Bus SNI Nativo vs `AppIndicator3`
+### ADR-002: GUI Concurrency via Worker Thread + `GLib.idle_add` vs AsyncIO
 
-* **Estado:** Aceptado
-* **Contexto:**  
-  Se requería un indicador visual en la bandeja del sistema (KDE Plasma y GNOME) que mostrara el perfil activo, los DPI actuales y permitiera presentar la ventana principal o conmutar la auto-detección.
-* **Alternativas evaluadas:**
-  1. *`libappindicator3` / `AppIndicator3`:* La librería tradicional para bandejas en Linux.
-  2. *Implementación directa D-Bus sobre `org.kde.StatusNotifierItem` con `Gio.DBusConnection`:* Conexión directa al bus de sesión de GLib.
-* **Decisión:**  
-  Se seleccionó la **implementación directa sobre el protocolo StatusNotifierItem vía `Gio.DBusConnection`**.
-* **Justificación:**  
-  - `AppIndicator3` depende estrictamente de GTK 3.0. En aplicaciones GTK 4.0 modernas, intentar importar `gi.repository.AppIndicator3` produce una excepción crítica por conflicto de namespaces en tiempo de ejecución.
-  - El protocolo *StatusNotifierItem* (creado por KDE y adoptado universalmente en Linux) es una especificación abierta sobre D-Bus.
-  - `Gio` ya forma parte del runtime de GTK4, por lo que no se añade ninguna dependencia externa al sistema.
-* **Consecuencias:**  
-  - *Positivas:* Cero conflictos de librerías, arranque instantáneo, compatible de forma nativa con KDE Plasma y GNOME (con extensión AppIndicator estándar). Degradación elegante y silenciosa en entornos headless.
-  - *Negativas:* Requiere mantener la serialización XML de introspección D-Bus del protocolo SNI.
-
----
-
-### ADR-005: Política Estricta de Mapeo 1:1 y Cumplimiento Anti-Cheat (Rechazo de Macros Automatizadas)
-
-* **Estado:** Aceptado
-* **Contexto:**  
-  Muchos softwares de periféricos de terceros permiten la creación de macros con retardos de tiempo (*delays*), secuencias de múltiples pulsaciones automáticas (*multi-key loops*) o automatización de combinaciones complejas.  
-  Sin embargo, los sistemas anti-trampas de videojuegos multijugador competitivos modernos (como **Easy Anti-Cheat**, **BattlEye**, **Ricochet**, **Valve Anti-Cheat** y las políticas de conducta de juegos como *Warframe* y *Guild Wars 2*) monitorean las entradas de periféricos. Los patrones de macros con temporizaciones artificiales o disparos automatizados ("1 pulsación física = múltiples acciones automáticas") son motivo de **suspensión permanente de cuentas de usuario**.
-* **Decisión:**  
-  Se estableció una regla arquitectónica inquebrantable: **G502 Profile Manager implementa estricta y exclusivamente el principio de Mapeo de Hardware 1:1 ("1 pulsación física = 1 acción de hardware o combinación de teclas simultánea")**. Queda formalmente prohibida la inclusión de motores de ejecución de macros temporizadas o automatizadas en segundo plano.
-* **Justificación:**  
-  - **Protección absoluta de las cuentas de los usuarios:** El software actúa como un orquestador legítimo de configuración de hardware, no como un inyector de inputs sintéticos ni un bot.
-  - Las acciones mapeadas son enviadas directamente a los registros de memoria del ratón (`libratbag`), de modo que el kernel de Linux y los videojuegos las reciben como eventos de hardware legítimos emitidos por el microcontrolador del periférico.
-* **Consecuencias:**  
-  - *Positivas:* Total tranquilidad y seguridad para los usuarios en cualquier título competitivo en línea; simplicidad conceptual del modelo de dominio de acciones.
-  - *Negativas:* Aquellos usuarios que busquen crear scripts de automatización ("autofire", "bhop scripts") deberán utilizar herramientas dedicadas de accesibilidad externa bajo su propia responsabilidad.
+* **Status:** Accepted
+* **Context:**  
+  The GUI must maintain smooth frame rates (60+ FPS) while the auto-detection engine periodically inspects system processes and writes hardware configurations via `ratbagctl` (blocking I/O calls).
+* **Alternatives Evaluated:**
+  1. *Python `asyncio`:* Requires integrating the asyncio event loop with GLib (`gasyncio` or selector polling), which is fragile across PyGObject versions.
+  2. *Worker Thread (`threading.Thread`) + `GLib.idle_add`:* Standard GNOME/GTK multithreading model.
+* **Decision:**  
+  Implemented **`threading.Thread(daemon=True)`** dispatching UI events through **`GLib.idle_add`**.
+* **Rationale:**  
+  - `ratbagctl` hardware operations are synchronous OS subprocesses (`subprocess.run`). `libratbag` offers no native async APIs.
+  - `GLib.idle_add` is the idiomatic, robust way to communicate from worker threads to GTK4's rendering thread, guaranteeing zero UI freezes.
+* **Consequences:**  
+  - *Positive:* Simple, robust architecture without external libraries or event-loop hacks.
+  - *Negative:* Requires strict discipline never to touch GTK widgets from the worker thread.
 
 ---
 
-### ADR-006: Filosofía de Configuración Centrada en la Creación Intencional del Usuario
+### ADR-003: Background Daemon via `systemd --user`
 
-* **Estado:** Aceptado
-* **Contexto:**  
-  Al plantear la gestión de perfiles para juegos, surgió la posibilidad de incluir funciones masivas de importación/exportación de perfiles comunitarios en la interfaz gráfica, o compartir automáticamente repositorios públicos de perfiles.
-* **Decisión:**  
-  Se decidió que la **interfaz gráfica esté enfocada puramente en la creación intencional, exploración y personalización por parte del propio usuario**. Las funciones de exportación e importación se encapsularon exclusivamente en la interfaz de línea de comandos (`g502 export` y `g502 import`) para copias de seguridad personales y portabilidad entre equipos de un mismo usuario.
-* **Justificación:**  
-  - Cada jugador posee hábitos musculares, mapeos de teclado en el juego y sensibilidades de DPI completamente distintas (ej. agarre tipo *palm*, *claw* o *fingertip*). Un perfil importado de otro usuario casi nunca coincide con la configuración de teclas interna del juego en la máquina local.
-  - Incentiva una experiencia de usuario limpia y libre de interfaces complejas o sobrecargadas en la GUI.
-  - Mantiene las capacidades de portabilidad técnica accesibles para usuarios avanzados vía CLI.
-* **Consecuencias:**  
-  - *Positivas:* Interfaz gráfica intuitiva, limpia y centrada en el ratón del usuario; menos superficie de soporte por desconfiguraciones causadas por perfiles externos incompatibles.
-  - *Negativas:* Quienes deseen compartir perfiles con amigos deben enviar el archivo JSON y usar el comando terminal `g502 import <archivo.json>`.
-
----
-
-### ADR-007: Soporte Multi-Variante Familia Logitech G502 y Detección Dinámica en Dos Pasos
-
-* **Estado:** Aceptado
-* **Contexto:**  
-  La familia de ratones Logitech G502 cuenta con 6 variantes comerciales principales en el mercado (*Proteus Core*, *Proteus Spectrum*, *HERO*, *LIGHTSPEED*, *G502 X* y *G502 X PLUS / Wireless*). Si bien todas comparten la misma topología de 11 botones físicos y operan bajo el protocolo HID++ 2.0 (`Driver=hidpp20` en `libratbag`), presentan variaciones de hardware críticas: sensores de 12.000 vs 25.600 DPI, sistemas de iluminación dispares (monocromo azul, 2 zonas RGB, sin RGB u 8 zonas Lightform) y alimentación con batería inalámbrica.
-* **Decisión:**  
-  1. **Catálogo de Dominio Inmutable:** Se introdujeron las entidades puras `DeviceCapabilities` y `DeviceVariant` con las 6 variantes canónicas y fallback transparente a `G502 HERO`. Los perfiles guardados permanecen 100% universales y agnósticos al hardware sin alterar el esquema JSON preexistente.
-  2. **Heurística de Detección en Dos Pasos:** En `RatbagDeviceAdapter`, se inspecciona primero el nombre devuelto por `ratbagctl list`. Si la denominación es ambigua o genérica (ej. `Logitech Gaming Mouse G502`), se consulta `ratbagctl <dev> info` (conteo de LEDs y sensor) para desambiguar entre Proteus Core y Spectrum.
-  3. **Clampeo Dinámico en Hardware:** Se aplica clampeo automático de sensibilidad (`min(dpi, variant.capabilities.max_dpi)`) al construir los comandos hacia el ratón, impidiendo rechazos de comando por exceso de rango.
-  4. **Caché Diferido de Batería:** Para dispositivos inalámbricos, el nivel de batería se cachea con una ventana temporal de 30 segundos, evitando saturar procesos CLI ni despertar el hardware suspendido en cada ciclo.
-  5. **Banner de Feedback Comunitario Condicional:** Se implementó un componente `Adw.Banner` nativo en la GUI que permanece completamente oculto cuando se conecta el G502 HERO (hardware primario probado físicamente), y se despliega exclusivamente con los otros modelos, ofreciendo un diálogo modal con accesos directos a Reddit y GitHub Issues.
-* **Consecuencias:**  
-  - *Positivas:* Extensión universal de la aplicación a toda la línea G502 sin romper ninguno de los tests preexistentes; protección total contra fallos de libratbag; feedback comunitario accesible para nuevos usuarios de Linux.
-  - *Negativas:* Requiere mantener la matriz de capacidades si Logitech lanza nuevas revisiones comerciales en el futuro.
+* **Status:** Accepted
+* **Context:**  
+  Users want automatic profile switching when launching games without keeping the GUI window open or manually starting a terminal process.
+* **Alternatives Evaluated:**
+  1. *System-wide service (`systemd /etc/systemd/system/`):* Requires root privileges (`sudo`), lacks user context and X11/Wayland session D-Bus access.
+  2. *XDG Autostart (`~/.config/autostart/*.desktop`):* Only launches on login; provides no failure supervision, automatic restarts, or centralized logging.
+  3. *systemd user unit (`systemd --user`):* Native service supervised by the user service manager (`~/.config/systemd/user/`).
+* **Decision:**  
+  Selected **`systemd --user`** with unit `g502-profile-manager.service`.
+* **Rationale:**  
+  - Zero superuser (`sudo`) privileges required for daily installation or execution.
+  - Automatic restart on failure (`Restart=on-failure`, `RestartSec=3s`).
+  - Native integration with `journalctl --user` for log inspection.
+  - GUI and CLI can query and toggle service state via standard `systemctl --user` commands.
+* **Consequences:**  
+  - *Positive:* Production-grade reliability on any systemd-based Linux distro.
+  - *Negative:* Assumes a systemd distro (standard on Fedora, Arch, Ubuntu, Debian, Pop!_OS, etc.).
 
 ---
 
-### ADR-008: Internacionalización Bilingüe (Español/Inglés) con Persistencia Desacoplada
+### ADR-004: System Tray Integration via Native D-Bus SNI vs `AppIndicator3`
 
-* **Estado:** Aceptado
-* **Contexto:**  
-  Para maximizar el alcance de la aplicación dentro de la comunidad internacional de Linux y en foros como Reddit (r/G502MasterRace), era indispensable contar con soporte en idioma inglés conservando el español nativo. Se requería un mecanismo que permitiese alternar manualmente de idioma desde la GUI o CLI y que persistiera la preferencia sin modificar el esquema de `~/.config/g502-profiles.json`.
-* **Decisión:**  
-  1. **Módulo Central `src/i18n.py`:** Implementación compatible con la convención estándar `_("texto")` de GNU gettext, respaldada por un catálogo bilingüe y persistencia atómica en `~/.config/g502-preferences.json`.
-  2. **Selector en la GUI:** Se incorporó un botón de menú en la cabecera (`HeaderBar`) con el icono `preferences-desktop-locale-symbolic` para alternar entre Español (🇪🇸) e Inglés (🇺🇸) en caliente sin reiniciar la aplicación.
-  3. **Cobertura Completa:** La internacionalización abarca la ventana principal, diálogos modales, banner de feedback, diagramas vectoriales Cairo, indicador de bandeja D-Bus (StatusNotifierItem) y comandos de terminal CLI (`src/cli.py`), con opción `--lang` para forzar idioma por sesión.
-* **Consecuencias:**  
-  - *Positivas:* Accesibilidad internacional inmediata para la comunidad angloparlante; desacoplamiento total entre datos de hardware/perfiles y preferencias de usuario; cero dependencias binarias externas en tiempo de ejecución.
-  - *Negativas:* Requiere mantener sincronizado el catálogo `TRANSLATIONS_EN` al añadir nuevas cadenas de texto en futuras funcionalidades.
+* **Status:** Accepted
+* **Context:**  
+  A system tray indicator (KDE Plasma and GNOME) was needed to display the active profile and current DPI, raise the main window, or toggle auto-detection.
+* **Alternatives Evaluated:**
+  1. *`libappindicator3` / `AppIndicator3`:* Traditional Linux tray library.
+  2. *Direct D-Bus implementation over `org.kde.StatusNotifierItem` using `Gio.DBusConnection`:* Direct connection to the GLib session bus.
+* **Decision:**  
+  Selected **direct implementation over StatusNotifierItem via `Gio.DBusConnection`**.
+* **Rationale:**  
+  - `AppIndicator3` strictly depends on GTK 3.0. Importing `gi.repository.AppIndicator3` in modern GTK 4.0 apps throws a fatal runtime namespace conflict.
+  - The *StatusNotifierItem* protocol (created by KDE and widely adopted on Linux) is an open D-Bus specification.
+  - `Gio` is already part of the GTK4 runtime, adding zero external system dependencies.
+* **Consequences:**  
+  - *Positive:* Zero library conflicts, instant startup, native compatibility with KDE Plasma and GNOME (with standard AppIndicator extension). Graceful, silent degradation in headless environments.
+  - *Negative:* Requires maintaining D-Bus XML introspection definitions for the SNI protocol.
 
 ---
 
-## 6. Estrategia de Calidad, Pruebas y CI/CD
+### ADR-005: Strict 1:1 Mapping Policy & Anti-Cheat Compliance (Rejection of Automated Macros)
 
-La robustez del proyecto se valida mediante una suite completa de pruebas unitarias que verifica las funcionalidades críticas y casos de borde sin requerir hardware físico conectado:
+* **Status:** Accepted
+* **Context:**  
+  Many third-party peripheral suites allow timed delay macros, multi-key loops, or automated complex sequences.  
+  However, modern competitive multiplayer anti-cheat systems (**Easy Anti-Cheat**, **BattlEye**, **Ricochet**, **Valve Anti-Cheat**, and terms of service for games like *Warframe* and *Guild Wars 2*) monitor peripheral inputs. Artificial timing patterns or automated firing ("1 physical press = multiple automated actions") risk **permanent account bans**.
+* **Decision:**  
+  Established an unbreakable architectural rule: **G502 Profile Manager strictly and exclusively implements 1:1 Hardware Mapping ("1 physical press = 1 hardware action or simultaneous key combination")**. Timed or automated background macro loops are formally prohibited.
+* **Rationale:**  
+  - **Absolute protection of user accounts:** The software acts as a legitimate hardware configuration orchestrator, not a synthetic input injector or bot.
+  - Mapped actions are written directly to mouse memory registers (`libratbag`), so the Linux kernel and games receive them as legitimate hardware events emitted by the mouse microcontroller.
+* **Consequences:**  
+  - *Positive:* Complete peace of mind and safety in any online competitive title; conceptual simplicity in the action domain model.
+  - *Negative:* Users seeking automation scripts ("autofire", "bhop scripts") must rely on external accessibility tools at their own risk.
+
+---
+
+### ADR-006: Configuration Philosophy Focused on Intentional User Creation
+
+* **Status:** Accepted
+* **Context:**  
+  When designing game profile management, we considered adding bulk community profile import/export features inside the GUI or auto-sharing public profile repositories.
+* **Decision:**  
+  Decided that the **GUI focuses purely on intentional creation, exploration, and customization by the user themselves**. Export and import capabilities were encapsulated exclusively in the CLI (`g502 export` and `g502 import`) for personal backups and portability across a user's own machines.
+* **Rationale:**  
+  - Every player has distinct muscle memory, in-game keybindings, and DPI sensitivities (e.g., *palm*, *claw*, or *fingertip* grip). A profile imported from another user rarely matches local in-game keybindings.
+  - Encourages a clean, uncluttered GUI experience.
+  - Keeps technical portability accessible to advanced users via CLI.
+* **Consequences:**  
+  - *Positive:* Intuitive, clean, user-centric GUI; reduced support surface from misconfigured external profiles.
+  - *Negative:* Sharing profiles with friends requires sending the JSON file and running `g502 import <file.json>`.
+
+---
+
+### ADR-007: Logitech G502 Family Multi-Variant Support & Two-Step Dynamic Detection
+
+* **Status:** Accepted
+* **Context:**  
+  The Logitech G502 mouse family spans 6 main commercial variants (*Proteus Core*, *Proteus Spectrum*, *HERO*, *LIGHTSPEED*, *G502 X*, and *G502 X PLUS / Wireless*). While all share the same 11-button physical topology and operate over HID++ 2.0 (`Driver=hidpp20` in `libratbag`), they have critical hardware differences: 12,000 vs 25,600 DPI sensors, disparate lighting systems (monochrome blue, 2-zone RGB, no RGB, or 8-zone Lightform), and wireless battery power.
+* **Decision:**  
+  1. **Immutable Domain Catalog:** Introduced pure `DeviceCapabilities` and `DeviceVariant` entities covering the 6 canonical variants with transparent fallback to `G502 HERO`. Saved profiles remain 100% universal and hardware-agnostic without altering the pre-existing JSON schema.
+  2. **Two-Step Detection Heuristic:** In `RatbagDeviceAdapter`, the name returned by `ratbagctl list` is inspected first. If generic or ambiguous (e.g., `Logitech Gaming Mouse G502`), `ratbagctl <dev> info` (LED count and sensor) is queried to disambiguate Proteus Core vs. Spectrum.
+  3. **Dynamic Hardware Clamping:** Automatic sensitivity clamping (`min(dpi, variant.capabilities.max_dpi)`) is applied when building mouse commands, preventing out-of-range rejections.
+  4. **Deferred Battery Cache:** For wireless devices, battery level is cached for a 30-second window, avoiding CLI subprocess saturation or waking suspended hardware on every cycle.
+  5. **Conditional Community Feedback Banner:** Implemented a native `Adw.Banner` in the GUI that stays completely hidden when a G502 HERO (physically tested primary hardware) is connected, and appears exclusively for other models with a modal dialog linking to Reddit and GitHub Issues.
+* **Consequences:**  
+  - *Positive:* Universal extension across the entire G502 lineup without breaking pre-existing tests; full protection against `libratbag` rejections; accessible community feedback for Linux users.
+  - *Negative:* Requires maintaining the capability matrix if Logitech releases new hardware revisions.
+
+---
+
+### ADR-008: Bilingual Internationalization (Spanish/English) with Decoupled Persistence
+
+* **Status:** Accepted
+* **Context:**  
+  To maximize reach within the international Linux community and forums like Reddit (`r/G502MasterRace`), English support was essential while preserving native Spanish. A mechanism was needed to allow live language switching from GUI or CLI while persisting the preference without modifying `~/.config/g502-profiles.json`.
+* **Decision:**  
+  1. **Central `src/i18n.py` Module:** Compatible with standard GNU gettext `_("text")` convention, backed by a bilingual catalog and atomic persistence in `~/.config/g502-preferences.json`.
+  2. **GUI Switcher:** Added a menu button in `HeaderBar` with `preferences-desktop-locale-symbolic` to hot-swap between Español (🇪🇸) and English (🇺🇸) without restarting.
+  3. **Full Coverage:** Internationalization spans the main window, modal dialogs, feedback banner, Cairo vector diagrams, D-Bus tray indicator (StatusNotifierItem), and CLI commands (`src/cli.py`), with `--lang` to force session language.
+* **Consequences:**  
+  - *Positive:* Immediate international accessibility for English-speaking users; full decoupling between hardware/profile data and user preferences; zero extra runtime binary dependencies.
+  - *Negative:* Requires keeping the `TRANSLATIONS_EN` catalog synchronized when adding new UI strings.
+
+---
+
+## 6. Quality, Testing & CI/CD Strategy
+
+Project reliability is validated through a comprehensive unit test suite covering critical paths and edge cases without requiring physical hardware attached:
 
 ```text
        +---------------------------------------------+
-       |   Integración Continua (GitHub Actions)     |
-       |  Entorno CI: ubuntu-latest (Python >=3.10)   |
-       |  Display Headless: Xvfb (Virtual Framebuf)  |
+       |     Continuous Integration (GitHub Actions) |
+       |    CI Environment: ubuntu-latest (Py >=3.10)|
+       |    Headless Display: Xvfb (Virtual Framebuf)|
        +---------------------------------------------+
                              |
        +---------------------------------------------+
-       |             Pruebas Unitarias               |
-       |  - Dominio puro (invariantes, validaciones) |
-       |  - Repositorio atómico y persistencia       |
-       |  - Aislamiento de hardware (Mocks ratbag)   |
-       |  - Descubrimiento (Steam VDF, Epic, XDG)    |
-       |  - Controladores GUI y canvas Cairo         |
-       |  - Notificador de bandeja D-Bus (SNI)       |
+       |                Unit Tests                   |
+       |  - Pure domain (invariants, validations)    |
+       |  - Atomic repository & persistence          |
+       |  - Hardware isolation (ratbag mocks)        |
+       |  - Discovery (Steam VDF, Epic, XDG)         |
+       |  - GUI controllers & Cairo canvas           |
+       |  - D-Bus tray indicator (SNI)               |
        +---------------------------------------------+
 ```
 
-1. **Aislamiento Total de Hardware:**
-   - Todas las llamadas a `ratbagctl` se mockean a nivel de subproceso o protocolo, permitiendo verificar que los comandos enviados al ratón sean idénticos a las especificaciones sin alterar el dispositivo de desarrollo.
-2. **Entornos de Ejecución Virtuales (Headless Testing):**
-   - Las pruebas de GTK4 y Libadwaita se ejecutan en CI sin servidor gráfico físico utilizando `xvfb-run` (*X Virtual Framebuffer*), garantizando que los widgets, diálogos y el renderizado Cairo Canvas funcionen sin errores de renderizado.
-3. **Pipeline de Integración Continua (CI):**
-   - Configurado en `.github/workflows/ci.yml`, ejecuta la suite completa en cada *push* y *pull request*, verificando las pruebas unitarias, la integridad de recursos en el wheel y la construcción del paquete en el entorno probado (`ubuntu-latest`, Python >=3.10).
+1. **Full Hardware Isolation:**
+   - All `ratbagctl` calls are mocked at the subprocess or protocol level, verifying that generated hardware commands match specifications without touching the development mouse.
+2. **Virtual Display Testing (Headless Testing):**
+   - GTK4 and Libadwaita tests run in CI without a physical display server via `xvfb-run` (*X Virtual Framebuffer*), ensuring widgets, dialogs, and Cairo Canvas rendering run cleanly without errors.
+3. **Continuous Integration Pipeline (CI):**
+   - Configured in `.github/workflows/ci.yml`, running the full suite on every *push* and *pull request*, verifying unit tests, wheel resource integrity, and package builds on `ubuntu-latest` (Python >=3.10).

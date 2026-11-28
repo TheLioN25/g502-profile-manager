@@ -1,39 +1,39 @@
 # MEMORY.md — Logitech G502 Family Profile Manager
 
-Memoria técnica del proyecto entre sesiones (~45 líneas). Estado y decisiones consolidadas.
+Cross-session technical project memory (~45 lines). Consolidated state and architectural decisions.
 
-## Estado actual
-- **Versión 1.0.0 Oficial: Tema Stark Tech (chasis zafiro, juntas láser, acento dual Carmesí/Cian con persistencia), tipografía Plus Jakarta Sans, panel redimensionable en barra lateral, icono oficial de armadura carmesí, blindaje al 100% contra mutaciones en 28/28 módulos y suite al 100% (`OK`, 287 tests).**
-- **Robustez de persistencia y concurrencia (R-02, R-04, C-08):**
-  - Respaldo automático `.corrupt-<timestamp>` y bloqueo de sobreescrituras ante archivos corruptos (`CorruptedProfileRepositoryError`).
-  - Sincronización dual: `threading.RLock` (hilos internos) y `fcntl.flock` sobre `.lock` (procesos GUI/CLI concurrentes).
-  - Rollback de preferencias de notificación en memoria si `_flush()` falla por E/S; reversión de toggle y toast en GUI.
-- **Hardware, Anti-Bucle y Protección de EEPROM (C-01, C-02, C-07):**
-  - Backoff exponencial (`_register_apply_failure` 2s→4s→8s…60s) ante fallos de hardware aislando objetivos (`target_key`).
-  - `restore_desktop` verifica confirmación del hardware antes de notificar y no limpia estado si falla.
-  - Detección conservadora de zonas LED (`_probe_led_count`) en familia G502 X: no escribe zonas inexistentes y no cachea si `info` no responde.
-- **Notificaciones OSD y D-Bus Resiliente (C-03, C-04, C-05, C-06, R-23):**
-  - Reintento de sesión Gio D-Bus tras enfriamiento real de 30s (`_dbus_retry_cooldown_sec`).
-  - Fallback `notify-send` acotado a 1.0s con hint booleano canónico (`boolean:transient:true`).
-  - Contrato formal verificado para llamada D-Bus `Notify` y Kill-Switch persistente en HeaderBar.
-- **Suite de pruebas unitarias automatizadas** pasando al 100% (`OK`, 287 tests) en local y mutantes eliminados al 100% en Capa 2 (Harness). Todos los 28 módulos blindados.
-- **Resolución reactiva de perfiles:** Prioriza perfiles con asignaciones sobre vacíos en resolución canónica (`_resolve_target_profile_for_app`), previene secuestros por subcadenas difusas y ordena videojuegos antes que utilidades de fondo (`ActiveApplication.is_game`).
-- **Soporte Non-Steam Games y Juegos Wine/Proton (Hitos 1, 2 y 3):**
-  - Decodificación pura de `shortcuts.vdf` binario Valve en `steam_discovery.py` sanitizando comillas en rutas.
-  - Resolución dinámica de procesos y binarios secundarios (`Soulframe.x64.exe`) mediante `alias_map` y heurística de subárbol en `application_resolver.py`.
-  - Protección anti-flapping en `engine.py` con ventana de gracia configurable (3s) en la transición launcher -> binario real.
-- **Variantes soportadas:** *G502 Proteus Core*, *G502 Proteus Spectrum*, *G502 HERO*, *G502 LIGHTSPEED*, *G502 X* y *G502 X PLUS / Wireless*.
+## Current State
+- **Official v1.0.0 Release: Stark Tech theme (sapphire chassis, laser dividers, persistent dual Crimson/Cyan accent), Plus Jakarta Sans typography, resizable sidebar pane, official crimson armor icon, 100% mutation-hardened across 28/28 modules, and 100% passing suite (`OK`, 287 tests).**
+- **Persistence & Concurrency Robustness (R-02, R-04, C-08):**
+  - Automatic `.corrupt-<timestamp>` backup and overwrite lock on corrupted files (`CorruptedProfileRepositoryError`).
+  - Dual locking: `threading.RLock` (internal threads) and `fcntl.flock` on `.lock` (concurrent GUI/CLI processes).
+  - In-memory rollback of notification preferences if `_flush()` fails on I/O; toggle reversion and toast in GUI.
+- **Hardware, Anti-Loop & EEPROM Protection (C-01, C-02, C-07):**
+  - Exponential backoff (`_register_apply_failure` 2s→4s→8s…60s) on hardware failures, isolated by `target_key`.
+  - `restore_desktop` verifies hardware confirmation before notifying and preserves state on failure.
+  - Conservative LED zone detection (`_probe_led_count`) on the G502 X family: never writes non-existent zones and skips caching if `info` does not respond.
+- **OSD Notifications & Resilient D-Bus (C-03, C-04, C-05, C-06, R-23):**
+  - Gio D-Bus session retry after a real 30s cooldown (`_dbus_retry_cooldown_sec`).
+  - `notify-send` fallback bounded to 1.0s with canonical boolean hint (`boolean:transient:true`).
+  - Verified formal contract for D-Bus `Notify` call and persistent kill-switch in HeaderBar.
+- **Automated unit test suite** passing 100% (`OK`, 287 tests) locally with 100% mutants killed in Layer 2 (Harness). All 28 modules hardened.
+- **Reactive profile resolution:** Prioritizes profiles with bindings over empty ones in canonical resolution (`_resolve_target_profile_for_app`), prevents fuzzy substring hijacking, and ranks games ahead of background utilities (`ActiveApplication.is_game`).
+- **Non-Steam & Wine/Proton Game Support (Milestones 1, 2, and 3):**
+  - Pure binary Valve `shortcuts.vdf` decoding in `steam_discovery.py` with path quote sanitization.
+  - Dynamic process and child binary resolution (`Soulframe.x64.exe`) via `alias_map` and subtree heuristics in `application_resolver.py`.
+  - Anti-flapping protection in `engine.py` with configurable grace window (3s) during launcher-to-game-binary transitions.
+- **Supported variants:** *G502 Proteus Core*, *G502 Proteus Spectrum*, *G502 HERO*, *G502 LIGHTSPEED*, *G502 X*, and *G502 X PLUS / Wireless*.
 
-## Decisiones arquitectónicas (y por qué)
-- **Persistencia atómica y resiliente:** Ruta canónica resuelta dinámicamente mediante `get_default_profiles_file()` (`~/.config/g502-profiles.json`). Cero cambios de esquema JSON.
-- **Doble candado de concurrencia:** `RLock` de memoria para motor/hilos y `flock` de archivo para comandos CLI concurrentes.
-- **StatusNotifierItem directo en D-Bus (`Gio.DBusConnection`):** D-Bus nativo sin `AppIndicator3` (GTK3 que crashea en GTK4).
-- **Protección contra desgaste flash:** Ante error de controlador, el backoff corta reescrituras continuas a 1 intento/min.
-- **Sintaxis híbrida `key` vs `macro` en `ratbag_adapter`:**
-  - Modificadores (`Shift`, `Ctrl`, `Alt`, `Meta`): `action set key <KEY>` por HID++ 2.0 (-22 EINVAL en macros) y soporte hold.
-  - Alfanuméricas y símbolos: `action set macro <KEY>` (`↕KEY`) para Wine/Proton/UE5. Rechazo estricto con `ValueError` para símbolos no soportados.
+## Architectural Decisions (and Why)
+- **Atomic, resilient persistence:** Canonical path resolved dynamically via `get_default_profiles_file()` (`~/.config/g502-profiles.json`). Zero JSON schema changes.
+- **Double concurrency lock:** In-memory `RLock` for engine/threads and file `flock` for concurrent CLI commands.
+- **Direct StatusNotifierItem over D-Bus (`Gio.DBusConnection`):** Native D-Bus without `AppIndicator3` (GTK3 crashes inside GTK4).
+- **Flash wear protection:** On driver error, backoff throttles continuous rewrites down to 1 attempt/min.
+- **Hybrid `key` vs `macro` syntax in `ratbag_adapter`:**
+  - Modifiers (`Shift`, `Ctrl`, `Alt`, `Meta`): `action set key <KEY>` due to HID++ 2.0 (`-22 EINVAL` in macros) and hold support.
+  - Alphanumerics & symbols: `action set macro <KEY>` (`↕KEY`) for Wine/Proton/UE5. Strict `ValueError` rejection for unsupported symbols.
 
-## Próximos pasos y Hoja de Ruta Prioritaria
-- Publicación comunitaria oficial de la versión v1.0.0 en Reddit (`r/linux`, `r/linuxgaming`, `r/LogitechG`).
-- Empaquetado oficial para Arch Linux (AUR) y Flatpak (`io.github.thelion.G502ProfileManager`).
-- Petición de datos reales de `g502 status` a usuarios de G502 LIGHTSPEED y G502 X en notas de release.
+## Next Steps & Priority Roadmap
+- Official community announcement of v1.0.0 on Reddit (`r/linux`, `r/linuxgaming`, `r/LogitechG`).
+- Official packaging for Arch Linux (AUR) and Flatpak (`io.github.thelion.G502ProfileManager`).
+- Request real `g502 status` diagnostics from G502 LIGHTSPEED and G502 X users in release notes.
