@@ -1,29 +1,29 @@
-/* Estilos modernos para G502 Profile Manager (GTK4 + Libadwaita) */
-/* Tema: Stark Tech / Iron Man & Sapphire Blue (v1.0.0) */
+/* Modern styles for G502 Profile Manager (GTK4 + Libadwaita) */
+/* Theme: Stark Tech / Iron Man & Sapphire Blue (v1.0.0) */
 
 :root {
     --accent-cyan: #00e5ff;
     --accent-cyan-hover: #33ebff;
     --accent-cyan-dim: rgba(0, 229, 255, 0.15);
 
-    /* Chasis Obsidiana y Acabados Metálicos */
+    /* Obsidian Chassis & Metallic Finishes */
     --chassis-obsidian: #0a1224;
     --chassis-obsidian-card: #0e172c;
     --chassis-border: rgba(45, 125, 210, 0.35);
 
-    /* Encabezado: Degradado Azul Metálico Vertical */
+    /* Header: Vertical Metallic Blue Gradient */
     --header-blue-top: #12336e;
     --header-blue-mid: #0a1f44;
     --header-blue-bot: #050e20;
 
-    /* Acento de Energía 1: Carmesí Iron Man (Predeterminado) */
+    /* Energy Accent 1: Iron Man Crimson (Default) */
     --energy-laser-core: #ff6b8b;
     --energy-laser: #e11d48;
     --energy-laser-glow: rgba(225, 29, 72, 0.3);
     --energy-laser-hover-glow: rgba(255, 77, 109, 0.75);
 }
 
-/* Paleta de Acento de Energía 1: Carmesí Iron Man (Predeterminado / Clase Explícita) */
+/* Energy Accent Palette 1: Iron Man Crimson (Default / Explicit Class) */
 window,
 window.theme-crimson {
     font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
@@ -33,7 +33,7 @@ window.theme-crimson {
     --energy-laser-hover-glow: rgba(255, 77, 109, 0.75);
 }
 
-/* Paleta de Acento de Energía 2: Cian J.A.R.V.I.S. (Cyberpunk Neón) */
+/* Energy Accent Palette 2: J.A.R.V.I.S. Cyan (Cyberpunk Neon) */
 window.theme-cyan {
     font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
     --energy-laser-core: #a5f3fc;
@@ -42,20 +42,20 @@ window.theme-cyan {
     --energy-laser-hover-glow: rgba(0, 229, 255, 0.85);
 }
 
-/* Encabezado de Ventana y de Sidebar */
+/* Window & Sidebar Header */
 headerbar {
     background: linear-gradient(180deg, var(--header-blue-top) 0%, var(--header-blue-mid) 52%, var(--header-blue-bot) 100%);
     border-bottom: 1px solid var(--chassis-border);
     box-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
 }
 
-/* Cabecera del sidebar: sin borde inferior azul residual ni sombra para que mande el separador láser */
+/* Sidebar header: no residual blue bottom border or shadow so the laser divider stands out */
 headerbar.sidebar-header {
     border-bottom: none;
     box-shadow: none;
 }
 
-/* Líneas Divisorias de Energía Láser Horizontales (Sidebar y Debajo de Pestañas) */
+/* Horizontal Laser Energy Dividers (Sidebar & Below Tabs) */
 separator.laser-divider {
     min-height: 2px;
     background-color: var(--energy-laser);
@@ -65,14 +65,14 @@ separator.laser-divider {
     margin-bottom: 0;
 }
 
-/* Paneles Laterales: Fondo uniforme obsidiana para descanso visual y máximo contraste */
+/* Side Panels: Uniform obsidian background for visual comfort and max contrast */
 .navigation-sidebar,
 window,
 scrolledwindow > viewport {
     background-color: var(--chassis-obsidian);
 }
 
-/* Juntas de Energía Láser en los Separadores de Paneles (Verticales y Horizontales) */
+/* Laser Energy Joints on Pane Separators (Vertical & Horizontal) */
 paned > separator {
     background-color: var(--energy-laser);
     box-shadow: 0 0 10px var(--energy-laser-glow), 0 0 2px var(--energy-laser);
@@ -102,7 +102,7 @@ paned.vertical > separator:hover {
     min-height: 3px;
 }
 
-/* Reglas explícitas de conmutación para compatibilidad total de renderizado GTK4 */
+/* Explicit switching rules for full GTK4 rendering compatibility */
 window.theme-cyan separator.laser-divider,
 window.theme-cyan paned > separator {
     background-color: #00e5ff;
@@ -123,7 +123,7 @@ window.theme-cyan paned > separator:hover {
     box-shadow: 0 0 14px rgba(0, 229, 255, 0.85);
 }
 
-/* Tarjetas y Grupos de Preferencias */
+/* Cards & Preference Groups */
 .card,
 preferencesgroup > box {
     background: linear-gradient(180deg, rgba(14, 26, 48, 0.90) 0%, rgba(9, 18, 36, 0.92) 100%);
@@ -132,7 +132,7 @@ preferencesgroup > box {
     box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
 }
 
-/* Títulos y Descripciones de Grupos de Preferencias (Laterales, Rendimiento, Iluminación) */
+/* Preference Group Titles & Descriptions (Side Buttons, Performance, Lighting) */
 preferencesgroup box.header,
 preferencesgroup > label,
 preferencesgroup .title {
@@ -160,7 +160,7 @@ preferencesgroup .description {
     margin-bottom: 8px;
 }
 
-/* Filas de Asignación y Control (Botones, DPI, LED) - Paneles Metálicos Blindados */
+/* Binding & Control Rows (Buttons, DPI, LED) - Armored Metallic Panels */
 actionrow,
 comborow {
     background: linear-gradient(90deg, rgba(18, 34, 64, 0.78) 0%, rgba(12, 22, 44, 0.68) 100%);
@@ -178,12 +178,12 @@ comborow:hover {
     box-shadow: 0 0 12px rgba(56, 189, 248, 0.22);
 }
 
-/* Iconos técnicos de prefijo en filas de botones */
+/* Technical prefix icons on button rows */
 actionrow image {
     color: #60a5fa;
 }
 
-/* Subtítulos de telemetría técnica (ID: G5, etc.) */
+/* Technical telemetry subtitles (ID: G5, etc.) */
 actionrow .subtitle,
 actionrow label.subtitle {
     color: #93c5fd;
@@ -191,7 +191,7 @@ actionrow label.subtitle {
     font-weight: 500;
 }
 
-/* Botones de Acción (Botón 'Cambiar' y botones en tarjetas) - Azul Metálico Zafiro */
+/* Action Buttons ('Change' button and card buttons) - Sapphire Metallic Blue */
 preferencesgroup button,
 actionrow button,
 .card button:not(.flat):not(.suggested-action):not(.destructive-action) {
@@ -233,7 +233,7 @@ actionrow button:active,
     font-size: 0.85rem;
 }
 
-/* Chip de Acción Asignada (Reactor Neón Zafiro) */
+/* Assigned Action Chip (Neon Sapphire Reactor) */
 .action-chip {
     background: rgba(0, 200, 255, 0.12);
     color: #00f0ff;
@@ -246,7 +246,7 @@ actionrow button:active,
     box-shadow: 0 0 8px rgba(0, 229, 255, 0.25);
 }
 
-/* Chip Vacío / Standby (Cápsula de Espera Tecnológica) */
+/* Empty / Standby Chip (Tech Standby Capsule) */
 .action-chip-empty {
     background-color: rgba(11, 22, 42, 0.75);
     color: #7e9bbd;
@@ -322,7 +322,7 @@ actionrow button:active,
 }
 
 
-/* Tarjeta de soporte comunitario en la vista de botones */
+/* Community support card in the buttons view */
 banner.community-banner-card {
     border-radius: 12px;
     background: linear-gradient(135deg, rgba(24, 82, 185, 0.18) 0%, rgba(6, 14, 34, 0.85) 100%);
