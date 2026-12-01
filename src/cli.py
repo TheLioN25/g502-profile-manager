@@ -40,15 +40,15 @@ def get_services():
 def cmd_list(args):
     _repo, manager, discovery, _ad, catalog = get_services()
 
-    print("\nDescubriendo aplicaciones instaladas...")
+    print("\nDiscovering installed applications...")
     all_apps = discovery.discover_all_applications()
 
-    print(f"Total aplicaciones detectadas: {len(all_apps)}\n")
+    print(f"Total applications detected: {len(all_apps)}\n")
     for app in all_apps:
         profiles = manager.get_profiles_for_application(app.application_id)
-        has_preset = "✓ Presets disponibles" if catalog.has_catalog(app.application_id) else "—"
+        has_preset = "✓ Presets available" if catalog.has_catalog(app.application_id) else "—"
         print(f"• [{app.application_id}] {app.name}")
-        print(f"  Perfiles: {len(profiles)} configurados | {has_preset}")
+        print(f"  Profiles: {len(profiles)} configured | {has_preset}")
         print()
 
 
@@ -57,21 +57,21 @@ def cmd_profiles(args):
     profiles = repo.list_all()
 
     if not profiles:
-        print("\nNo hay perfiles configurados.")
-        print("Crea uno nuevo con: g502 create <app_id> <name>\n")
+        print("\nNo profiles configured.")
+        print("Create a new one with: g502 create <app_id> <name>\n")
         return
 
-    print(f"\nPerfiles configurados ({len(profiles)}):")
+    print(f"\nConfigured profiles ({len(profiles)}):")
     print("=========================================")
     for p in profiles:
         is_default = repo.get_default_profile_id(p.application_id) == p.id
-        tag = " [PREDETERMINADO]" if is_default else ""
+        tag = " [DEFAULT]" if is_default else ""
         led = f" | LED: {p.led_color}" if p.led_color else ""
         print(f"• ID: {p.id}")
-        print(f"  Nombre: '{p.name}'{tag}")
-        print(f"  Aplicación: {p.application_id}")
+        print(f"  Name: '{p.name}'{tag}")
+        print(f"  Application: {p.application_id}")
         print(f"  DPI: {p.dpi.dpi}{led}")
-        print(f"  Asignaciones ({len(p.list_assignments())}):")
+        print(f"  Assignments ({len(p.list_assignments())}):")
         for assign in p.list_assignments():
             print(f"    - {assign.button.button_id} ({assign.button.name}) -> {assign.action.name} [{assign.action.binding_value}]")
         print()
@@ -88,19 +88,19 @@ def cmd_create(args):
         led_color=args.led,
     )
 
-    print(f"\nPerfil '{profile.name}' creado exitosamente.")
+    print(f"\nProfile '{profile.name}' created successfully.")
     print(f"ID: {profile.id}")
-    print(f"Aplicación: {profile.application_id}")
+    print(f"Application: {profile.application_id}")
     print(f"DPI: {profile.dpi.dpi}")
     if profile.led_color:
-        print(f"Color LED: {profile.led_color}")
+        print(f"LED Color: {profile.led_color}")
 
     # Indicate whether the catalog loaded available actions
     actions = catalog.get_actions_for_application(args.app_id)
     if actions:
         categories = catalog.get_categories_for_application(args.app_id)
-        print(f"\nCatálogo disponible: {len(actions)} acciones en {len(categories)} categorías.")
-        print(f"Usa 'g502 presets {args.app_id}' para ver todas las acciones asignables.")
+        print(f"\nAvailable catalog: {len(actions)} actions in {len(categories)} categories.")
+        print(f"Use 'g502 presets {args.app_id}' to see all assignable actions.")
     return 0
 
 
@@ -115,30 +115,30 @@ def cmd_presets(args):
     if not args.app_id or args.app_id.strip() == "list":
         # Show only applications with a catalog that are installed on this system
         catalogs = catalog.list_supported_applications(installed_app_ids=installed_ids)
-        print("\nJuegos y aplicaciones con catálogo de acciones (detectados en tu sistema):")
-        print("=========================================================================")
+        print("\nGames and applications with an action catalog (detected on your system):")
+        print("==========================================================================")
         for cat in catalogs:
-            print(f"• [{cat['application_id']}] {cat['name']} ({cat['action_count']} acciones)")
+            print(f"• [{cat['application_id']}] {cat['name']} ({cat['action_count']} actions)")
             if cat['description']:
                 print(f"  {cat['description']}")
-        print("\nPara ver el detalle de un juego: g502 presets <app_id>\n")
+        print("\nTo view details for a game: g502 presets <app_id>\n")
         return
 
     categories = catalog.get_categories_for_application(args.app_id)
     if not categories:
-        print(f"No hay catálogo predefinido para '{args.app_id}'.")
-        print(f"Puedes agregar acciones personalizadas con: g502 add-action {args.app_id} <action_id> <name> <key>")
+        print(f"No predefined catalog found for '{args.app_id}'.")
+        print(f"You can add custom actions with: g502 add-action {args.app_id} <action_id> <name> <key>")
         return
 
     app_name = catalog.get_application_name(args.app_id) or args.app_id
     total_actions = sum(len(acts) for acts in categories.values())
 
-    print(f"\nCatálogo de acciones para '{app_name}' ({args.app_id}) - {total_actions} acciones:")
+    print(f"\nAction catalog for '{app_name}' ({args.app_id}) - {total_actions} actions:")
     print("================================================================================")
     for category_name, actions in categories.items():
         print(f"\n[{category_name.upper()}]")
         for a in actions:
-            val = f"'{a.binding_value}'" if a.binding_value else "(sin asignar)"
+            val = f"'{a.binding_value}'" if a.binding_value else "(unassigned)"
             desc = f" — {a.description}" if a.description else ""
             print(f"  • {a.action_id:<22} : {a.name:<25} -> {val:<15} ({a.binding_type}){desc}")
     print()
@@ -171,12 +171,12 @@ def cmd_add_action(args):
     )
 
     if success:
-        print(f"\nAcción personalizada '{action.name}' añadida con éxito a '{args.app_id}'.")
-        print(f"Categoría: {action.category} | Tecla: '{action.binding_value}' | Tipo: {action.binding_type}")
-        print(f"Persistida en ~/.config/g502-profile-manager/presets/\n")
+        print(f"\nCustom action '{action.name}' successfully added to '{args.app_id}'.")
+        print(f"Category: {action.category} | Key: '{action.binding_value}' | Type: {action.binding_type}")
+        print(f"Persisted in ~/.config/g502-profile-manager/presets/\n")
         return 0
     else:
-        print(f"Error al registrar la acción personalizada.")
+        print("Error registering custom action.")
         return 1
 
 
@@ -189,10 +189,10 @@ def cmd_assign(args):
         if len(matching) == 1:
             profile = matching[0]
         else:
-            print(f"Error: No se encontró el perfil con ID '{args.profile_id}'.")
+            print(f"Error: Profile with ID '{args.profile_id}' not found.")
             return 1
 
-    button = Button(button_id=args.button.upper(), name=f"Botón {args.button.upper()}")
+    button = Button(button_id=args.button.upper(), name=f"Button {args.button.upper()}")
 
     # Check if it matches a preset
     presets = get_preset_actions_for_application(profile.application_id)
@@ -218,7 +218,7 @@ def cmd_assign(args):
             return 1
 
     manager.assign_button(profile.id, button, action)
-    print(f"Asignación guardada: {button.button_id} -> {action.name} ['{action.binding_value}'] en perfil '{profile.name}'.")
+    print(f"Assignment saved: {button.button_id} -> {action.name} ['{action.binding_value}'] in profile '{profile.name}'.")
     return 0
 
 
@@ -230,11 +230,11 @@ def cmd_reset(args):
         if len(matching) == 1:
             profile = matching[0]
         else:
-            print(f"Error: No se encontró el perfil con ID '{args.profile_id}'.")
+            print(f"Error: Profile with ID '{args.profile_id}' not found.")
             return 1
 
     manager.reset_profile(profile.id)
-    print(f"Asignaciones del perfil '{profile.name}' restablecidas a estado limpio.")
+    print(f"Assignments for profile '{profile.name}' reset to a clean state.")
     return 0
 
 
@@ -269,11 +269,11 @@ def cmd_export(args):
 
     try:
         count = manager.export_to_file(dest_path, application_id=args.app)
-        print(f"\n✓ Se exportaron exitosamente {count} perfil(es) a:")
+        print(f"\n✓ Successfully exported {count} profile(s) to:")
         print(f"  {dest_path.resolve()}\n")
         return 0
     except Exception as e:
-        print(f"\nError al exportar perfiles: {e}\n")
+        print(f"\nError exporting profiles: {e}\n")
         return 1
 
 
@@ -282,28 +282,28 @@ def cmd_import(args):
     src_path = Path(args.file)
 
     if not src_path.exists():
-        print(f"\nError: El archivo '{src_path}' no existe.\n")
+        print(f"\nError: File '{src_path}' does not exist.\n")
         return 1
 
     try:
         imported, skipped = manager.import_from_file(src_path, overwrite=args.overwrite)
-        print(f"\n✓ Importación completada desde {src_path.resolve()}:")
-        print(f"  • Perfiles importados/actualizados: {imported}")
-        print(f"  • Perfiles omitidos:                {skipped}")
+        print(f"\n✓ Import completed from {src_path.resolve()}:")
+        print(f"  • Profiles imported/updated: {imported}")
+        print(f"  • Profiles skipped:          {skipped}")
         if skipped > 0 and not args.overwrite:
-            print("  (Consejo: Usa --overwrite si deseas reemplazar los perfiles existentes con el mismo ID)\n")
+            print("  (Tip: Use --overwrite if you want to replace existing profiles with the same ID)\n")
         else:
             print()
         return 0
     except Exception as e:
-        print(f"\nError al importar perfiles: {e}\n")
+        print(f"\nError importing profiles: {e}\n")
         return 1
 
 
 def create_parser():
     parser = argparse.ArgumentParser(
         prog="g502",
-        description="Administrador automático y manual de perfiles para Logitech G502 HERO.",
+        description="Automatic and manual profile manager for Logitech G502 HERO.",
     )
     parser.add_argument(
         "--version",
@@ -314,86 +314,86 @@ def create_parser():
         "--lang",
         choices=["es", "en"],
         default=None,
-        help="Forzar idioma de la sesión (es | en)",
+        help="Force session language (es | en)",
     )
 
     subparsers = parser.add_subparsers(dest="command", required=True)
 
     # list
-    subparsers.add_parser("list", help="Lista aplicaciones instaladas y su estado de configuración.")
+    subparsers.add_parser("list", help="List installed applications and their configuration status.")
 
     # profiles
-    subparsers.add_parser("profiles", help="Lista los perfiles guardados y sus asignaciones.")
+    subparsers.add_parser("profiles", help="List saved profiles and their assignments.")
 
     # create
-    create_p = subparsers.add_parser("create", help="Crea un nuevo perfil para una aplicación.")
-    create_p.add_argument("app_id", help="Identificador de la aplicación (ej. steam:230410).")
-    create_p.add_argument("name", help="Nombre del perfil (ej. 'Saryn DPS').")
-    create_p.add_argument("--dpi", type=int, default=1200, help="Sensibilidad DPI principal (ej. 1200).")
-    create_p.add_argument("--shift-dpi", type=int, default=None, help="DPI para botón sniper.")
-    create_p.add_argument("--led", default=None, help="Color LED en hexadecimal (ej. '#00E5FF').")
+    create_p = subparsers.add_parser("create", help="Create a new profile for an application.")
+    create_p.add_argument("app_id", help="Application identifier (e.g. steam:230410).")
+    create_p.add_argument("name", help="Profile name (e.g. 'Saryn DPS').")
+    create_p.add_argument("--dpi", type=int, default=1200, help="Primary DPI sensitivity (e.g. 1200).")
+    create_p.add_argument("--shift-dpi", type=int, default=None, help="DPI for sniper button.")
+    create_p.add_argument("--led", default=None, help="LED color in hexadecimal (e.g. '#00E5FF').")
 
     # presets / catalog
-    preset_p = subparsers.add_parser("presets", help="Muestra las acciones predefinidas para una aplicación.")
-    preset_p.add_argument("app_id", nargs="?", default="list", help="Identificador de la aplicación o vacío para ver todos.")
+    preset_p = subparsers.add_parser("presets", help="Show predefined actions for an application.")
+    preset_p.add_argument("app_id", nargs="?", default="list", help="Application identifier, or leave empty to list all.")
 
-    catalog_p = subparsers.add_parser("catalog", help="Alias para 'presets'.")
-    catalog_p.add_argument("app_id", nargs="?", default="list", help="Identificador de la aplicación o vacío para ver todos.")
+    catalog_p = subparsers.add_parser("catalog", help="Alias for 'presets'.")
+    catalog_p.add_argument("app_id", nargs="?", default="list", help="Application identifier, or leave empty to list all.")
 
     # add-action
-    add_action_p = subparsers.add_parser("add-action", help="Añade una acción personalizada para una aplicación.")
-    add_action_p.add_argument("app_id", help="Identificador de la aplicación (ej. steam:230410).")
-    add_action_p.add_argument("action_id", help="ID único de la acción (ej. mi_atajo).")
-    add_action_p.add_argument("name", help="Nombre descriptivo (ej. 'Disparo Secundario').")
-    add_action_p.add_argument("key", help="Tecla o código de entrada (ej. 'e', 'space').")
-    add_action_p.add_argument("--category", default="Personalizado", help="Categoría de la acción (ej. Combate).")
-    add_action_p.add_argument("--desc", default="", help="Descripción detallada de la acción.")
-    add_action_p.add_argument("--type", default="key", choices=["key", "macro", "special"], help="Tipo de binding.")
+    add_action_p = subparsers.add_parser("add-action", help="Add a custom action for an application.")
+    add_action_p.add_argument("app_id", help="Application identifier (e.g. steam:230410).")
+    add_action_p.add_argument("action_id", help="Unique action ID (e.g. my_shortcut).")
+    add_action_p.add_argument("name", help="Descriptive name (e.g. 'Secondary Fire').")
+    add_action_p.add_argument("key", help="Key or input code (e.g. 'e', 'space').")
+    add_action_p.add_argument("--category", default="Custom", help="Action category (e.g. Combat).")
+    add_action_p.add_argument("--desc", default="", help="Detailed action description.")
+    add_action_p.add_argument("--type", default="key", choices=["key", "macro", "special"], help="Binding type.")
 
     # assign
-    assign_p = subparsers.add_parser("assign", help="Asigna una acción a un botón del ratón.")
-    assign_p.add_argument("profile_id", help="ID o prefijo del perfil.")
-    assign_p.add_argument("button", help="Botón del mouse (G4, G5, SNIPER, G7, G8, G9, etc.).")
-    assign_p.add_argument("action_id", help="ID de la acción o preset (ej. wf_ability_1).")
-    assign_p.add_argument("--key", default="", help="Tecla a enviar si es una acción personalizada.")
-    assign_p.add_argument("--name", default="", help="Nombre descriptivo de la acción personalizada.")
+    assign_p = subparsers.add_parser("assign", help="Assign an action to a mouse button.")
+    assign_p.add_argument("profile_id", help="Profile ID or prefix.")
+    assign_p.add_argument("button", help="Mouse button (G4, G5, SNIPER, G7, G8, G9, etc.).")
+    assign_p.add_argument("action_id", help="Action or preset ID (e.g. wf_ability_1).")
+    assign_p.add_argument("--key", default="", help="Key to send if it is a custom action.")
+    assign_p.add_argument("--name", default="", help="Descriptive name of the custom action.")
 
     # reset
-    reset_p = subparsers.add_parser("reset", help="Vacía las asignaciones de un perfil.")
-    reset_p.add_argument("profile_id", help="ID o prefijo del perfil.")
+    reset_p = subparsers.add_parser("reset", help="Clear all assignments from a profile.")
+    reset_p.add_argument("profile_id", help="Profile ID or prefix.")
 
     # run / engine
-    run_p = subparsers.add_parser("run", help="Inicia el motor de automatización en tiempo real.")
-    run_p.add_argument("--interval", type=float, default=2.0, help="Intervalo de chequeo en segundos.")
-    run_p.add_argument("-v", "--verbose", action="store_true", help="Habilita registros detallados de depuración (DEBUG).")
+    run_p = subparsers.add_parser("run", help="Start the real-time automation engine.")
+    run_p.add_argument("--interval", type=float, default=2.0, help="Polling interval in seconds.")
+    run_p.add_argument("-v", "--verbose", action="store_true", help="Enable detailed debug logging (DEBUG).")
 
-    engine_p = subparsers.add_parser("engine", help="Alias para 'run'.")
-    engine_p.add_argument("--interval", type=float, default=2.0, help="Intervalo de chequeo en segundos.")
-    engine_p.add_argument("-v", "--verbose", action="store_true", help="Habilita registros detallados de depuración (DEBUG).")
+    engine_p = subparsers.add_parser("engine", help="Alias for 'run'.")
+    engine_p.add_argument("--interval", type=float, default=2.0, help="Polling interval in seconds.")
+    engine_p.add_argument("-v", "--verbose", action="store_true", help="Enable detailed debug logging (DEBUG).")
 
     # gui
-    subparsers.add_parser("status", help="Muestra el estado del hardware conectado y los perfiles.")
-    subparsers.add_parser("gui", help="Inicia la interfaz gráfica nativa (GTK4 + Libadwaita).")
+    subparsers.add_parser("status", help="Show connected hardware and profile status.")
+    subparsers.add_parser("gui", help="Launch the native graphical interface (GTK4 + Libadwaita).")
 
     # export / import portability
-    export_p = subparsers.add_parser("export", help="Exporta perfiles a un archivo JSON para respaldo o migración.")
-    export_p.add_argument("file", nargs="?", default=None, help="Ruta del archivo JSON de destino (opcional).")
-    export_p.add_argument("--app", default=None, help="Filtrar por ID de aplicación (ej. steam:230410).")
+    export_p = subparsers.add_parser("export", help="Export profiles to a JSON file for backup or migration.")
+    export_p.add_argument("file", nargs="?", default=None, help="Destination JSON file path (optional).")
+    export_p.add_argument("--app", default=None, help="Filter by application ID (e.g. steam:230410).")
 
-    import_p = subparsers.add_parser("import", help="Importa perfiles desde un archivo JSON externo.")
-    import_p.add_argument("file", help="Ruta al archivo JSON a importar.")
-    import_p.add_argument("--overwrite", action="store_true", help="Sobrescribe perfiles existentes si sus IDs coinciden.")
+    import_p = subparsers.add_parser("import", help="Import profiles from an external JSON file.")
+    import_p.add_argument("file", help="Path to the JSON file to import.")
+    import_p.add_argument("--overwrite", action="store_true", help="Overwrite existing profiles if their IDs match.")
 
     # desktop integration
-    subparsers.add_parser("install-desktop", help="Instala el acceso directo y su icono en el menú de aplicaciones del sistema.")
-    subparsers.add_parser("uninstall-desktop", help="Desinstala el acceso directo y su icono del sistema.")
+    subparsers.add_parser("install-desktop", help="Install the desktop entry and icon into the system application menu.")
+    subparsers.add_parser("uninstall-desktop", help="Uninstall the desktop entry and icon from the system.")
 
     # systemd user service integration
-    subparsers.add_parser("install-service", help="Instala y activa el demonio como servicio de usuario systemd (--user).")
-    subparsers.add_parser("uninstall-service", help="Detiene y desinstala el servicio systemd del usuario.")
+    subparsers.add_parser("install-service", help="Install and enable the daemon as a systemd user service (--user).")
+    subparsers.add_parser("uninstall-service", help="Stop and uninstall the systemd user service.")
     # bin path integration
-    subparsers.add_parser("install-bin", help="Instala los ejecutables 'g502' y 'g502-gui' en ~/.local/bin.")
-    subparsers.add_parser("uninstall-bin", help="Desinstala los ejecutables 'g502' y 'g502-gui' de ~/.local/bin.")
+    subparsers.add_parser("install-bin", help="Install the 'g502' and 'g502-gui' executables into ~/.local/bin.")
+    subparsers.add_parser("uninstall-bin", help="Uninstall the 'g502' and 'g502-gui' executables from ~/.local/bin.")
 
     return parser
 
@@ -434,8 +434,8 @@ def cmd_gui(args):
         app = G502Application()
         return app.run(sys.argv[:1])
     except ImportError as e:
-        print(f"Error al iniciar la interfaz gráfica: {e}")
-        print("Asegúrate de tener instalados GTK4 y Libadwaita (python-gi, libadwaita-1).")
+        print(f"Error launching graphical interface: {e}")
+        print("Make sure GTK4 and Libadwaita are installed (python-gi, libadwaita-1).")
         return 1
 
 
@@ -475,7 +475,7 @@ def cmd_install_desktop(args):
         shutil.copy2(src_icon, dest_icon)
         shutil.copy2(src_icon, loose_icons / "io.github.thelion.G502ProfileManager.svg")
         shutil.copy2(src_icon, pixmaps_dir / "io.github.thelion.G502ProfileManager.svg")
-        print(f"• Icono SVG instalado: {dest_icon}")
+        print(f"• SVG icon installed: {dest_icon}")
     if src_png_512.exists():
         shutil.copy2(src_png_512, loose_icons / "io.github.thelion.G502ProfileManager.png")
         shutil.copy2(src_png_512, pixmaps_dir / "io.github.thelion.G502ProfileManager.png")
@@ -506,8 +506,8 @@ def cmd_install_desktop(args):
 
     desktop_content = f"""[Desktop Entry]
 Name=G502 Profile Manager
-GenericName=Gestor de Ratón Logitech G502 HERO
-Comment=Gestor nativo de perfiles, macros, DPI e iluminación para ratón Logitech G502 HERO en Linux
+GenericName=Logitech G502 HERO Mouse Manager
+Comment=Native profile, macro, DPI, and lighting manager for Logitech G502 HERO mice on Linux
 Exec={sys.executable} {repo_root / 'src/cli.py'} gui
 Icon=io.github.thelion.G502ProfileManager
 Terminal=false
@@ -520,7 +520,7 @@ StartupWMClass=io.github.thelion.G502ProfileManager
     dest_desktop = desktop_dest_dir / "io.github.thelion.G502ProfileManager.desktop"
     dest_desktop.write_text(desktop_content, encoding="utf-8")
     dest_desktop.chmod(0o755)
-    print(f"• Acceso directo instalado: {dest_desktop}")
+    print(f"• Desktop entry installed: {dest_desktop}")
 
     # Update desktop environment databases and icon cache
     for cmd in [
@@ -533,8 +533,8 @@ StartupWMClass=io.github.thelion.G502ProfileManager
         except FileNotFoundError:
             pass
 
-    print("\n✓ ¡Acceso directo e iconos instalados con éxito en el sistema!")
-    print("  Ahora puedes buscar 'G502 Profile Manager' en el menú de KDE Plasma o KRunner.\n")
+    print("\n✓ Desktop entry and icons installed successfully on the system!")
+    print("  You can now search for 'G502 Profile Manager' in the KDE Plasma menu or KRunner.\n")
 
 
 def cmd_uninstall_desktop(args):
@@ -550,11 +550,11 @@ def cmd_uninstall_desktop(args):
     removed = False
     if desktop_file.exists():
         desktop_file.unlink()
-        print(f"• Eliminado: {desktop_file}")
+        print(f"• Removed: {desktop_file}")
         removed = True
     if icon_file.exists():
         icon_file.unlink()
-        print(f"• Eliminado: {icon_file}")
+        print(f"• Removed: {icon_file}")
         removed = True
     if loose_icon.exists():
         loose_icon.unlink()
@@ -590,9 +590,9 @@ def cmd_uninstall_desktop(args):
             pass
 
     if removed:
-        print("\n✓ ¡Acceso directo e iconos desinstalados correctamente!\n")
+        print("\n✓ Desktop entry and icons uninstalled successfully!\n")
     else:
-        print("\nNo se encontraron accesos directos o iconos instalados.\n")
+        print("\nNo installed desktop entries or icons found.\n")
 
 
 def cmd_install_service(args):
@@ -602,14 +602,14 @@ def cmd_install_service(args):
     launcher_path = shutil.which("g502")
     launcher = Path(launcher_path) if launcher_path else (Path.home() / ".local/bin/g502")
     if not launcher.exists():
-        print("No se encontró 'g502'. Ejecuta scripts/install-bin.sh primero.")
+        print("'g502' not found. Run scripts/install-bin.sh first.")
         return 1
 
     systemd_user_dir = Path.home() / ".config/systemd/user"
     systemd_user_dir.mkdir(parents=True, exist_ok=True)
 
     service_content = f"""[Unit]
-Description=G502 Profile Manager - Demonio de automatización en segundo plano
+Description=G502 Profile Manager - Background automation daemon
 Documentation=https://github.com/TheLioN25/g502-profile-manager
 After=default.target
 
@@ -626,7 +626,7 @@ WantedBy=default.target
 """
     service_file = systemd_user_dir / "g502-profile-manager.service"
     service_file.write_text(service_content, encoding="utf-8")
-    print(f"• Archivo de servicio creado: {service_file}")
+    print(f"• Service file created: {service_file}")
 
     # Reload systemd and enable/start service
     subprocess.run(["systemctl", "--user", "daemon-reload"], check=False)
@@ -641,14 +641,14 @@ WantedBy=default.target
     is_active = status_res.stdout.strip() == "active"
 
     if is_active:
-        print("\n✓ ¡Servicio systemd --user instalado y ejecutándose exitosamente!")
+        print("\n✓ systemd --user service installed and running successfully!")
     else:
-        print(f"\n• Servicio instalado. Estado actual: {status_res.stdout.strip()}")
+        print(f"\n• Service installed. Current status: {status_res.stdout.strip()}")
 
-    print("  Comandos útiles:")
-    print("  - Ver logs en vivo: journalctl --user -u g502-profile-manager.service -f")
-    print("  - Ver estado:       systemctl --user status g502-profile-manager.service")
-    print("  - Detener servicio: systemctl --user stop g502-profile-manager.service\n")
+    print("  Useful commands:")
+    print("  - View live logs: journalctl --user -u g502-profile-manager.service -f")
+    print("  - Check status:   systemctl --user status g502-profile-manager.service")
+    print("  - Stop service:   systemctl --user stop g502-profile-manager.service\n")
 
 
 def cmd_uninstall_service(args):
@@ -663,16 +663,16 @@ def cmd_uninstall_service(args):
     removed = False
     if service_file.exists():
         service_file.unlink()
-        print(f"• Eliminado: {service_file}")
+        print(f"• Removed: {service_file}")
         removed = True
 
     subprocess.run(["systemctl", "--user", "daemon-reload"], check=False)
     subprocess.run(["systemctl", "--user", "reset-failed"], check=False)
 
     if removed:
-        print("\n✓ Servicio systemd --user desinstalado correctamente.\n")
+        print("\n✓ systemd --user service uninstalled successfully.\n")
     else:
-        print("\nNo se encontró ningún archivo de servicio instalado.\n")
+        print("\nNo installed service file found.\n")
 
 
 def cmd_service_status(args):
