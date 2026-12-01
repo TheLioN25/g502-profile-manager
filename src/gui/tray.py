@@ -117,9 +117,9 @@ class TrayIndicator:
                 None,
             )
             self._is_registered = True
-            logger.info("TrayIndicator registrado exitosamente en D-Bus en %s.", self._object_path)
+            logger.info("TrayIndicator successfully registered on D-Bus at %s.", self._object_path)
         except Exception as e:
-            logger.debug("No se pudo registrar TrayIndicator en la bandeja del sistema: %s", e)
+            logger.debug("Could not register TrayIndicator on the system tray: %s", e)
             self._is_registered = False
 
     def update_status(
@@ -149,7 +149,7 @@ class TrayIndicator:
                     None,
                 )
             except Exception as e:
-                logger.debug("Error al emitir NewToolTip en TrayIndicator: %s", e)
+                logger.debug("Error emitting NewToolTip on TrayIndicator: %s", e)
 
     def _handle_method_call(
         self,

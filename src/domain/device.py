@@ -24,9 +24,9 @@ class DeviceCapabilities:
 
     def __post_init__(self):
         if self.max_dpi <= 0:
-            raise ValueError("max_dpi debe ser mayor a 0.")
+            raise ValueError("max_dpi must be greater than 0.")
         if self.led_zones < 0:
-            raise ValueError("led_zones no puede ser negativo.")
+            raise ValueError("led_zones cannot be negative.")
 
 
 @dataclass(frozen=True)
@@ -44,11 +44,11 @@ class DeviceVariant:
 
     def __post_init__(self):
         if not isinstance(self.key, str) or not self.key.strip():
-            raise ValueError("key no puede estar vacío.")
+            raise ValueError("key cannot be empty.")
         if not isinstance(self.name, str) or not self.name.strip():
-            raise ValueError("name no puede estar vacío.")
+            raise ValueError("name cannot be empty.")
         if not isinstance(self.short_name, str) or not self.short_name.strip():
-            raise ValueError("short_name no puede estar vacío.")
+            raise ValueError("short_name cannot be empty.")
 
 
 G502_VARIANTS: dict[str, DeviceVariant] = {
@@ -184,9 +184,9 @@ class Button:
 
     def __post_init__(self):
         if not isinstance(self.button_id, str) or not self.button_id.strip():
-            raise ValueError("button_id no puede estar vacío.")
+            raise ValueError("button_id cannot be empty.")
         if not isinstance(self.name, str) or not self.name.strip():
-            raise ValueError("name no puede estar vacío.")
+            raise ValueError("name cannot be empty.")
         object.__setattr__(self, "button_id", self.button_id.strip())
         object.__setattr__(self, "name", self.name.strip())
 
@@ -207,9 +207,9 @@ class Device:
         variant: DeviceVariant | None = None,
     ):
         if not isinstance(device_id, str) or not device_id.strip():
-            raise ValueError("device_id no puede estar vacío.")
+            raise ValueError("device_id cannot be empty.")
         if not isinstance(name, str) or not name.strip():
-            raise ValueError("name no puede estar vacío.")
+            raise ValueError("name cannot be empty.")
 
         self._device_id: str = device_id.strip()
         self._name: str = name.strip()
@@ -240,7 +240,7 @@ class Device:
         Register an available button on the device.
         """
         if not isinstance(button, Button):
-            raise TypeError("button debe ser una instancia de Button.")
+            raise TypeError("button must be an instance of Button.")
         self._buttons[button.button_id] = button
 
     def get_button(self, button_id: str) -> Button | None:

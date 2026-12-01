@@ -277,7 +277,7 @@ class ProfileManager:
     def _get_required_profile(self, profile_id: str) -> Profile:
         profile = self._repository.get_by_id(profile_id)
         if profile is None:
-            raise KeyError(f"No se encontró el perfil con ID '{profile_id}'.")
+            raise KeyError(f"Profile with ID '{profile_id}' not found.")
         return profile
 
     def export_to_file(
@@ -301,7 +301,7 @@ class ProfileManager:
         """
         path = Path(file_path).expanduser().resolve()
         if not path.is_file():
-            raise FileNotFoundError(f"El archivo '{path}' no existe o no es un archivo regular.")
+            raise FileNotFoundError(f"File '{path}' does not exist or is not a regular file.")
         with open(path, "r", encoding="utf-8") as f:
             data = json.load(f)
         return self._repository.import_data(data, overwrite=overwrite)

@@ -194,7 +194,7 @@ def normalize_key_to_input_code(key: str) -> str:
         return f"KEY_{clean_key.upper()}"
 
     raise ValueError(
-        f"Tecla no soportada: {key!r}. Usa un código KEY_* válido o un símbolo mapeado."
+        f"Unsupported key: {key!r}. Use a valid KEY_* code or a mapped symbol."
     )
 
 

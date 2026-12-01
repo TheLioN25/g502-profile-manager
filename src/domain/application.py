@@ -31,11 +31,11 @@ class Action:
 
     def __post_init__(self):
         if not isinstance(self.action_id, str) or not self.action_id.strip():
-            raise ValueError("action_id no puede estar vacío.")
+            raise ValueError("action_id cannot be empty.")
         if not isinstance(self.name, str) or not self.name.strip():
-            raise ValueError("name no puede estar vacío.")
+            raise ValueError("name cannot be empty.")
         if not isinstance(self.application_id, str) or not self.application_id.strip():
-            raise ValueError("application_id no puede estar vacío.")
+            raise ValueError("application_id cannot be empty.")
 
         b_type = (
             self.binding_type.strip()
@@ -78,9 +78,9 @@ class Application:
         is_game: bool = False,
     ):
         if not isinstance(application_id, str) or not application_id.strip():
-            raise ValueError("application_id no puede estar vacío.")
+            raise ValueError("application_id cannot be empty.")
         if not isinstance(name, str) or not name.strip():
-            raise ValueError("name no puede estar vacío.")
+            raise ValueError("name cannot be empty.")
 
         self._application_id: str = application_id.strip()
         self._name: str = name.strip()
@@ -109,7 +109,7 @@ class Application:
     def change_name(self, new_name: str) -> None:
         """Update the human-readable application name."""
         if not isinstance(new_name, str) or not new_name.strip():
-            raise ValueError("El nombre no puede estar vacío.")
+            raise ValueError("Name cannot be empty.")
         self._name = new_name.strip()
 
     def add_action(self, action: Action) -> None:
@@ -119,11 +119,11 @@ class Application:
         Ensures the action belongs to the same context.
         """
         if not isinstance(action, Action):
-            raise TypeError("action debe ser una instancia de Action.")
+            raise TypeError("action must be an instance of Action.")
         if action.application_id != self._application_id:
             raise ValueError(
-                f"No se puede agregar una acción perteneciente a '{action.application_id}' "
-                f"en la aplicación '{self._application_id}'."
+                f"Cannot add an action belonging to '{action.application_id}' "
+                f"to application '{self._application_id}'."
             )
         self._actions[action.action_id] = action
 
