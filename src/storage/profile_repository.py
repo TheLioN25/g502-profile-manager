@@ -143,19 +143,19 @@ class JsonProfileRepository:
             lock_path.parent.mkdir(parents=True, exist_ok=True)
             fd = open(lock_path, "a")
         except OSError as e:
-            raise ProfileLockError(f"No se pudo abrir el archivo de bloqueo '{lock_path}': {e}") from e
+            raise ProfileLockError(f"Could not open lock file '{lock_path}': {e}") from e
 
         try:
             try:
                 fcntl.flock(fd.fileno(), fcntl.LOCK_EX)
             except OSError as e:
-                raise ProfileLockError(f"No se pudo adquirir el bloqueo exclusivo en '{lock_path}': {e}") from e
+                raise ProfileLockError(f"Could not acquire exclusive lock on '{lock_path}': {e}") from e
             yield
         finally:
             try:
                 fcntl.flock(fd.fileno(), fcntl.LOCK_UN)
             except OSError as e:
-                logger.warning(f"Error al liberar bloqueo en '{lock_path}': {e}")
+                logger.warning(f"Failed to release lock on '{lock_path}': {e}")
             finally:
                 try:
                     fd.close()
@@ -175,21 +175,21 @@ class JsonProfileRepository:
             shutil.copy2(self._file_path, backup_path)
             backup_created = True
         except OSError as copy_err:
-            logger.warning(f"No se pudo respaldar el archivo corrupto: {copy_err}")
+            logger.warning(f"Could not back up corrupted file: {copy_err}")
 
         self._is_corrupted = True
         self._corrupt_backup_path = backup_path if backup_created else None
         if backup_created:
             logger.error(
-                f"El archivo de perfiles '{self._file_path}' está corrupto ({err}). "
-                f"Se creó una copia de seguridad en '{backup_path}'. "
-                "Las operaciones de guardado quedan bloqueadas para evitar pérdida de datos."
+                f"Profiles file '{self._file_path}' is corrupted ({err}). "
+                f"A backup was created at '{backup_path}'. "
+                "Save operations are blocked to prevent data loss."
             )
         else:
             logger.error(
-                f"El archivo de perfiles '{self._file_path}' está corrupto ({err}). "
-                "No se pudo crear la copia de seguridad automática. "
-                "Las operaciones de guardado quedan bloqueadas para preservar el archivo original."
+                f"Profiles file '{self._file_path}' is corrupted ({err}). "
+                "Automatic backup could not be created. "
+                "Save operations are blocked to preserve the original file."
             )
 
     def _reload_if_needed(self) -> None:
@@ -208,17 +208,17 @@ class JsonProfileRepository:
         Save or update the profile in memory and atomically sync to disk.
         """
         if not isinstance(profile, Profile):
-            raise TypeError("profile debe ser una instancia de Profile.")
+            raise TypeError("profile must be an instance of Profile.")
 
         with self._lock:
             with self._file_lock():
                 self._reload_if_needed()
                 if self._is_corrupted:
                     msg = (
-                        f"El archivo de perfiles está corrupto y no puede sobrescribirse. "
-                        f"Se preservó el archivo original en '{self._corrupt_backup_path}'."
+                        f"The profiles file is corrupted and cannot be overwritten. "
+                        f"The original file was preserved at '{self._corrupt_backup_path}'."
                         if self._corrupt_backup_path
-                        else "El archivo de perfiles está corrupto y no puede sobrescribirse para preservar el original."
+                        else "The profiles file is corrupted and cannot be overwritten to preserve the original."
                     )
                     raise CorruptedProfileRepositoryError(msg)
                 previous_profile = self._profiles.get(profile.id)
@@ -281,19 +281,19 @@ class JsonProfileRepository:
         Set the default profile ID for an application.
         """
         if not isinstance(application_id, str) or not application_id.strip():
-            raise ValueError("application_id no puede estar vacío.")
+            raise ValueError("application_id cannot be empty.")
         if not isinstance(profile_id, str) or not profile_id.strip():
-            raise ValueError("profile_id no puede estar vacío.")
+            raise ValueError("profile_id cannot be empty.")
 
         with self._lock:
             with self._file_lock():
                 self._reload_if_needed()
                 if self._is_corrupted:
                     msg = (
-                        f"El archivo de perfiles está corrupto y no puede sobrescribirse. "
-                        f"Se preservó el archivo original en '{self._corrupt_backup_path}'."
+                        f"The profiles file is corrupted and cannot be overwritten. "
+                        f"The original file was preserved at '{self._corrupt_backup_path}'."
                         if self._corrupt_backup_path
-                        else "El archivo de perfiles está corrupto y no puede sobrescribirse para preservar el original."
+                        else "The profiles file is corrupted and cannot be overwritten to preserve the original."
                     )
                     raise CorruptedProfileRepositoryError(msg)
                 app_id = application_id.strip().casefold()
@@ -302,11 +302,11 @@ class JsonProfileRepository:
                 # Validate that the profile exists and belongs to the application
                 profile = self.get_by_id(p_id)
                 if profile is None:
-                    raise ValueError(f"El perfil con ID '{p_id}' no existe en el repositorio.")
+                    raise ValueError(f"Profile with ID '{p_id}' does not exist in the repository.")
                 if profile.application_id.casefold() != app_id:
                     raise ValueError(
-                        f"El perfil '{p_id}' pertenece a '{profile.application_id}', "
-                        f"no a '{application_id}'."
+                        f"Profile '{p_id}' belongs to '{profile.application_id}', "
+                        f"not '{application_id}'."
                     )
 
                 old_def = self._default_profiles.get(app_id)
@@ -332,10 +332,10 @@ class JsonProfileRepository:
                 self._reload_if_needed()
                 if self._is_corrupted:
                     msg = (
-                        f"El archivo de perfiles está corrupto y no puede sobrescribirse. "
-                        f"Se preservó el archivo original en '{self._corrupt_backup_path}'."
+                        f"The profiles file is corrupted and cannot be overwritten. "
+                        f"The original file was preserved at '{self._corrupt_backup_path}'."
                         if self._corrupt_backup_path
-                        else "El archivo de perfiles está corrupto y no puede sobrescribirse para preservar el original."
+                        else "The profiles file is corrupted and cannot be overwritten to preserve the original."
                     )
                     raise CorruptedProfileRepositoryError(msg)
                 clean_id = profile_id.strip()
@@ -399,10 +399,10 @@ class JsonProfileRepository:
             profiles_raw = data.get("profiles", [])
             defaults_map = data.get("default_profiles", {})
         else:
-            raise ValueError("Los datos a importar deben ser un diccionario o lista JSON válida.")
+            raise ValueError("Data to import must be a valid JSON dictionary or list.")
 
         if not isinstance(profiles_raw, list):
-            raise ValueError("El formato de importación es inválido: 'profiles' debe ser una lista.")
+            raise ValueError("Invalid import format: 'profiles' must be a list.")
 
         with self._lock:
             with self._file_lock():
@@ -464,7 +464,7 @@ class JsonProfileRepository:
             return
 
         if not isinstance(data, dict):
-            self._handle_corrupted_file(ValueError("El archivo JSON debe contener un objeto dict raíz."))
+            self._handle_corrupted_file(ValueError("The JSON file must contain a root dict object."))
             return
 
         self._is_corrupted = False
@@ -512,10 +512,10 @@ class JsonProfileRepository:
                 self._reload_if_needed()
                 if self._is_corrupted:
                     msg = (
-                        f"El archivo de perfiles está corrupto y no puede sobrescribirse. "
-                        f"Se preservó el archivo original en '{self._corrupt_backup_path}'."
+                        f"The profiles file is corrupted and cannot be overwritten. "
+                        f"The original file was preserved at '{self._corrupt_backup_path}'."
                         if self._corrupt_backup_path
-                        else "El archivo de perfiles está corrupto y no puede sobrescribirse para preservar el original."
+                        else "The profiles file is corrupted and cannot be overwritten to preserve the original."
                     )
                     raise CorruptedProfileRepositoryError(msg)
                 previous = self._settings.get("notifications_enabled", True)
@@ -541,10 +541,10 @@ class JsonProfileRepository:
                 self._reload_if_needed()
                 if self._is_corrupted:
                     msg = (
-                        f"El archivo de perfiles está corrupto y no puede sobrescribirse. "
-                        f"Se preservó el archivo original en '{self._corrupt_backup_path}'."
+                        f"The profiles file is corrupted and cannot be overwritten. "
+                        f"The original file was preserved at '{self._corrupt_backup_path}'."
                         if self._corrupt_backup_path
-                        else "El archivo de perfiles está corrupto y no puede sobrescribirse para preservar el original."
+                        else "The profiles file is corrupted and cannot be overwritten to preserve the original."
                     )
                     raise CorruptedProfileRepositoryError(msg)
                 previous = self._settings.get("theme_accent", "crimson")
@@ -562,10 +562,10 @@ class JsonProfileRepository:
         """
         if self._is_corrupted:
             msg = (
-                f"Operación abortada: el archivo '{self._file_path}' está corrupto. "
-                f"Se preservó el archivo original en '{self._corrupt_backup_path}'."
+                f"Operation aborted: file '{self._file_path}' is corrupted. "
+                f"The original file was preserved at '{self._corrupt_backup_path}'."
                 if self._corrupt_backup_path
-                else f"Operación abortada: el archivo '{self._file_path}' está corrupto para preservar el original."
+                else f"Operation aborted: file '{self._file_path}' is corrupted to preserve the original."
             )
             raise CorruptedProfileRepositoryError(msg)
 

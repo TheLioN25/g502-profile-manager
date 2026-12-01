@@ -121,8 +121,8 @@ class AutomationEngine:
         delay = min(60.0, float(2 ** min(self._apply_failures, 6)))
         self._next_apply_attempt = time.monotonic() + delay
         self._log(
-            f"         ADVERTENCIA: fallo al aplicar {label}. "
-            f"Reintento en {delay:.0f}s (intento {self._apply_failures})."
+            f"         WARNING: failed to apply {label}. "
+            f"Retrying in {delay:.0f}s (attempt {self._apply_failures})."
         )
 
     @property
@@ -157,7 +157,7 @@ class AutomationEngine:
             self._device_id = self._device_adapter.find_device(self._target_device_name)
 
         if not self._device_id:
-            self._log(f"Error: Dispositivo '{self._target_device_name}' no encontrado con ratbagctl.")
+            self._log(f"Error: Device '{self._target_device_name}' not found with ratbagctl.")
             return False
 
         if hasattr(self._device_adapter, "detect_device_variant"):
@@ -168,8 +168,8 @@ class AutomationEngine:
         if self._device_variant.capabilities.has_battery and hasattr(self._device_adapter, "get_cached_battery_level"):
             self._battery_level = self._device_adapter.get_cached_battery_level(self._device_id, ttl_seconds=30.0)
 
-        bat_str = f" [Batería: 🔋 {self._battery_level}%]" if self._battery_level is not None else ""
-        self._log(f"Dispositivo detectado: '{self._device_variant.name}' (libratbag ID: {self._device_id}){bat_str}")
+        bat_str = f" [Battery: 🔋 {self._battery_level}%]" if self._battery_level is not None else ""
+        self._log(f"Detected device: '{self._device_variant.name}' (libratbag ID: {self._device_id}){bat_str}")
 
         # Cache desktop entries
         self._desktop_entries_cache = [
@@ -340,10 +340,10 @@ class AutomationEngine:
             needs_apply = is_new_profile or hardware_drifted
             if needs_apply and self._should_attempt(target_profile.id):
                 if is_new_profile:
-                    self._log(f"\n[ACTIVO] Detectado: {detected_app_name} ({target_profile.application_id})")
-                    self._log(f"         Aplicando perfil: '{target_profile.name}' | DPI: {target_profile.dpi.dpi} | LED: {target_profile.led_color or 'N/A'}")
+                    self._log(f"\n[ACTIVE] Detected: {detected_app_name} ({target_profile.application_id})")
+                    self._log(f"         Applying profile: '{target_profile.name}' | DPI: {target_profile.dpi.dpi} | LED: {target_profile.led_color or 'N/A'}")
                 else:
-                    self._log(f"         [DRIFT] Ranura física desviada (slot {current_slot}). Restaurando ranura 0...")
+                    self._log(f"         [DRIFT] Physical slot drifted (slot {current_slot}). Restoring slot 0...")
 
                 success = self._apply_profile_to_device(
                     target_profile, diff_only=True, force_slot_switch=hardware_drifted
@@ -351,7 +351,7 @@ class AutomationEngine:
                 if success:
                     self._reset_apply_backoff()
                     if is_new_profile:
-                        self._log("         Perfil aplicado al ratón con éxito.")
+                        self._log("         Profile applied to mouse successfully.")
                         self._current_profile_id = target_profile.id
                         self._current_profile_updated_at = target_profile.updated_at
                         if self._notification_adapter and self._notification_adapter.enabled:
@@ -364,9 +364,9 @@ class AutomationEngine:
                         if self._on_profile_applied:
                             self._on_profile_applied(detected_app_name, target_profile)
                     else:
-                        self._log("         Ranura de hardware reajustada exitosamente a 0.")
+                        self._log("         Hardware slot successfully reset to 0.")
                 else:
-                    self._register_apply_failure(target_profile.id, f"el perfil '{target_profile.name}'")
+                    self._register_apply_failure(target_profile.id, f"profile '{target_profile.name}'")
         else:
             # Return to desktop profile if another profile was active
             if self._current_profile_id is not None:
@@ -382,7 +382,7 @@ class AutomationEngine:
 
                 self._profile_release_grace_until = 0.0
                 if self._should_attempt("desktop"):
-                    self._log("\n[DESK] Volviendo al modo escritorio...")
+                    self._log("\n[DESK] Returning to desktop mode...")
                     self.restore_desktop()
 
         return True
@@ -392,8 +392,8 @@ class AutomationEngine:
         self._stop_event.set()
         if restore_desktop_profile:
             if not self.restore_desktop(force=True):
-                self._log("       ADVERTENCIA: no se pudo restaurar el escritorio al detener el motor.")
-        self._log("Motor detenido limpiamente.")
+                self._log("       WARNING: could not restore desktop profile when stopping the engine.")
+        self._log("Engine stopped cleanly.")
 
     def run(self) -> None:
         """
@@ -403,8 +403,8 @@ class AutomationEngine:
             return
 
         self._stop_event.clear()
-        self._log(f"Motor iniciado con intervalo de {self._check_interval}s.")
-        self._log("Presiona Ctrl+C o invoca stop() para detener y restaurar el perfil de escritorio.\n")
+        self._log(f"Engine started with {self._check_interval}s interval.")
+        self._log("Press Ctrl+C or call stop() to stop and restore the desktop profile.\n")
 
         try:
             import signal
@@ -420,13 +420,13 @@ class AutomationEngine:
                 try:
                     self.step()
                 except Exception as ex:
-                    self._log(f"Advertencia en ciclo de supervisión: {ex}")
+                    self._log(f"Warning in monitoring loop: {ex}")
                 if self._stop_event.wait(timeout=self._check_interval):
                     stopped_by_sigterm = True
                     break
 
         except KeyboardInterrupt:
-            self._log("\nDeteniendo motor por teclado...")
+            self._log("\nStopping engine via keyboard interrupt...")
             stopped_by_keyboard = True
             self.stop(restore_desktop_profile=True)
             return
@@ -458,11 +458,11 @@ class AutomationEngine:
             label = f"slot {self._desktop_profile_slot}"
 
         if not restored:
-            self._register_apply_failure("desktop", f"el perfil de escritorio ({label})")
+            self._register_apply_failure("desktop", f"desktop profile ({label})")
             return False
 
         self._reset_apply_backoff()
-        self._log(f"       Perfil de escritorio ({label}) restaurado.")
+        self._log(f"       Desktop profile ({label}) restored.")
         self._current_profile_id = None
         self._current_profile_updated_at = None
         self._profile_release_grace_until = 0.0

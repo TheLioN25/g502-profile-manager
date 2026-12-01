@@ -34,18 +34,18 @@ class DpiConfiguration:
 
     def __post_init__(self):
         if not isinstance(self.dpi, int) or isinstance(self.dpi, bool):
-            raise TypeError("DPI debe ser un número entero.")
+            raise TypeError("DPI must be an integer.")
         if self.dpi < self.MIN_DPI or self.dpi > self.MAX_DPI:
             raise ValueError(
-                f"DPI fuera de rango permitido [{self.MIN_DPI}, {self.MAX_DPI}]: {self.dpi}"
+                f"DPI out of allowed range [{self.MIN_DPI}, {self.MAX_DPI}]: {self.dpi}"
             )
 
         if self.shift_dpi is not None:
             if not isinstance(self.shift_dpi, int) or isinstance(self.shift_dpi, bool):
-                raise TypeError("shift_dpi debe ser un número entero.")
+                raise TypeError("shift_dpi must be an integer.")
             if self.shift_dpi < self.MIN_DPI or self.shift_dpi > self.MAX_DPI:
                 raise ValueError(
-                    f"shift_dpi fuera de rango permitido [{self.MIN_DPI}, {self.MAX_DPI}]: {self.shift_dpi}"
+                    f"shift_dpi out of allowed range [{self.MIN_DPI}, {self.MAX_DPI}]: {self.shift_dpi}"
                 )
 
 
@@ -60,9 +60,9 @@ class Assignment:
 
     def __post_init__(self):
         if not isinstance(self.button, Button):
-            raise TypeError("button debe ser una instancia de Button.")
+            raise TypeError("button must be an instance of Button.")
         if not isinstance(self.action, Action):
-            raise TypeError("action debe ser una instancia de Action.")
+            raise TypeError("action must be an instance of Action.")
 
 
 VALID_LED_MODES: frozenset[str] = frozenset({"on", "breathing", "cycle", "off"})
@@ -171,7 +171,7 @@ class Profile:
         Update the profile name, ensuring it is not empty.
         """
         if not isinstance(new_name, str) or not new_name.strip():
-            raise ValueError("El nombre del perfil no puede estar vacío.")
+            raise ValueError("Profile name cannot be empty.")
         self._name = new_name.strip()
         self._touch()
 
@@ -193,11 +193,11 @@ class Profile:
             self._led_color = None
         else:
             if not isinstance(color, str):
-                raise TypeError("led_color debe ser una cadena de texto.")
+                raise TypeError("led_color must be a string.")
             color_clean = color.strip()
             if not re.match(r"^#[0-9a-fA-F]{6}$", color_clean):
                 raise ValueError(
-                    f"Formato de color inválido: '{color}'. Debe tener formato hexadecimal '#RRGGBB' (ej. '#00E5FF')."
+                    f"Invalid color format: '{color}'. Must be hexadecimal '#RRGGBB' (e.g. '#00E5FF')."
                 )
             self._led_color = color_clean.upper()
 
@@ -209,21 +209,21 @@ class Profile:
         Valid modes: 'on', 'breathing', 'cycle', 'off'.
         """
         if not isinstance(mode, str):
-            raise TypeError("led_mode debe ser una cadena de texto.")
+            raise TypeError("led_mode must be a string.")
         mode_clean = mode.strip().lower()
         if mode_clean not in VALID_LED_MODES:
             raise ValueError(
-                f"Modo de iluminación no soportado: '{mode}'. Modos válidos: {sorted(VALID_LED_MODES)}"
+                f"Unsupported lighting mode: '{mode}'. Valid modes: {sorted(VALID_LED_MODES)}"
             )
         self._led_mode = mode_clean
 
         if duration is not None:
             if not isinstance(duration, int) or isinstance(duration, bool):
-                raise TypeError("led_duration debe ser un número entero en milisegundos.")
+                raise TypeError("led_duration must be an integer in milliseconds.")
             if duration <= 0:
-                raise ValueError("led_duration debe ser un número entero positivo en milisegundos.")
+                raise ValueError("led_duration must be a positive integer in milliseconds.")
             if mode_clean not in ("breathing", "cycle"):
-                raise ValueError(f"led_duration no es aplicable al modo '{mode_clean}'.")
+                raise ValueError(f"led_duration is not applicable to mode '{mode_clean}'.")
             self._led_duration = duration
         elif mode_clean not in ("breathing", "cycle"):
             self._led_duration = None
@@ -240,14 +240,14 @@ class Profile:
         3. The action must belong to the same application as the profile.
         """
         if not isinstance(button, Button):
-            raise TypeError("button debe ser una instancia de Button.")
+            raise TypeError("button must be an instance of Button.")
         if not isinstance(action, Action):
-            raise TypeError("action debe ser una instancia de Action.")
+            raise TypeError("action must be an instance of Action.")
 
         if action.application_id != self._application_id:
             raise ValueError(
-                f"No se puede asignar una acción de '{action.application_id}' "
-                f"en un perfil perteneciente a '{self._application_id}'."
+                f"Cannot assign an action from '{action.application_id}' "
+                f"to a profile belonging to '{self._application_id}'."
             )
 
         # Invariant 1: If the action was already on another button, free that button
@@ -325,5 +325,5 @@ class Profile:
     @staticmethod
     def _validate_application_id(application_id: str) -> str:
         if not isinstance(application_id, str) or not application_id.strip():
-            raise ValueError("application_id no puede estar vacío.")
+            raise ValueError("application_id cannot be empty.")
         return application_id.strip()

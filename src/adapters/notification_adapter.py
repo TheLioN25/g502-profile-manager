@@ -78,7 +78,7 @@ class DesktopNotificationAdapter:
             from gi.repository import Gio
             self._dbus_conn = Gio.bus_get_sync(Gio.BusType.SESSION, None)
         except Exception as e:
-            logger.debug("No se pudo obtener conexión Gio D-Bus para notificaciones: %s", e)
+            logger.debug("Could not obtain Gio D-Bus connection for notifications: %s", e)
             self._dbus_conn = None
         return self._dbus_conn
 
@@ -104,7 +104,7 @@ class DesktopNotificationAdapter:
         # 1. Circuit Breaker: suppress if the circuit is open
         if not force and now < self._circuit_open_until:
             logger.warning(
-                "Notificación OSD suprimida por Cortacircuitos (abierto por %.1fs más)",
+                "OSD notification suppressed by Circuit Breaker (open for %.1fs more)",
                 self._circuit_open_until - now,
             )
             return False
@@ -113,7 +113,7 @@ class DesktopNotificationAdapter:
         key = (title, body)
         if not force and self._last_notification_key == key:
             if (now - self._last_notification_time) < self._debounce_window_sec:
-                logger.debug("Notificación duplicada suprimida por debounce (%s)", key)
+                logger.debug("Duplicate notification suppressed by debounce (%s)", key)
                 return True
 
         # 3. Burst control for the circuit breaker
@@ -124,7 +124,7 @@ class DesktopNotificationAdapter:
             if len(self._notification_timestamps) >= self._max_burst_count:
                 self._circuit_open_until = now + self._circuit_cooldown_sec
                 logger.warning(
-                    "Cortacircuitos OSD activado: %d notificaciones en %.1fs. Modo silencioso temporal por %.1fs.",
+                    "OSD Circuit Breaker tripped: %d notifications in %.1fs. Temporary silent mode for %.1fs.",
                     len(self._notification_timestamps),
                     self._burst_window_sec,
                     self._circuit_cooldown_sec,
@@ -143,7 +143,7 @@ class DesktopNotificationAdapter:
                 self._custom_dbus_call(title, body, app_icon, timeout_ms, synchronous_id)
                 return True
             except Exception as e:
-                logger.debug("Fallo en llamada personalizada a D-Bus: %s", e)
+                logger.debug("Custom D-Bus call failed: %s", e)
         else:
             conn = self._get_dbus_connection()
             if conn is not None:
@@ -183,7 +183,7 @@ class DesktopNotificationAdapter:
                     )
                     return True
                 except Exception as e:
-                    logger.debug("Error enviando notificación vía Gio D-Bus: %s", e)
+                    logger.debug("Error sending notification via Gio D-Bus: %s", e)
 
         # 2. Secondary fallback via notify-send command
         try:
@@ -201,10 +201,10 @@ class DesktopNotificationAdapter:
             res = self._runner(cmd, capture_output=True, text=True, timeout=1.0)
             return getattr(res, "returncode", 0) == 0
         except subprocess.TimeoutExpired:
-            logger.debug("notify-send excedió 1s; notificación descartada.")
+            logger.debug("notify-send exceeded 1s; notification discarded.")
             return False
         except Exception as e:
-            logger.debug("Error ejecutando fallback notify-send: %s", e)
+            logger.debug("Error executing notify-send fallback: %s", e)
             return False
 
     def notify_profile_switched(
