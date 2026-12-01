@@ -1,85 +1,85 @@
 {
   "application_id": "desktop:general",
-  "name": "Escritorio y Productividad",
-  "description": "Atajos generales para navegación, oficina y multimedia en Linux.",
+  "name": "Desktop & Productivity",
+  "description": "General shortcuts for navigation, office, and media on Linux.",
   "actions": [
     {
       "action_id": "gen_copy",
-      "name": "Copiar",
-      "category": "Portapapeles",
-      "description": "Copiar selección al portapapeles (Ctrl+C)",
+      "name": "Copy",
+      "category": "Clipboard",
+      "description": "Copy selection to clipboard (Ctrl+C)",
       "binding_type": "macro",
       "binding_value": "ctrl+c"
     },
     {
       "action_id": "gen_paste",
-      "name": "Pegar",
-      "category": "Portapapeles",
-      "description": "Pegar contenido del portapapeles (Ctrl+V)",
+      "name": "Paste",
+      "category": "Clipboard",
+      "description": "Paste content from clipboard (Ctrl+V)",
       "binding_type": "macro",
       "binding_value": "ctrl+v"
     },
     {
       "action_id": "gen_cut",
-      "name": "Cortar",
-      "category": "Portapapeles",
-      "description": "Cortar selección al portapapeles (Ctrl+X)",
+      "name": "Cut",
+      "category": "Clipboard",
+      "description": "Cut selection to clipboard (Ctrl+X)",
       "binding_type": "macro",
       "binding_value": "ctrl+x"
     },
     {
       "action_id": "gen_undo",
-      "name": "Deshacer",
-      "category": "Portapapeles",
-      "description": "Deshacer última acción (Ctrl+Z)",
+      "name": "Undo",
+      "category": "Clipboard",
+      "description": "Undo last action (Ctrl+Z)",
       "binding_type": "macro",
       "binding_value": "ctrl+z"
     },
     {
       "action_id": "gen_redo",
-      "name": "Rehacer",
-      "category": "Portapapeles",
-      "description": "Rehacer última acción deshecha (Ctrl+Y)",
+      "name": "Redo",
+      "category": "Clipboard",
+      "description": "Redo last undone action (Ctrl+Y)",
       "binding_type": "macro",
       "binding_value": "ctrl+y"
     },
     {
       "action_id": "gen_next_tab",
-      "name": "Pestaña Siguiente",
-      "category": "Navegación",
-      "description": "Avanzar a la siguiente pestaña en navegador o IDE (Ctrl+Tab)",
+      "name": "Next Tab",
+      "category": "Navigation",
+      "description": "Switch to next tab in browser or IDE (Ctrl+Tab)",
       "binding_type": "macro",
       "binding_value": "ctrl+tab"
     },
     {
       "action_id": "gen_prev_tab",
-      "name": "Pestaña Anterior",
-      "category": "Navegación",
-      "description": "Retroceder a la pestaña anterior (Ctrl+Shift+Tab)",
+      "name": "Previous Tab",
+      "category": "Navigation",
+      "description": "Switch to previous tab (Ctrl+Shift+Tab)",
       "binding_type": "macro",
       "binding_value": "ctrl+shift+tab"
     },
     {
       "action_id": "gen_close_tab",
-      "name": "Cerrar Pestaña",
-      "category": "Navegación",
-      "description": "Cerrar la pestaña activa (Ctrl+W)",
+      "name": "Close Tab",
+      "category": "Navigation",
+      "description": "Close the active tab (Ctrl+W)",
       "binding_type": "macro",
       "binding_value": "ctrl+w"
     },
     {
       "action_id": "gen_vol_mute",
-      "name": "Silenciar Audio",
+      "name": "Mute Audio",
       "category": "Multimedia",
-      "description": "Alternar silencio del volumen maestro",
+      "description": "Toggle master volume mute",
       "binding_type": "special",
       "binding_value": "mute"
     },
     {
       "action_id": "gen_play_pause",
-      "name": "Reproducir / Pausar",
+      "name": "Play / Pause",
       "category": "Multimedia",
-      "description": "Alternar reproducción de música o video",
+      "description": "Toggle music or video playback",
       "binding_type": "special",
       "binding_value": "play-pause"
     }

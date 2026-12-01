@@ -715,7 +715,7 @@ class MainWindow(Adw.ApplicationWindow):
         btn_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
         btn_box.set_halign(Gtk.Align.START)
         for hex_code, name in QUICK_COLORS:
-            btn = Gtk.Button(tooltip_text=f"{name} ({hex_code})")
+            btn = Gtk.Button(tooltip_text=f"{_(name)} ({hex_code})")
             btn.add_css_class("quick-color-btn")
 
             # Colored swatch inside the button
@@ -1832,9 +1832,9 @@ class MainWindow(Adw.ApplicationWindow):
             if self._selected_app:
                 self._window_title.set_subtitle(f"ID: {self._selected_app.application_id}")
             else:
-                self._window_title.set_subtitle("Selecciona una aplicación")
+                self._window_title.set_subtitle(_("Selecciona una aplicación"))
         else:
-            self._window_title.set_subtitle("⚡ Modo Escritorio (Perfil por defecto)")
+            self._window_title.set_subtitle(_("⚡ Modo Escritorio (Perfil por defecto)"))
         self._sync_tray()
         return False
 
@@ -1848,7 +1848,7 @@ class MainWindow(Adw.ApplicationWindow):
     def _sync_tray(self):
         if not hasattr(self, "_tray") or self._tray is None:
             return
-        prof_name = self._current_profile.name if self._current_profile else "Escritorio"
+        prof_name = self._current_profile.name if self._current_profile else _("Escritorio")
         app_name = _(self._selected_app.name) if self._selected_app and self._selected_app.application_id == "desktop:general" else (self._selected_app.name if self._selected_app else _("Sistema"))
         dpi = self._current_profile.dpi.dpi if self._current_profile else 1200
         auto_active = self._auto_switch.get_active() if hasattr(self, "_auto_switch") else False

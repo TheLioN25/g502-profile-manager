@@ -177,13 +177,13 @@ class TestApplicationDiscoveryAdapter(unittest.TestCase):
         apps = self.adapter.discover_all_applications()
         self.assertGreaterEqual(len(apps), 1)
         self.assertEqual(apps[0].application_id, "desktop:general")
-        self.assertEqual(apps[0].name, "Escritorio / Sistema")
+        self.assertEqual(apps[0].name, "Desktop / System")
 
     def test_get_application_by_id_desktop_general(self):
         app = self.adapter.get_application_by_id("desktop:general")
         self.assertIsNotNone(app)
         self.assertEqual(app.application_id, "desktop:general")
-        self.assertEqual(app.name, "Escritorio / Sistema")
+        self.assertEqual(app.name, "Desktop / System")
 
     def test_extract_steam_app_id_variants(self):
         # 1. Standard reaper process

@@ -213,5 +213,27 @@ class TestI18n(unittest.TestCase):
             self.assertIn("G502 Profile Manager - Status", out_en.getvalue())
             self.assertIn("No G502 mouse detected", out_en.getvalue())
 
+    def test_all_source_i18n_keys_exist_in_translations_en(self):
+        """Verify via AST that every literal _(...) call in src/ has an entry in TRANSLATIONS_EN."""
+        import ast
+
+        src_root = Path(__file__).resolve().parent.parent / "src"
+        used_keys: set[str] = set()
+        for py_file in sorted(src_root.rglob("*.py")):
+            tree = ast.parse(py_file.read_text(encoding="utf-8"))
+            for node in ast.walk(tree):
+                if (
+                    isinstance(node, ast.Call)
+                    and isinstance(node.func, ast.Name)
+                    and node.func.id == "_"
+                    and node.args
+                    and isinstance(node.args[0], ast.Constant)
+                    and isinstance(node.args[0].value, str)
+                ):
+                    used_keys.add(node.args[0].value)
+
+        missing = sorted(used_keys - set(i18n.TRANSLATIONS_EN.keys()))
+        self.assertEqual(missing, [], f"Missing TRANSLATIONS_EN keys: {missing}")
+
 if __name__ == "__main__":
     unittest.main()
