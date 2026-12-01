@@ -21,17 +21,17 @@ from i18n import _
 
 
 BUTTON_METADATA: dict[str, dict[str, str | int]] = {
-    "LEFT": {"name": "Clic Izquierdo", "side": "left_top"},
-    "RIGHT": {"name": "Clic Derecho", "side": "right_top"},
-    "MIDDLE": {"name": "Clic Rueda", "side": "center_wheel"},
-    "WHEEL_LEFT": {"name": "Rueda Izq.", "side": "wheel_tilt_l"},
-    "WHEEL_RIGHT": {"name": "Rueda Der.", "side": "wheel_tilt_r"},
-    "G8": {"name": "Botón G8 (DPI Up)", "side": "left"},
-    "G7": {"name": "Botón G7 (DPI Down)", "side": "left"},
-    "G5": {"name": "Botón G5 (Delantero)", "side": "left"},
-    "G4": {"name": "Botón G4 (Trasero)", "side": "left"},
-    "SNIPER": {"name": "Botón SNIPER", "side": "left"},
-    "G9": {"name": "Botón G9 (Perfil)", "side": "right"},
+    "LEFT": {"name": "Left Click", "side": "left_top"},
+    "RIGHT": {"name": "Right Click", "side": "right_top"},
+    "MIDDLE": {"name": "Middle Click (Wheel)", "side": "center_wheel"},
+    "WHEEL_LEFT": {"name": "Wheel Left", "side": "wheel_tilt_l"},
+    "WHEEL_RIGHT": {"name": "Wheel Right", "side": "wheel_tilt_r"},
+    "G8": {"name": "Button G8 (DPI Up)", "side": "left"},
+    "G7": {"name": "Button G7 (DPI Down)", "side": "left"},
+    "G5": {"name": "Button G5 (Forward)", "side": "left"},
+    "G4": {"name": "Button G4 (Back)", "side": "left"},
+    "SNIPER": {"name": "SNIPER Button", "side": "left"},
+    "G9": {"name": "Button G9 (Profile)", "side": "right"},
 }
 
 
@@ -823,7 +823,7 @@ class G502MouseDiagram(Gtk.DrawingArea):
                 txt = f"[{action.binding_value}] {name_disp}"
             else:
                 cr.set_source_rgba(0.60, 0.65, 0.72, 0.50)
-                txt = _("Sin asignar")
+                txt = _('Unassigned')
 
             cr.move_to(tag_x + 10, tag_y + 19.5)
             cr.show_text(txt)
@@ -861,5 +861,5 @@ class G502MouseDiagram(Gtk.DrawingArea):
         btn_id = self._find_hit_button(x, y)
         if btn_id and self._on_button_clicked:
             meta = BUTTON_METADATA.get(btn_id)
-            btn_name = _(str(meta["name"])) if meta else f"{_('Botón')} {btn_id}"
+            btn_name = _(str(meta["name"])) if meta else f"{_('Button')} {btn_id}"
             self._on_button_clicked(btn_id, btn_name)

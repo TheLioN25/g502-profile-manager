@@ -34,7 +34,7 @@ class ActionPickerDialog(Adw.Window):
         on_action_selected: Callable[[Action | None], None],
     ):
         super().__init__(
-            title=f"{_('Asignar')} {_(button_name)}",
+            title=f"{_('Assign')} {_(button_name)}",
             transient_for=parent_window,
             modal=True,
             default_width=460,
@@ -55,12 +55,12 @@ class ActionPickerDialog(Adw.Window):
         header = Adw.HeaderBar()
         title_widget = Adw.WindowTitle(
             title=_(button_name),
-            subtitle=f"{_('Catálogo de')} {app_name}",
+            subtitle=f"{_('Catalog for')} {app_name}",
         )
         header.set_title_widget(title_widget)
 
         # Clear assignment button in header
-        clear_btn = Gtk.Button(label=_("Quitar Asignación"))
+        clear_btn = Gtk.Button(label=_('Remove Assignment'))
         clear_btn.add_css_class("destructive-action")
         clear_btn.connect("clicked", self._on_clear_clicked)
         header.pack_start(clear_btn)
@@ -74,7 +74,7 @@ class ActionPickerDialog(Adw.Window):
         search_box.set_margin_top(12)
         search_box.set_margin_bottom(8)
 
-        self._search_entry = Gtk.SearchEntry(placeholder_text=_("Buscar acción o habilidad..."))
+        self._search_entry = Gtk.SearchEntry(placeholder_text=_('Search action or ability...'))
         self._search_entry.set_hexpand(True)
         self._search_entry.connect("search-changed", self._on_search_changed)
         search_box.append(self._search_entry)
@@ -95,15 +95,15 @@ class ActionPickerDialog(Adw.Window):
 
         # Bottom group: Custom key assignment
         custom_group = Adw.PreferencesGroup(
-            title=_("Asignación Personalizada"),
-            description=_("Asigna directamente cualquier tecla del teclado"),
+            title=_('Custom Assignment'),
+            description=_('Directly assign any keyboard key'),
         )
-        custom_row = Adw.ActionRow(title=_("Tecla o atajo"))
-        self._custom_key_entry = Gtk.Entry(placeholder_text=_("ej: e, 1, space, leftctrl"))
+        custom_row = Adw.ActionRow(title=_('Key or shortcut'))
+        self._custom_key_entry = Gtk.Entry(placeholder_text=_('e.g.: e, 1, space, leftctrl'))
         self._custom_key_entry.set_valign(Gtk.Align.CENTER)
         self._custom_key_entry.connect("activate", self._on_custom_key_applied)
 
-        apply_custom_btn = Gtk.Button(label=_("Asignar"))
+        apply_custom_btn = Gtk.Button(label=_('Assign'))
         apply_custom_btn.set_valign(Gtk.Align.CENTER)
         apply_custom_btn.add_css_class("suggested-action")
         apply_custom_btn.connect("clicked", self._on_custom_key_applied)
@@ -147,7 +147,7 @@ class ActionPickerDialog(Adw.Window):
             self._pref_page.add(group)
 
             for action in actions:
-                sub_text = _(action.description) if action.description else f"{_('Comando:')} {action.binding_type} [{action.binding_value}]"
+                sub_text = _(action.description) if action.description else f"{_('Command:')} {action.binding_type} [{action.binding_value}]"
                 row = Adw.ActionRow(
                     title=_(action.name),
                     subtitle=sub_text,
@@ -161,7 +161,7 @@ class ActionPickerDialog(Adw.Window):
                 row.add_suffix(badge)
 
                 # Direct assign button
-                select_btn = Gtk.Button(label=_("Asignar"))
+                select_btn = Gtk.Button(label=_('Assign'))
                 select_btn.set_valign(Gtk.Align.CENTER)
                 select_btn.add_css_class("suggested-action")
                 select_btn.connect("clicked", self._make_select_handler(action))
@@ -191,9 +191,9 @@ class ActionPickerDialog(Adw.Window):
 
         action = Action(
             action_id=f"custom_{text.casefold()}",
-            name=f"{_('Tecla')} {text.upper()}",
+            name=f"{_('Key')} {text.upper()}",
             application_id=self._app_id,
-            description=_("Tecla asignada manualmente"),
+            description=_('Manually assigned key'),
             binding_type="key",
             binding_value=text,
             category="Personalizado",
@@ -229,7 +229,7 @@ class NewProfileDialog(Adw.Window):
         on_profile_created: Callable[[str], None],
     ):
         super().__init__(
-            title=_("Nuevo Perfil"),
+            title=_('New Profile'),
             transient_for=parent_window,
             modal=True,
             default_width=380,
@@ -241,14 +241,14 @@ class NewProfileDialog(Adw.Window):
         self.set_content(main_box)
 
         header = Adw.HeaderBar()
-        title_widget = Adw.WindowTitle(title=_("Crear Nuevo Perfil"), subtitle=app_name)
+        title_widget = Adw.WindowTitle(title=_('Create New Profile'), subtitle=app_name)
         header.set_title_widget(title_widget)
 
-        cancel_btn = Gtk.Button(label=_("Cancelar"))
+        cancel_btn = Gtk.Button(label=_('Cancel'))
         cancel_btn.connect("clicked", lambda _: self.close())
         header.pack_start(cancel_btn)
 
-        create_btn = Gtk.Button(label=_("Crear"))
+        create_btn = Gtk.Button(label=_('Create'))
         create_btn.add_css_class("suggested-action")
         create_btn.connect("clicked", self._on_create_clicked)
         header.pack_end(create_btn)
@@ -258,13 +258,13 @@ class NewProfileDialog(Adw.Window):
         # Form
         pref_page = Adw.PreferencesPage()
         pref_group = Adw.PreferencesGroup(
-            title=_("Detalles del Perfil"),
-            description=_("Ingresa un nombre descriptivo para esta configuración."),
+            title=_('Profile Details'),
+            description=_('Enter a descriptive name for this configuration.'),
         )
         pref_page.add(pref_group)
 
-        self._entry_row = Adw.EntryRow(title=_("Nombre del Perfil"))
-        self._entry_row.set_text(f"{app_name} {_('Alternativo')}")
+        self._entry_row = Adw.EntryRow(title=_('Profile Name'))
+        self._entry_row.set_text(f"{app_name} {_('Alternative')}")
         self._entry_row.connect("entry-activated", lambda _: self._on_create_clicked(None))
         pref_group.add(self._entry_row)
 

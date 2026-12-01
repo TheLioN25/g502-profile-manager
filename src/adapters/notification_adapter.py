@@ -219,7 +219,7 @@ class DesktopNotificationAdapter:
         Notify the user that a profile was activated for an application or game.
         """
         title = f"🎯 {app_name}"
-        body = f"{_('Perfil:')} {profile_name}  •  {dpi:,} DPI"
+        body = f"{_('Profile:')} {profile_name}  •  {dpi:,} DPI"
         return self.send_notification(
             title=title,
             body=body,
@@ -232,8 +232,8 @@ class DesktopNotificationAdapter:
         """
         Notify that the standard desktop profile was restored.
         """
-        title = f"🖥️ {_('Modo Escritorio')}"
-        body = f"{_('Perfil de escritorio restaurado')}"
+        title = f"🖥️ {_('Desktop Mode')}"
+        body = f"{_('Desktop profile restored')}"
         if dpi:
             body += f"  •  {dpi:,} DPI"
         return self.send_notification(

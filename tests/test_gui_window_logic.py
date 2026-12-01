@@ -533,19 +533,19 @@ class TestGuiLogic(unittest.TestCase):
         try:
             # 1. Test ActionPickerDialog in English
             categories = {
-                "Portapapeles": [
-                    Action(action_id="gen_copy", name="Copiar", application_id="desktop:general", description="Copiar selección al portapapeles (Ctrl+C)", binding_type="macro", binding_value="ctrl+c"),
-                    Action(action_id="gen_paste", name="Pegar", application_id="desktop:general", description="Pegar contenido del portapapeles (Ctrl+V)", binding_type="macro", binding_value="ctrl+v"),
+                "Clipboard": [
+                    Action(action_id="gen_copy", name="Copy", application_id="desktop:general", description="Copy selection to clipboard (Ctrl+C)", binding_type="macro", binding_value="ctrl+c"),
+                    Action(action_id="gen_paste", name="Paste", application_id="desktop:general", description="Paste content from clipboard (Ctrl+V)", binding_type="macro", binding_value="ctrl+v"),
                 ],
-                "Navegación": [
-                    Action(action_id="gen_next_tab", name="Pestaña Siguiente", application_id="desktop:general", description="Avanzar a la siguiente pestaña en navegador o IDE (Ctrl+Tab)", binding_type="macro", binding_value="ctrl+tab"),
+                "Navigation": [
+                    Action(action_id="gen_next_tab", name="Next Tab", application_id="desktop:general", description="Advance to next tab in browser or IDE (Ctrl+Tab)", binding_type="macro", binding_value="ctrl+tab"),
                 ],
             }
 
             dialog = ActionPickerDialog(
                 parent_window=Gtk.Window(),
                 button_id="G5",
-                button_name="Botón G5 (Lateral Delantero)",
+                button_name="Button G5 (Front Side)",
                 app_id="desktop:general",
                 app_name="Desktop",
                 categories=categories,
