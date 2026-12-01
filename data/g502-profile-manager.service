@@ -1,5 +1,5 @@
 [Unit]
-Description=G502 Profile Manager - Demonio de automatización en segundo plano
+Description=G502 Profile Manager - Background automation daemon
 Documentation=https://github.com/TheLioN25/g502-profile-manager
 After=default.target
 

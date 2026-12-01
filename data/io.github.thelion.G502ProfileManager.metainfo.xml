@@ -4,18 +4,18 @@
   <metadata_license>CC0-1.0</metadata_license>
   <project_license>MIT</project_license>
   <name>G502 Profile Manager</name>
-  <summary>Administrador avanzado de perfiles y automatización reactiva para Logitech G502 HERO en Linux</summary>
+  <summary>Advanced profile manager and reactive automation for Logitech G502 HERO on Linux</summary>
   <description>
     <p>
-      G502 Profile Manager es una aplicación gráfica moderna y nativa construida con GTK4 y Libadwaita
-      para configurar botones, macros, sensibilidades (DPI) y zonas de iluminación LED en el ratón Logitech G502 HERO.
+      G502 Profile Manager is a modern, native graphical application built with GTK4 and Libadwaita
+      to configure buttons, macros, DPI sensitivities, and LED lighting zones on the Logitech G502 HERO mouse.
     </p>
-    <p>Características principales:</p>
+    <p>Key features:</p>
     <ul>
-      <li>Plano interactivo vectorial del ratón renderizado en tiempo real con Cairo Canvas.</li>
-      <li>Conmutación reactiva automática de perfiles según el videojuego o aplicación activa en el sistema.</li>
-      <li>Integración completa en la bandeja del sistema (StatusNotifierItem) con tooltips dinámicos.</li>
-      <li>Aislamiento de perfiles para evitar contaminación de teclas en la memoria física del hardware.</li>
+      <li>Real-time interactive vector mouse diagram rendered with Cairo Canvas.</li>
+      <li>Automatic reactive profile switching based on the active game or application on the system.</li>
+      <li>Full system tray integration (StatusNotifierItem) with dynamic tooltips.</li>
+      <li>Profile isolation to prevent key leakage in physical hardware memory.</li>
     </ul>
   </description>
   <launchable type="desktop-id">io.github.thelion.G502ProfileManager.desktop</launchable>
@@ -34,32 +34,32 @@
   <releases>
     <release version="1.0.0" date="2026-11-22">
       <description>
-        <p>Lanzamiento oficial v1.0.0: Rediseño visual futurista Stark Tech con doble acento de energía intercambiable (Carmesí Iron Man / Cian J.A.R.V.I.S.) y persistencia atómica en disco, blindaje al 100% de la arquitectura contra mutaciones (28/28 módulos y 287 pruebas unitarias), tipografía moderna Plus Jakarta Sans con degradación nativa, panel divisor redimensionable en barra lateral, nuevo icono oficial de armadura carmesí e integración pulida en escritorio KDE Plasma / GNOME.</p>
+        <p>Official v1.0.0 release: Futuristic Stark Tech visual redesign with switchable dual energy accents (Iron Man Crimson / J.A.R.V.I.S. Cyan) and atomic disk persistence, 100% mutation-hardened architecture (28/28 modules and 287 unit tests), modern Plus Jakarta Sans typography with native fallback, resizable sidebar split pane, new official crimson armor icon, and polished KDE Plasma / GNOME desktop integration.</p>
       </description>
     </release>
     <release version="0.6.2" date="2026-11-22">
       <description>
-        <p>Blindaje exhaustivo contra mutaciones en entidades de dominio (Action, DeviceCapabilities, DpiConfiguration, Assignment) y módulos de interfaz gráfica (ciclo do_activate, ActionPickerDialog y NewProfileDialog), alcanzando 277 pruebas unitarias automatizadas al 100% OK.</p>
+        <p>Comprehensive mutation hardening for domain entities (Action, DeviceCapabilities, DpiConfiguration, Assignment) and GUI modules (do_activate lifecycle, ActionPickerDialog, and NewProfileDialog), reaching 277 automated unit tests at 100% OK.</p>
       </description>
     </release>
     <release version="0.6.1" date="2026-11-19">
       <description>
-        <p>Soporte Wine/Proton avanzado (preset Soulframe y resolución de ejecutables secundarios), parser binario de accesos directos de Steam (shortcuts.vdf), mitigación de parpadeos con ventana anti-flapping y blindaje exhaustivo de adaptadores mediante pruebas de mutación (100% score).</p>
+        <p>Advanced Wine/Proton support (Soulframe preset and secondary executable resolution), binary Steam shortcut parser (shortcuts.vdf), anti-flapping flicker mitigation window, and comprehensive adapter hardening via mutation testing (100% score).</p>
       </description>
     </release>
     <release version="0.5.0" date="2026-10-12">
       <description>
-        <p>Remasterización completa del esquema vectorial interactivo 3D con Cairo Canvas, líneas guía ortogonales a 45° sin cruces, optimizaciones críticas de ciclo de vida del hardware (escrituras diferenciales y cierre instantáneo) y cobertura bilingüe 100% de botones y acciones.</p>
+        <p>Complete remaster of the 3D interactive vector diagram with Cairo Canvas, non-crossing 45° orthogonal leader lines, critical hardware lifecycle optimizations (differential writes and instant shutdown), and 100% bilingual coverage of buttons and actions.</p>
       </description>
     </release>
     <release version="0.4.0" date="2026-10-07">
       <description>
-        <p>Soporte ampliado para la familia Logitech G502, internacionalización completa (ES/EN), detección automática regional y refinamiento visual del banner en la vista de botones.</p>
+        <p>Expanded support for the Logitech G502 family, full internationalization (ES/EN), automatic regional detection, and visual refinement of the button view banner.</p>
       </description>
     </release>
     <release version="0.3.0" date="2026-09-30">
       <description>
-        <p>Versión inicial con interfaz GTK4 / Libadwaita, soporte D-Bus y mitigación de modificadores pegados.</p>
+        <p>Initial release with GTK4 / Libadwaita interface, D-Bus support, and sticky modifier mitigation.</p>
       </description>
     </release>
   </releases>
