@@ -71,8 +71,8 @@ class TrayIndicator:
         self._is_registered: bool = False
 
         self._icon_name: str = "io.github.thelion.G502ProfileManager"
-        self._profile_name: str = _("Escritorio / Sistema")
-        self._app_name: str = _("Escritorio")
+        self._profile_name: str = _('Desktop / System')
+        self._app_name: str = _('Desktop')
         self._dpi: int = 1200
         self._auto_active: bool = False
         self._battery_level: int | None = None
@@ -197,7 +197,7 @@ class TrayIndicator:
         elif prop_name == "Menu":
             return GLib.Variant("o", "/NO_DBUSMENU")
         elif prop_name == "ToolTip":
-            auto_str = _("Auto: Activo") if self._auto_active else _("Auto: Inactivo")
+            auto_str = _('Auto: Active') if self._auto_active else _('Auto: Inactive')
             title = f"G502: {self._profile_name}"
             bat_str = f" | 🔋 {self._battery_level}%" if self._battery_level is not None else ""
             desc = f"{self._app_name} | {self._dpi} DPI{bat_str} | {auto_str}"

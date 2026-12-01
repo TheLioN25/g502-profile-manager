@@ -41,50 +41,52 @@ class TestI18n(unittest.TestCase):
         set_language("es", persist=False)
         shutil.rmtree(self.temp_dir, ignore_errors=True)
 
-    def test_default_language_is_spanish(self):
-        self.assertEqual(get_language(), "es")
-        self.assertEqual(_("Aplicar al Ratón"), "Aplicar al Ratón")
-        self.assertEqual(_("Guardar"), "Guardar")
-
-    def test_translation_to_english(self):
+    def test_default_language_is_english(self):
         set_language("en", persist=False)
         self.assertEqual(get_language(), "en")
-        self.assertEqual(_("Aplicar al Ratón"), "Apply to Mouse")
-        self.assertEqual(_("Guardar"), "Save")
-        self.assertEqual(_("Auto-Perfil"), "Auto-Profile")
-        self.assertEqual(_("Buscando mouse..."), "Searching for mouse...")
-        self.assertEqual(_("Sensibilidad DPI"), "DPI Sensitivity")
-        self.assertEqual(_("Iluminación LED"), "LED Lighting")
-        self.assertEqual(_("Dar Feedback / Reportar"), "Give Feedback / Report")
+        self.assertEqual(i18n.DEFAULT_LANGUAGE, "en")
+        self.assertEqual(_("Apply to Mouse"), "Apply to Mouse")
+        self.assertEqual(_("Save"), "Save")
+
+    def test_translation_to_spanish(self):
+        set_language("es", persist=False)
+        self.assertEqual(get_language(), "es")
+        self.assertEqual(_("Apply to Mouse"), "Aplicar al Ratón")
+        self.assertEqual(_("Save"), "Guardar")
+        self.assertEqual(_("Auto-Profile"), "Auto-Perfil")
+        self.assertEqual(_("Searching for mouse..."), "Buscando mouse...")
+        self.assertEqual(_("DPI Sensitivity"), "Sensibilidad DPI")
+        self.assertEqual(_("LED Lighting"), "Iluminación LED")
+        self.assertEqual(_("Give Feedback / Report"), "Dar Feedback / Reportar")
 
         # [M-01, M-02, M-03, M-04] Validate bilingual strings with 'or' conjunctions
         self.assertEqual(
-            _("Conmutación automática de perfiles según el juego o aplicación activa"),
-            "Automatic profile switching based on active game or application",
+            _("Automatic profile switching based on active game or application"),
+            "Conmutación automática de perfiles según el juego o aplicación activa",
         )
         self.assertEqual(
-            _("Duración de cada pulsación o ciclo de color"),
-            "Duration of each pulse or color cycle",
+            _("Duration of each pulse or color cycle"),
+            "Duración de cada pulsación o ciclo de color",
         )
         self.assertEqual(
-            _("Avanzar a la siguiente pestaña en navegador o IDE (Ctrl+Tab)"),
-            "Advance to next tab in browser or IDE (Ctrl+Tab)",
+            _("Advance to next tab in browser or IDE (Ctrl+Tab)"),
+            "Avanzar a la siguiente pestaña en navegador o IDE (Ctrl+Tab)",
         )
         self.assertEqual(
-            _("Alternar reproducción de música o video"),
-            "Toggle music or video playback",
+            _("Toggle music or video playback"),
+            "Alternar reproducción de música o video",
         )
 
     def test_untranslated_key_returns_original(self):
-        set_language("en", persist=False)
-        unknown = "Texto sin traducción alguna"
+        set_language("es", persist=False)
+        unknown = "Untranslated arbitrary text"
         self.assertEqual(_(unknown), unknown)
         self.assertEqual(gettext(unknown), unknown)
 
     def test_invalid_language_falls_back_to_default(self):
         set_language("fr", persist=False)
-        self.assertEqual(get_language(), "es")
-        self.assertEqual(_("Guardar"), "Guardar")
+        self.assertEqual(get_language(), "en")
+        self.assertEqual(_("Save"), "Save")
 
     def test_available_languages_catalog(self):
         langs = get_available_languages()
@@ -105,7 +107,9 @@ class TestI18n(unittest.TestCase):
         # Create a new independent instance and verify it loads "en"
         new_manager = I18nManager(preferences_file=self.pref_file)
         self.assertEqual(new_manager.get_language(), "en")
-        self.assertEqual(new_manager.translate("Guardar"), "Save")
+        self.assertEqual(new_manager.translate("Save"), "Save")
+        new_manager.set_language("es", persist=False)
+        self.assertEqual(new_manager.translate("Save"), "Guardar")
 
     def test_language_change_callbacks(self):
         notified = []
@@ -131,24 +135,24 @@ class TestI18n(unittest.TestCase):
 
 
     def test_lighting_and_feedback_translations(self):
-        set_language("en", persist=False)
-        self.assertEqual(_("Colores Calibrados G502:"), "Calibrated G502 Colors:")
-        self.assertEqual(_("Selector de color interactivo"), "Interactive color picker")
-        self.assertEqual(_("1s (Rápido)"), "1s (Fast)")
+        set_language("es", persist=False)
+        self.assertEqual(_("Calibrated G502 Colors:"), "Colores Calibrados G502:")
+        self.assertEqual(_("Interactive color picker"), "Selector de color interactivo")
+        self.assertEqual(_("1s (Fast)"), "1s (Rápido)")
         self.assertEqual(_("2s (Normal)"), "2s (Normal)")
-        self.assertEqual(_("3s (Suave)"), "3s (Smooth)")
-        self.assertEqual(_("5s (Lento)"), "5s (Slow)")
+        self.assertEqual(_("3s (Smooth)"), "3s (Suave)")
+        self.assertEqual(_("5s (Slow)"), "5s (Lento)")
         self.assertEqual(_("10s (Relax)"), "10s (Relax)")
         self.assertEqual(
-            _("Personaliza el modo, color y efectos del logotipo G e indicadores DPI ({zones} zonas)").format(zones=2),
-            "Customize mode, color and effects of the G logo and DPI indicators (2 zones)"
+            _("Customize mode, color and effects of the G logo and DPI indicators ({zones} zones)").format(zones=2),
+            "Personaliza el modo, color y efectos del logotipo G e indicadores DPI ({zones} zonas)".format(zones=2)
         )
         self.assertEqual(
-            _("Soporte experimental para {short_name}: Ayúdanos a calibrarlo reportando cualquier anomalía.").format(short_name="G502 X"),
-            "Experimental support for G502 X: Help us calibrate it by reporting any issues."
+            _("Experimental support for {short_name}: Help us calibrate it by reporting any issues.").format(short_name="G502 X"),
+            "Soporte experimental para G502 X: Ayúdanos a calibrarlo reportando cualquier anomalía."
         )
-        self.assertEqual(_("Ayúdanos a Mejorar y Calibrar tu Ratón"), "Help Us Improve and Calibrate Your Mouse")
-        self.assertEqual(_("💬 Abrir en Reddit"), "💬 Open in Reddit")
+        self.assertEqual(_("Help Us Improve and Calibrate Your Mouse"), "Ayúdanos a Mejorar y Calibrar tu Ratón")
+        self.assertEqual(_("💬 Open in Reddit"), "💬 Abrir en Reddit")
 
     def test_detect_system_language(self):
         from unittest.mock import patch
@@ -213,8 +217,8 @@ class TestI18n(unittest.TestCase):
             self.assertIn("G502 Profile Manager - Status", out_en.getvalue())
             self.assertIn("No G502 mouse detected", out_en.getvalue())
 
-    def test_all_source_i18n_keys_exist_in_translations_en(self):
-        """Verify via AST that every literal _(...) call in src/ has an entry in TRANSLATIONS_EN."""
+    def test_all_source_i18n_keys_exist_in_translations_es(self):
+        """Verify via AST that every literal _(...) call in src/ has an entry in TRANSLATIONS_ES."""
         import ast
 
         src_root = Path(__file__).resolve().parent.parent / "src"
@@ -232,8 +236,8 @@ class TestI18n(unittest.TestCase):
                 ):
                     used_keys.add(node.args[0].value)
 
-        missing = sorted(used_keys - set(i18n.TRANSLATIONS_EN.keys()))
-        self.assertEqual(missing, [], f"Missing TRANSLATIONS_EN keys: {missing}")
+        missing = sorted(used_keys - set(i18n.TRANSLATIONS_ES.keys()))
+        self.assertEqual(missing, [], f"Missing TRANSLATIONS_ES keys: {missing}")
 
 if __name__ == "__main__":
     unittest.main()

@@ -35,44 +35,44 @@ from storage import CorruptedProfileRepositoryError, ProfileLockError
 
 
 BUTTON_DEFINITIONS = [
-    ("Laterales", [
-        ("G5", "Botón G5 (Lateral Delantero)", "go-next-symbolic"),
-        ("G4", "Botón G4 (Lateral Trasero)", "go-previous-symbolic"),
-        ("SNIPER", "Botón SNIPER (Pulgar / DPI Shift)", "crosshairs-symbolic"),
+    ("Side Buttons", [
+        ("G5", "Button G5 (Front Side)", "go-next-symbolic"),
+        ("G4", "Button G4 (Rear Side)", "go-previous-symbolic"),
+        ("SNIPER", "SNIPER Button (Thumb / DPI Shift)", "crosshairs-symbolic"),
     ]),
-    ("Superiores", [
-        ("G7", "Botón G7 (DPI Down)", "go-down-symbolic"),
-        ("G8", "Botón G8 (DPI Up)", "go-up-symbolic"),
-        ("G9", "Botón G9 (Cambio de Perfil / Superior)", "preferences-system-symbolic"),
+    ("Top Buttons", [
+        ("G7", "Button G7 (DPI Down)", "go-down-symbolic"),
+        ("G8", "Button G8 (DPI Up)", "go-up-symbolic"),
+        ("G9", "Button G9 (Profile Switch / Top)", "preferences-system-symbolic"),
     ]),
-    ("Rueda de Desplazamiento", [
-        ("MIDDLE", "Clic Central (Rueda)", "input-mouse-symbolic"),
-        ("WHEEL_LEFT", "Inclinación Rueda Izquierda", "pan-start-symbolic"),
-        ("WHEEL_RIGHT", "Inclinación Rueda Derecha", "pan-end-symbolic"),
+    ("Scroll Wheel", [
+        ("MIDDLE", "Middle Click (Wheel)", "input-mouse-symbolic"),
+        ("WHEEL_LEFT", "Wheel Tilt Left", "pan-start-symbolic"),
+        ("WHEEL_RIGHT", "Wheel Tilt Right", "pan-end-symbolic"),
     ]),
-    ("Clics Principales", [
-        ("LEFT", "Clic Izquierdo", "input-mouse-symbolic"),
-        ("RIGHT", "Clic Derecho", "input-mouse-symbolic"),
+    ("Primary Clicks", [
+        ("LEFT", "Left Click", "input-mouse-symbolic"),
+        ("RIGHT", "Right Click", "input-mouse-symbolic"),
     ]),
 ]
 
 QUICK_COLORS = [
-    ("#00E5FF", "Cian Neón"),
-    ("#0022FF", "Azul Eléctrico Puro"),
-    ("#FF0033", "Rojo Furia"),
-    ("#00FF66", "Verde Logitech"),
-    ("#5500DD", "Púrpura Real"),
-    ("#FFCC00", "Ámbar"),
-    ("#FFE5C8", "Blanco Neutro (Calibrado)"),
-    ("#FFFFFF", "Blanco Frío"),
-    ("#000000", "Apagado"),
+    ("#00E5FF", "Neon Cyan"),
+    ("#0022FF", "Pure Electric Blue"),
+    ("#FF0033", "Fury Red"),
+    ("#00FF66", "Logitech Green"),
+    ("#5500DD", "Royal Purple"),
+    ("#FFCC00", "Amber"),
+    ("#FFE5C8", "Neutral White (Calibrated)"),
+    ("#FFFFFF", "Cool White"),
+    ("#000000", "Off"),
 ]
 
 LED_MODE_OPTIONS = [
-    ("on", "Estático"),
-    ("breathing", "Respiración (Pulsación)"),
-    ("cycle", "Ciclo de Espectro (Arcoíris)"),
-    ("off", "Apagado"),
+    ("on", "Static"),
+    ("breathing", "Breathing (Pulse)"),
+    ("cycle", "Spectrum Cycle (Rainbow)"),
+    ("off", "Off"),
 ]
 
 QUICK_DPIS = [800, 1200, 1600, 2400, 3200, 8000, 12000, 16000]
@@ -188,11 +188,11 @@ class MainWindow(Adw.ApplicationWindow):
         sidebar_header = Adw.HeaderBar()
         sidebar_header.add_css_class("sidebar-header")
         sidebar_header.set_show_end_title_buttons(False)
-        self._sidebar_title = Adw.WindowTitle(title=_("Mis Juegos y Apps"), subtitle=_("Instalados en el sistema"))
+        self._sidebar_title = Adw.WindowTitle(title=_('My Games & Apps'), subtitle=_('Installed on system'))
         title = self._sidebar_title
         sidebar_header.set_title_widget(title)
 
-        self._sidebar_refresh_btn = Gtk.Button(icon_name="view-refresh-symbolic", tooltip_text=_("Refrescar biblioteca"))
+        self._sidebar_refresh_btn = Gtk.Button(icon_name="view-refresh-symbolic", tooltip_text=_('Refresh library'))
         refresh_btn = self._sidebar_refresh_btn
         refresh_btn.connect("clicked", lambda _: self._load_applications(force_refresh=True))
         sidebar_header.pack_start(refresh_btn)
@@ -234,7 +234,7 @@ class MainWindow(Adw.ApplicationWindow):
         search_box.set_margin_top(6)
         search_box.set_margin_bottom(6)
 
-        self._app_search_entry = Gtk.SearchEntry(placeholder_text=_("Buscar juego o app..."))
+        self._app_search_entry = Gtk.SearchEntry(placeholder_text=_('Search game or app...'))
         self._app_search_entry.set_hexpand(True)
         self._app_search_entry.connect("search-changed", self._on_app_search_changed)
         search_box.append(self._app_search_entry)
@@ -267,11 +267,11 @@ class MainWindow(Adw.ApplicationWindow):
 
         # Main panel HeaderBar
         self._main_header = Adw.HeaderBar()
-        self._window_title = Adw.WindowTitle(title=_("G502 Profile Manager"), subtitle=_("Selecciona una aplicación"))
+        self._window_title = Adw.WindowTitle(title=_("G502 Profile Manager"), subtitle=_('Select an application'))
         self._main_header.set_title_widget(self._window_title)
 
         # Mouse status indicator
-        self._mouse_status_label = Gtk.Label(label=_("Buscando mouse..."))
+        self._mouse_status_label = Gtk.Label(label=_('Searching for mouse...'))
         self._mouse_status_label.set_margin_end(8)
         self._main_header.pack_start(self._mouse_status_label)
 
@@ -284,12 +284,12 @@ class MainWindow(Adw.ApplicationWindow):
         # Game Auto-Detection Switch
         self._auto_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
         self._auto_box.add_css_class("auto-switch-box")
-        self._auto_box.set_tooltip_text(_("Conmutación automática de perfiles según el juego o aplicación activa"))
+        self._auto_box.set_tooltip_text(_('Automatic profile switching based on active game or application'))
 
         auto_icon = Gtk.Image.new_from_icon_name("media-flash-symbolic")
         self._auto_box.append(auto_icon)
 
-        self._auto_label = Gtk.Label(label=_("Auto-Perfil"))
+        self._auto_label = Gtk.Label(label=_('Auto-Profile'))
         auto_label = self._auto_label
         auto_label.add_css_class("auto-switch-label")
         self._auto_box.append(auto_label)
@@ -302,12 +302,12 @@ class MainWindow(Adw.ApplicationWindow):
         self._main_header.pack_start(self._auto_box)
 
         # Apply to Mouse button
-        self._apply_mouse_btn = Gtk.Button(label=_("Aplicar al Ratón"), tooltip_text=_("Escribir perfil directamente al G502 HERO"))
+        self._apply_mouse_btn = Gtk.Button(label=_('Apply to Mouse'), tooltip_text=_('Write profile directly to mouse hardware'))
         self._apply_mouse_btn.add_css_class("suggested-action")
         self._apply_mouse_btn.connect("clicked", self._on_apply_to_mouse_clicked)
 
         # Save button
-        self._save_btn = Gtk.Button(label=_("Guardar"), tooltip_text=_("Guardar cambios del perfil"))
+        self._save_btn = Gtk.Button(label=_('Save'), tooltip_text=_('Save profile changes'))
         self._save_btn.connect("clicked", self._on_save_profile_clicked)
 
         # Profile Management Controls
@@ -316,15 +316,15 @@ class MainWindow(Adw.ApplicationWindow):
 
         self._profile_string_list = Gtk.StringList.new([])
         self._profile_dropdown = Gtk.DropDown.new(self._profile_string_list, None)
-        self._profile_dropdown.set_tooltip_text(_("Seleccionar perfil para este juego"))
+        self._profile_dropdown.set_tooltip_text(_('Select profile for this game'))
         self._profile_dropdown.connect("notify::selected", self._on_profile_dropdown_changed)
         profile_controls.append(self._profile_dropdown)
 
-        self._new_profile_btn = Gtk.Button(icon_name="list-add-symbolic", tooltip_text=_("Crear nuevo perfil"))
+        self._new_profile_btn = Gtk.Button(icon_name="list-add-symbolic", tooltip_text=_('Create new profile'))
         self._new_profile_btn.connect("clicked", self._on_new_profile_clicked)
         profile_controls.append(self._new_profile_btn)
 
-        self._profile_menu_btn = Gtk.MenuButton(icon_name="view-more-symbolic", tooltip_text=_("Opciones del perfil"))
+        self._profile_menu_btn = Gtk.MenuButton(icon_name="view-more-symbolic", tooltip_text=_('Profile options'))
         self._profile_popover = Gtk.Popover()
         pop_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
         pop_box.set_margin_top(6)
@@ -332,19 +332,19 @@ class MainWindow(Adw.ApplicationWindow):
         pop_box.set_margin_start(6)
         pop_box.set_margin_end(6)
 
-        self._set_def_btn = Gtk.Button(label=_("⭐ Marcar como Predeterminado"))
+        self._set_def_btn = Gtk.Button(label=_('⭐ Set as Default'))
         set_def_btn = self._set_def_btn
         set_def_btn.add_css_class("flat")
         set_def_btn.connect("clicked", self._on_set_default_profile_clicked)
         pop_box.append(set_def_btn)
 
-        self._dup_btn = Gtk.Button(label=_("📋 Duplicar Perfil"))
+        self._dup_btn = Gtk.Button(label=_('📋 Duplicate Profile'))
         dup_btn = self._dup_btn
         dup_btn.add_css_class("flat")
         dup_btn.connect("clicked", self._on_duplicate_profile_clicked)
         pop_box.append(dup_btn)
 
-        self._del_btn = Gtk.Button(label=_("🗑️ Eliminar Perfil"))
+        self._del_btn = Gtk.Button(label=_('🗑️ Delete Profile'))
         del_btn = self._del_btn
         del_btn.add_css_class("flat")
         del_btn.add_css_class("destructive-action")
@@ -358,7 +358,7 @@ class MainWindow(Adw.ApplicationWindow):
         # Language selector (ES / EN)
         self._lang_menu_btn = Gtk.MenuButton(
             icon_name="preferences-desktop-locale-symbolic",
-            tooltip_text=_("Cambiar idioma"),
+            tooltip_text=_('Change language'),
         )
         self._lang_popover = Gtk.Popover()
         lang_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
@@ -383,7 +383,7 @@ class MainWindow(Adw.ApplicationWindow):
         # Theme / UI Accent selector (Iron Man Crimson / J.A.R.V.I.S. Cyan)
         self._theme_menu_btn = Gtk.MenuButton(
             icon_name="color-select-symbolic",
-            tooltip_text=_("Acento de Interfaz / Energía"),
+            tooltip_text=_('Interface / Energy Accent'),
         )
         self._theme_popover = Gtk.Popover()
         theme_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
@@ -392,12 +392,12 @@ class MainWindow(Adw.ApplicationWindow):
         theme_box.set_margin_start(6)
         theme_box.set_margin_end(6)
 
-        crimson_btn = Gtk.Button(label=_("🔴 Carmesí Iron Man"))
+        crimson_btn = Gtk.Button(label=_('🔴 Iron Man Crimson'))
         crimson_btn.add_css_class("flat")
         crimson_btn.connect("clicked", lambda _: self._on_change_theme_accent("crimson"))
         theme_box.append(crimson_btn)
 
-        cyan_btn = Gtk.Button(label=_("🌐 Cian J.A.R.V.I.S."))
+        cyan_btn = Gtk.Button(label=_('🌐 J.A.R.V.I.S. Cyan'))
         cyan_btn.add_css_class("flat")
         cyan_btn.connect("clicked", lambda _: self._on_change_theme_accent("cyan"))
         theme_box.append(cyan_btn)
@@ -448,7 +448,7 @@ class MainWindow(Adw.ApplicationWindow):
         self._buttons_stack_page = self._view_stack.add_titled_with_icon(
             buttons_view,
             "buttons",
-            _("Botones"),
+            _('Buttons'),
             "input-mouse-symbolic",
         )
 
@@ -457,7 +457,7 @@ class MainWindow(Adw.ApplicationWindow):
         self._perf_stack_page = self._view_stack.add_titled_with_icon(
             perf_view,
             "performance",
-            _("Rendimiento (DPI)"),
+            _('Performance (DPI)'),
             "speedometer-symbolic",
         )
 
@@ -466,7 +466,7 @@ class MainWindow(Adw.ApplicationWindow):
         self._lighting_stack_page = self._view_stack.add_titled_with_icon(
             lighting_view,
             "lighting",
-            _("Iluminación LED"),
+            _('LED Lighting'),
             "weather-clear-symbolic",
         )
 
@@ -501,10 +501,10 @@ class MainWindow(Adw.ApplicationWindow):
         diagram_header.set_margin_top(12)
         diagram_header.set_margin_bottom(4)
 
-        self._diagram_title = Gtk.Label(label=_("Esquema Interactivo G502 HERO"), xalign=0)
+        self._diagram_title = Gtk.Label(label=_('Interactive G502 HERO Diagram'), xalign=0)
         diagram_title = self._diagram_title
         diagram_title.add_css_class("heading")
-        self._diagram_subtitle = Gtk.Label(label=_("Haz clic en cualquier botón del ratón para asignar una acción"), xalign=0)
+        self._diagram_subtitle = Gtk.Label(label=_('Click any mouse button to assign an action'), xalign=0)
         diagram_subtitle = self._diagram_subtitle
         diagram_subtitle.add_css_class("caption")
         diagram_subtitle.add_css_class("dim-label")
@@ -550,7 +550,7 @@ class MainWindow(Adw.ApplicationWindow):
                 row.add_controller(motion)
 
                 # Chip showing the assigned action
-                chip = Gtk.Label(label=_("Sin asignar"))
+                chip = Gtk.Label(label=_('Unassigned'))
                 chip.add_css_class("action-chip-empty")
                 chip.set_valign(Gtk.Align.CENTER)
                 chip.set_ellipsize(Pango.EllipsizeMode.END)
@@ -558,7 +558,7 @@ class MainWindow(Adw.ApplicationWindow):
                 row.add_suffix(chip)
 
                 # Button to assign/change
-                assign_btn = Gtk.Button(label=_("Cambiar"))
+                assign_btn = Gtk.Button(label=_('Change'))
                 assign_btn.set_valign(Gtk.Align.CENTER)
                 assign_btn.connect("clicked", lambda _b, bid=btn_id, bname=btn_name: self._open_assign_dialog(bid, bname))
                 row.add_suffix(assign_btn)
@@ -569,14 +569,14 @@ class MainWindow(Adw.ApplicationWindow):
 
         # Community Support Banner / Card for the Logitech family
         self._community_group = Adw.PreferencesGroup()
-        self._community_group.set_title(_("Comunidad y Calibración"))
+        self._community_group.set_title(_('Community and Calibration'))
         self._community_group.set_margin_top(24)
         self._community_group.set_margin_bottom(12)
 
         self._community_banner = Adw.Banner(
-            title=_("Soporte experimental: Ayúdanos a calibrar este modelo reportando cualquier anomalía.")
+            title=_('Experimental support: Help us calibrate this model by reporting any anomalies.')
         )
-        self._community_banner.set_button_label(_("Dar Feedback / Reportar"))
+        self._community_banner.set_button_label(_('Give Feedback / Report'))
         self._community_banner.connect("button-clicked", self._on_report_community_issue)
         self._community_banner.add_css_class("community-banner-card")
         self._community_banner.set_revealed(False)
@@ -596,14 +596,14 @@ class MainWindow(Adw.ApplicationWindow):
         scrolled.set_child(pref_page)
 
         self._dpi_group = Adw.PreferencesGroup(
-            title=_("Sensibilidad del Sensor HERO 25K"),
-            description=_("Ajusta los puntos por pulgada (DPI) para una puntería precisa"),
+            title=_('HERO 25K Sensor Sensitivity'),
+            description=_('Adjust dots per inch (DPI) for precise aiming'),
         )
         dpi_group = self._dpi_group
         pref_page.add(dpi_group)
 
         # Row with large current value
-        self._dpi_row = Adw.ActionRow(title=_("Sensibilidad Principal"))
+        self._dpi_row = Adw.ActionRow(title=_('Primary Sensitivity'))
         dpi_row = self._dpi_row
         self._dpi_display_label = Gtk.Label(label="8000 DPI")
         self._dpi_display_label.add_css_class("dpi-value-label")
@@ -640,13 +640,13 @@ class MainWindow(Adw.ApplicationWindow):
 
         # DPI Shift / Sniper
         self._shift_group = Adw.PreferencesGroup(
-            title=_("Sensibilidad del Botón Sniper (DPI Shift)"),
-            description=_("Sensibilidad temporal activada al mantener presionado el botón pulgar"),
+            title=_('Sniper Button Sensitivity (DPI Shift)'),
+            description=_('Temporary sensitivity activated while holding the thumb button'),
         )
         shift_group = self._shift_group
         pref_page.add(shift_group)
 
-        self._shift_row = Adw.ActionRow(title=_("DPI de Francotirador"))
+        self._shift_row = Adw.ActionRow(title=_('Sniper DPI'))
         shift_row = self._shift_row
         self._shift_dpi_adjustment = Gtk.Adjustment(value=400, lower=100, upper=25600, step_increment=50)
         self._shift_dpi_spin = Gtk.SpinButton(adjustment=self._shift_dpi_adjustment)
@@ -666,14 +666,14 @@ class MainWindow(Adw.ApplicationWindow):
         scrolled.set_child(pref_page)
 
         led_group = Adw.PreferencesGroup(
-            title=_("Iluminación LIGHTSYNC RGB"),
-            description=_("Personaliza el modo, color y efectos del logotipo G e indicador DPI"),
+            title=_('LIGHTSYNC RGB Lighting'),
+            description=_('Customize the mode, color, and effects of the G logo and DPI indicator'),
         )
         self._led_group = led_group
         pref_page.add(led_group)
 
         # 1. Lighting Mode Selector
-        self._led_mode_row = Adw.ComboRow(title=_("Efecto de Iluminación"))
+        self._led_mode_row = Adw.ComboRow(title=_('Lighting Effect'))
         mode_strings = [_(name) for _mid, name in LED_MODE_OPTIONS]
         self._led_mode_row.set_model(Gtk.StringList.new(mode_strings))
         self._led_mode_row.connect("notify::selected", self._on_led_mode_row_changed)
@@ -681,15 +681,15 @@ class MainWindow(Adw.ApplicationWindow):
 
         # 2. Current color row and interactive picker
         self._color_row = Adw.ActionRow(
-            title=_("Color de Iluminación"),
-            subtitle=_("Haz clic en la muestra para abrir la paleta o introduce el código hexadecimal"),
+            title=_('Lighting Color'),
+            subtitle=_('Click the sample to open the palette or enter the hex code'),
         )
 
         self._color_dialog = Gtk.ColorDialog()
         self._color_dialog.set_with_alpha(False)
         self._color_dialog_btn = Gtk.ColorDialogButton(dialog=self._color_dialog)
         self._color_dialog_btn.set_valign(Gtk.Align.CENTER)
-        self._color_dialog_btn.set_tooltip_text(_("Selector de color interactivo"))
+        self._color_dialog_btn.set_tooltip_text(_('Interactive color picker'))
         self._color_dialog_btn.connect("notify::rgba", self._on_color_dialog_rgba_changed)
         self._color_row.add_suffix(self._color_dialog_btn)
         self._color_preview = self._color_dialog_btn
@@ -708,7 +708,7 @@ class MainWindow(Adw.ApplicationWindow):
         palette_box.set_margin_top(12)
         palette_box.set_margin_bottom(12)
 
-        self._palette_label = Gtk.Label(label=_("Colores Calibrados G502:"), xalign=0)
+        self._palette_label = Gtk.Label(label=_('Calibrated G502 Colors:'), xalign=0)
         self._palette_label.add_css_class("dim-label")
         palette_box.append(self._palette_label)
 
@@ -733,8 +733,8 @@ class MainWindow(Adw.ApplicationWindow):
 
         # 4. Effect Speed / Duration (for Breathing and Color Cycle)
         self._duration_row = Adw.ActionRow(
-            title=_("Velocidad del Efecto"),
-            subtitle=_("Duración de cada pulsación o ciclo de color"),
+            title=_('Effect Speed'),
+            subtitle=_('Duration of each pulse or color cycle'),
         )
         self._duration_display_label = Gtk.Label(label="2.0 s (2000 ms)")
         self._duration_display_label.set_valign(Gtk.Align.CENTER)
@@ -770,10 +770,10 @@ class MainWindow(Adw.ApplicationWindow):
         duration_presets_box.set_halign(Gtk.Align.CENTER)
         self._duration_preset_buttons = []
         speed_presets = [
-            (1000, "1s (Rápido)"),
+            (1000, "1s (Fast)"),
             (2000, "2s (Normal)"),
-            (3000, "3s (Suave)"),
-            (5000, "5s (Lento)"),
+            (3000, "3s (Smooth)"),
+            (5000, "5s (Slow)"),
             (10000, "10s (Relax)"),
         ]
         for ms, label_text in speed_presets:
@@ -823,7 +823,7 @@ class MainWindow(Adw.ApplicationWindow):
         hbox.append(vbox)
 
         if is_configured:
-            badge = Gtk.Label(label=_("Configurado"))
+            badge = Gtk.Label(label=_('Configured'))
             badge.add_css_class("app-badge-preset")
             badge.set_valign(Gtk.Align.CENTER)
             badge.set_hexpand(True)
@@ -839,9 +839,9 @@ class MainWindow(Adw.ApplicationWindow):
         if is_corrupt:
             backup_path = getattr(self._profile_manager, "corrupt_backup_path", None)
             if backup_path:
-                msg = _("Archivo de perfiles corrupto. Modo de solo lectura activado. Respaldo en: {path}").format(path=backup_path)
+                msg = _('Profiles file corrupted. Read-only mode enabled. Backup at: {path}').format(path=backup_path)
             else:
-                msg = _("Archivo de perfiles corrupto. Modo de solo lectura activado.")
+                msg = _('Profiles file corrupted. Read-only mode enabled.')
             self._corrupt_banner.set_title(msg)
             self._corrupt_banner.set_revealed(True)
             self._save_btn.set_sensitive(False)
@@ -903,7 +903,7 @@ class MainWindow(Adw.ApplicationWindow):
         elif first_unconfigured_row:
             self._unconfigured_list_box.select_row(first_unconfigured_row)
 
-        self._show_toast(_("Biblioteca de aplicaciones sincronizada"))
+        self._show_toast(_('Application library synchronized'))
 
     def _on_configured_row_selected(self, _box, row: Gtk.ListBoxRow | None):
         if not row:
@@ -987,12 +987,12 @@ class MainWindow(Adw.ApplicationWindow):
             if not profiles:
                 if getattr(self._profile_manager, "is_corrupted", False):
                     self._current_app_profiles = []
-                    string_list = Gtk.StringList.new([_("Repositorio corrupto (Solo lectura)")])
+                    string_list = Gtk.StringList.new([_('Corrupted repository (Read-only)')])
                     self._profile_dropdown.set_model(string_list)
                     self._profile_dropdown.set_selected(0)
                     return
-                app_label = _(self._selected_app.name) if self._selected_app and self._selected_app.application_id == "desktop:general" else (self._selected_app.name if self._selected_app else _("Juego"))
-                default_name = f"{app_label} {_('Perfil')}"
+                app_label = _(self._selected_app.name) if self._selected_app and self._selected_app.application_id == "desktop:general" else (self._selected_app.name if self._selected_app else _('Game'))
+                default_name = f"{app_label} {_('Profile')}"
                 new_p = self._profile_manager.create_profile(
                     name=default_name,
                     application_id=application_id,
@@ -1077,8 +1077,8 @@ class MainWindow(Adw.ApplicationWindow):
                 chip.remove_css_class("action-chip-empty")
                 chip.add_css_class("action-chip")
             else:
-                chip.set_text(_("Sin asignar"))
-                chip.set_tooltip_text(_("Sin acción asignada"))
+                chip.set_text(_('Unassigned'))
+                chip.set_tooltip_text(_('No action assigned'))
                 chip.remove_css_class("action-chip")
                 chip.add_css_class("action-chip-empty")
 
@@ -1096,10 +1096,10 @@ class MainWindow(Adw.ApplicationWindow):
         def on_action_selected(action: Action | None):
             if action:
                 self._current_profile.assign(Button(button_id=btn_id, name=btn_name), action)
-                self._show_toast(_("Asignado '{action}' al {button}").format(action=action.name, button=_(btn_name)))
+                self._show_toast(_("Assigned '{action}' to {button}").format(action=action.name, button=_(btn_name)))
             else:
                 self._current_profile.unassign_button(btn_id)
-                self._show_toast(_("Quitada asignación de {button}").format(button=_(btn_name)))
+                self._show_toast(_('Removed assignment from {button}').format(button=_(btn_name)))
             self._refresh_button_assignments()
 
         dialog = ActionPickerDialog(
@@ -1141,19 +1141,19 @@ class MainWindow(Adw.ApplicationWindow):
         if hasattr(self, "_led_group"):
             if not variant.capabilities.has_lighting:
                 self._led_group.set_description(
-                    _("Iluminación no disponible en {short_name} (modelo sin iluminación RGB)").format(
+                    _('Lighting not available on {short_name} (model without RGB lighting)').format(
                         short_name=variant.short_name
                     )
                 )
             elif not variant.capabilities.has_rgb:
                 self._led_group.set_description(
-                    _("Iluminación monocromo azul (1 zona) en {short_name}").format(
+                    _('Monochrome blue lighting (1 zone) on {short_name}').format(
                         short_name=variant.short_name
                     )
                 )
             else:
                 self._led_group.set_description(
-                    _("Personaliza el modo, color y efectos del logotipo G e indicadores DPI ({zones} zonas)").format(
+                    _('Customize mode, color and effects of the G logo and DPI indicators ({zones} zones)').format(
                         zones=variant.capabilities.led_zones
                     )
                 )
@@ -1168,7 +1168,7 @@ class MainWindow(Adw.ApplicationWindow):
             show_banner = (variant.key != "g502_hero") or getattr(self, "_preview_hero_banner", False)
             if show_banner:
                 self._community_banner.set_title(
-                    _("Soporte experimental para {short_name}: Ayúdanos a calibrarlo reportando cualquier anomalía.").format(
+                    _('Experimental support for {short_name}: Help us calibrate it by reporting any issues.').format(
                         short_name=variant.short_name
                     )
                 )
@@ -1323,13 +1323,13 @@ class MainWindow(Adw.ApplicationWindow):
         if 0 <= idx < len(self._current_app_profiles):
             selected_profile = self._current_app_profiles[idx]
             self._load_profile_into_ui(selected_profile)
-            self._show_toast(_("Perfil activo: {name}").format(name=selected_profile.name))
+            self._show_toast(_('Active profile: {name}').format(name=selected_profile.name))
 
     def _on_new_profile_clicked(self, _btn):
         if not self._selected_app:
             return
         if getattr(self._profile_manager, "is_corrupted", False):
-            self._show_toast(_("Operación bloqueada: el archivo de perfiles está corrupto."))
+            self._show_toast(_('Operation blocked: the profiles file is corrupted.'))
             return
 
         def on_created(name: str):
@@ -1343,7 +1343,7 @@ class MainWindow(Adw.ApplicationWindow):
                     led_duration=self._current_profile.led_duration if self._current_profile else None,
                 )
                 self._populate_profiles_dropdown(self._selected_app.application_id, select_profile_id=new_p.id)
-                self._show_toast(_("Perfil '{name}' creado.").format(name=name))
+                self._show_toast(_("Profile '{name}' created.").format(name=name))
             except (CorruptedProfileRepositoryError, ProfileLockError) as e:
                 self._show_toast(str(e))
 
@@ -1362,7 +1362,7 @@ class MainWindow(Adw.ApplicationWindow):
         try:
             self._profile_manager.set_default_profile(self._selected_app.application_id, self._current_profile.id)
             self._populate_profiles_dropdown(self._selected_app.application_id, select_profile_id=self._current_profile.id)
-            self._show_toast(_("'{name}' marcado como predeterminado ⭐").format(name=self._current_profile.name))
+            self._show_toast(_("'{name}' marked as default ⭐").format(name=self._current_profile.name))
         except (CorruptedProfileRepositoryError, ProfileLockError) as e:
             self._show_toast(str(e))
 
@@ -1377,7 +1377,7 @@ class MainWindow(Adw.ApplicationWindow):
                 f"{self._current_profile.name} (Copia)",
             )
             self._populate_profiles_dropdown(self._selected_app.application_id, select_profile_id=cloned.id)
-            self._show_toast(_("Perfil duplicado: '{name}'").format(name=cloned.name))
+            self._show_toast(_("Duplicated profile: '{name}'").format(name=cloned.name))
         except (CorruptedProfileRepositoryError, ProfileLockError) as e:
             self._show_toast(str(e))
 
@@ -1387,7 +1387,7 @@ class MainWindow(Adw.ApplicationWindow):
 
         self._profile_popover.popdown()
         if len(self._current_app_profiles) <= 1:
-            self._show_toast(_("No puedes eliminar el único perfil de este juego."))
+            self._show_toast(_('You cannot delete the only profile for this game.'))
             return
 
         deleted_name = self._current_profile.name
@@ -1395,7 +1395,7 @@ class MainWindow(Adw.ApplicationWindow):
             self._profile_manager.delete_profile(self._current_profile.id)
             self._current_profile = None
             self._populate_profiles_dropdown(self._selected_app.application_id)
-            self._show_toast(_("Perfil '{name}' eliminado.").format(name=deleted_name))
+            self._show_toast(_("Profile '{name}' deleted.").format(name=deleted_name))
             self._load_applications(select_app_id=self._selected_app.application_id)
         except (CorruptedProfileRepositoryError, ProfileLockError) as e:
             self._show_toast(str(e))
@@ -1408,7 +1408,7 @@ class MainWindow(Adw.ApplicationWindow):
         try:
             saved_profile = self._profile_manager.save_profile(self._current_profile)
             self._populate_profiles_dropdown(self._selected_app.application_id, select_profile_id=saved_profile.id)
-            self._show_toast(_("Perfil '{name}' guardado.").format(name=saved_profile.name))
+            self._show_toast(_("Profile '{name}' saved.").format(name=saved_profile.name))
             self._load_applications(select_app_id=self._selected_app.application_id)
         except (CorruptedProfileRepositoryError, ProfileLockError) as e:
             self._show_toast(str(e))
@@ -1417,18 +1417,14 @@ class MainWindow(Adw.ApplicationWindow):
         variant_name = getattr(self._current_variant, "short_name", "G502")
         dialog = Adw.MessageDialog(
             transient_for=self,
-            heading=_("Ayúdanos a Mejorar y Calibrar tu Ratón"),
+            heading=_('Help Us Improve and Calibrate Your Mouse'),
             body=_(
-                "Has conectado un {variant_name}. El soporte para este modelo se basa en especificaciones de libratbag "
-                "y tu experiencia real es clave para seguir perfeccionándolo.\n\n"
-                "¿Dónde te gustaría compartir tu opinión o reportar alguna anomalía?\n\n"
-                "• Reddit: Ideal para comentar rápido en la comunidad sin necesidad de conocimientos de desarrollo.\n"
-                "• GitHub: Recomendado para reportes técnicos detallados y seguimiento de bugs."
+                'You have connected a {variant_name}. Support for this model is based on libratbag specifications and your real-world experience is key to perfecting it.\n\nWhere would you like to share your feedback or report an issue?\n\n• Reddit: Ideal for quick community discussion without development background.\n• GitHub: Recommended for detailed technical reports and bug tracking.'
             ).format(variant_name=variant_name),
         )
-        dialog.add_response("cancel", _("Cancelar"))
+        dialog.add_response("cancel", _('Cancel'))
         dialog.add_response("github", "🐙 GitHub Issues")
-        dialog.add_response("reddit", _("💬 Abrir en Reddit"))
+        dialog.add_response("reddit", _('💬 Open in Reddit'))
         dialog.set_response_appearance("reddit", Adw.ResponseAppearance.SUGGESTED)
         dialog.set_default_response("reddit")
 
@@ -1453,27 +1449,27 @@ class MainWindow(Adw.ApplicationWindow):
 
         target_profile = self._current_profile
         self._apply_mouse_btn.set_sensitive(False)
-        self._apply_mouse_btn.set_label(_("Aplicando..."))
+        self._apply_mouse_btn.set_label(_('Applying...'))
 
         def worker():
-            msg = _("¡Perfil aplicado con éxito al ratón!")
+            msg = _('Profile applied successfully to mouse!')
             try:
                 device = self._ratbag_adapter.find_device()
                 if not device:
-                    msg = _("Error: No se detectó ningún ratón de la familia G502 conectado.")
+                    msg = _('Error: No G502 family mouse detected.')
                 else:
                     success = self._ratbag_adapter.apply_profile(device, target_profile)
                     variant_name = getattr(self._current_variant, "short_name", "G502")
                     if not success:
-                        msg = _("Advertencia: No se pudo aplicar completamente al ratón {variant_name}.").format(variant_name=variant_name)
+                        msg = _('Warning: Could not completely apply to mouse {variant_name}.').format(variant_name=variant_name)
                     else:
-                        msg = _("¡Perfil aplicado con éxito al ratón {variant_name}!").format(variant_name=variant_name)
+                        msg = _('Profile successfully applied to mouse {variant_name}!').format(variant_name=variant_name)
             except Exception as e:
-                msg = _("Error al comunicar con ratbagctl: {error}").format(error=e)
+                msg = _('Error communicating with ratbagctl: {error}').format(error=e)
 
             def on_done():
                 self._apply_mouse_btn.set_sensitive(True)
-                self._apply_mouse_btn.set_label(_("Aplicar al Ratón"))
+                self._apply_mouse_btn.set_label(_('Apply to Mouse'))
                 self._show_toast(msg)
                 return False
 
@@ -1501,16 +1497,16 @@ class MainWindow(Adw.ApplicationWindow):
                     if isinstance(bat, int):
                         bat_text = f" (🔋 {bat}%)"
 
-                self._mouse_status_label.set_text(f"● {variant.short_name} {_('Conectado')}{bat_text}")
+                self._mouse_status_label.set_text(f"● {variant.short_name} {_('Connected')}{bat_text}")
                 self._mouse_status_label.remove_css_class("mouse-status-disconnected")
                 self._mouse_status_label.add_css_class("mouse-status-connected")
                 self._adapt_ui_to_variant(variant)
             else:
-                self._mouse_status_label.set_text(_("○ Ratón Desconectado"))
+                self._mouse_status_label.set_text(_('○ Mouse Disconnected'))
                 self._mouse_status_label.remove_css_class("mouse-status-connected")
                 self._mouse_status_label.add_css_class("mouse-status-disconnected")
         except Exception:
-            self._mouse_status_label.set_text(_("○ ratbagd no disponible"))
+            self._mouse_status_label.set_text(_('○ ratbagd not available'))
             self._mouse_status_label.add_css_class("mouse-status-disconnected")
 
 
@@ -1519,10 +1515,10 @@ class MainWindow(Adw.ApplicationWindow):
             return
         if active:
             self._notif_btn.set_icon_name("notifications-symbolic")
-            self._notif_btn.set_tooltip_text(_("Notificaciones OSD activadas (clic para silenciar)"))
+            self._notif_btn.set_tooltip_text(_('OSD Notifications enabled (click to mute)'))
         else:
             self._notif_btn.set_icon_name("notifications-disabled-symbolic")
-            self._notif_btn.set_tooltip_text(_("Notificaciones OSD silenciadas (clic para activar)"))
+            self._notif_btn.set_tooltip_text(_('OSD Notifications muted (click to enable)'))
 
     def _on_notif_btn_toggled(self, btn) -> None:
         active = btn.get_active()
@@ -1534,7 +1530,7 @@ class MainWindow(Adw.ApplicationWindow):
                 btn.set_active(not active)
                 btn.handler_unblock_by_func(self._on_notif_btn_toggled)
                 self._update_notif_btn_state(not active)
-                self._show_toast(_("No se pudo guardar la preferencia de notificaciones."))
+                self._show_toast(_('Could not save notification preference.'))
                 logger.error("No se pudo persistir la preferencia de notificaciones: %s", err)
                 return
         self._notification_adapter.enabled = active
@@ -1542,9 +1538,9 @@ class MainWindow(Adw.ApplicationWindow):
             self._automation_engine.notification_adapter.enabled = active
         self._update_notif_btn_state(active)
         if active:
-            self._show_toast(_("🔔 Notificaciones OSD activadas"))
+            self._show_toast(_('🔔 OSD Notifications enabled'))
         else:
-            self._show_toast(_("🔕 Notificaciones OSD silenciadas"))
+            self._show_toast(_('🔕 OSD Notifications muted'))
 
     def _on_change_language(self, lang_code: str) -> None:
         if hasattr(self, "_lang_popover") and self._lang_popover:
@@ -1557,7 +1553,7 @@ class MainWindow(Adw.ApplicationWindow):
         else:
             self._load_applications(select_app_id="desktop:general")
         self._update_ui_texts()
-        self._show_toast(_("Idioma cambiado exitosamente."))
+        self._show_toast(_('Language changed successfully.'))
 
     def _on_change_theme_accent(self, accent: str) -> None:
         """Hot-swaps the UI color accent and persists it."""
@@ -1571,11 +1567,11 @@ class MainWindow(Adw.ApplicationWindow):
         if clean_accent == "cyan":
             self.remove_css_class("theme-crimson")
             self.add_css_class("theme-cyan")
-            self._show_toast(_("Acento de energía: Cian J.A.R.V.I.S."))
+            self._show_toast(_('Energy accent: J.A.R.V.I.S. Cyan'))
         else:
             self.remove_css_class("theme-cyan")
             self.add_css_class("theme-crimson")
-            self._show_toast(_("Acento de energía: Carmesí Iron Man"))
+            self._show_toast(_('Energy accent: Iron Man Crimson'))
 
         if hasattr(self._profile_manager, "set_theme_accent"):
             try:
@@ -1588,77 +1584,77 @@ class MainWindow(Adw.ApplicationWindow):
         if hasattr(self, "_window_title"):
             self._window_title.set_title(_("G502 Profile Manager"))
             if not self._selected_app:
-                self._window_title.set_subtitle(_("Selecciona una aplicación"))
+                self._window_title.set_subtitle(_('Select an application'))
 
         if hasattr(self, "_auto_box"):
-            self._auto_box.set_tooltip_text(_("Conmutación automática de perfiles según el juego o aplicación activa"))
+            self._auto_box.set_tooltip_text(_('Automatic profile switching based on active game or application'))
         if hasattr(self, "_auto_label"):
-            self._auto_label.set_label(_("Auto-Perfil"))
+            self._auto_label.set_label(_('Auto-Profile'))
 
         if hasattr(self, "_apply_mouse_btn"):
-            self._apply_mouse_btn.set_label(_("Aplicar al Ratón"))
-            self._apply_mouse_btn.set_tooltip_text(_("Escribir perfil directamente al G502 HERO"))
+            self._apply_mouse_btn.set_label(_('Apply to Mouse'))
+            self._apply_mouse_btn.set_tooltip_text(_('Write profile directly to mouse hardware'))
         if hasattr(self, "_save_btn"):
-            self._save_btn.set_label(_("Guardar"))
-            self._save_btn.set_tooltip_text(_("Guardar cambios del perfil"))
+            self._save_btn.set_label(_('Save'))
+            self._save_btn.set_tooltip_text(_('Save profile changes'))
 
         if hasattr(self, "_profile_dropdown"):
-            self._profile_dropdown.set_tooltip_text(_("Seleccionar perfil para este juego"))
+            self._profile_dropdown.set_tooltip_text(_('Select profile for this game'))
         if hasattr(self, "_new_profile_btn"):
-            self._new_profile_btn.set_tooltip_text(_("Crear nuevo perfil"))
+            self._new_profile_btn.set_tooltip_text(_('Create new profile'))
         if hasattr(self, "_profile_menu_btn"):
-            self._profile_menu_btn.set_tooltip_text(_("Opciones del perfil"))
+            self._profile_menu_btn.set_tooltip_text(_('Profile options'))
 
         if hasattr(self, "_set_def_btn"):
-            self._set_def_btn.set_label(_("⭐ Marcar como Predeterminado"))
+            self._set_def_btn.set_label(_('⭐ Set as Default'))
         if hasattr(self, "_dup_btn"):
-            self._dup_btn.set_label(_("📋 Duplicar Perfil"))
+            self._dup_btn.set_label(_('📋 Duplicate Profile'))
         if hasattr(self, "_del_btn"):
-            self._del_btn.set_label(_("🗑️ Eliminar Perfil"))
+            self._del_btn.set_label(_('🗑️ Delete Profile'))
 
         if hasattr(self, "_lang_menu_btn"):
-            self._lang_menu_btn.set_tooltip_text(_("Cambiar idioma"))
+            self._lang_menu_btn.set_tooltip_text(_('Change language'))
 
         if hasattr(self, "_notif_btn"):
             self._update_notif_btn_state(self._notif_btn.get_active())
 
         if hasattr(self, "_community_group"):
-            self._community_group.set_title(_("Comunidad y Calibración"))
+            self._community_group.set_title(_('Community and Calibration'))
 
         if hasattr(self, "_community_banner"):
             variant_name = getattr(self._current_variant, "short_name", "G502")
             if hasattr(self, "_current_variant") and (self._current_variant.key != "g502_hero" or getattr(self, "_preview_hero_banner", False)):
                 self._community_banner.set_title(
-                    _("Soporte experimental para {short_name}: Ayúdanos a calibrarlo reportando cualquier anomalía.").format(
+                    _('Experimental support for {short_name}: Help us calibrate it by reporting any issues.').format(
                         short_name=variant_name
                     )
                 )
             else:
-                self._community_banner.set_title(_("Soporte experimental: Ayúdanos a calibrar este modelo reportando cualquier anomalía."))
-            self._community_banner.set_button_label(_("Dar Feedback / Reportar"))
+                self._community_banner.set_title(_('Experimental support: Help us calibrate this model by reporting any anomalies.'))
+            self._community_banner.set_button_label(_('Give Feedback / Report'))
 
         # ViewStack Tabs
         if hasattr(self, "_buttons_stack_page"):
-            self._buttons_stack_page.set_title(_("Botones"))
+            self._buttons_stack_page.set_title(_('Buttons'))
         if hasattr(self, "_perf_stack_page"):
-            self._perf_stack_page.set_title(_("Rendimiento (DPI)"))
+            self._perf_stack_page.set_title(_('Performance (DPI)'))
         if hasattr(self, "_lighting_stack_page"):
-            self._lighting_stack_page.set_title(_("Iluminación LED"))
+            self._lighting_stack_page.set_title(_('LED Lighting'))
 
         # Sidebar and search
         if hasattr(self, "_sidebar_title"):
-            self._sidebar_title.set_title(_("Mis Juegos y Apps"))
-            self._sidebar_title.set_subtitle(_("Instalados en el sistema"))
+            self._sidebar_title.set_title(_('My Games & Apps'))
+            self._sidebar_title.set_subtitle(_('Installed on system'))
         if hasattr(self, "_sidebar_refresh_btn"):
-            self._sidebar_refresh_btn.set_tooltip_text(_("Refrescar biblioteca"))
+            self._sidebar_refresh_btn.set_tooltip_text(_('Refresh library'))
         if hasattr(self, "_app_search_entry"):
-            self._app_search_entry.set_placeholder_text(_("Buscar juego o app..."))
+            self._app_search_entry.set_placeholder_text(_('Search game or app...'))
 
         # Diagram and labels
         if hasattr(self, "_diagram_title"):
-            self._diagram_title.set_label(_("Esquema Interactivo G502 HERO"))
+            self._diagram_title.set_label(_('Interactive G502 HERO Diagram'))
         if hasattr(self, "_diagram_subtitle"):
-            self._diagram_subtitle.set_label(_("Haz clic en cualquier botón del ratón para asignar una acción"))
+            self._diagram_subtitle.set_label(_('Click any mouse button to assign an action'))
 
         # Update button column groups and rows
         if hasattr(self, "_button_pref_groups"):
@@ -1667,27 +1663,27 @@ class MainWindow(Adw.ApplicationWindow):
         if hasattr(self, "_button_row_widgets"):
             for btn_id, (row, chip, assign_btn, btn_name) in self._button_row_widgets.items():
                 row.set_title(_(btn_name))
-                assign_btn.set_label(_("Cambiar"))
+                assign_btn.set_label(_('Change'))
         self._refresh_button_assignments()
 
         # Update DPI view
         if hasattr(self, "_dpi_group"):
-            self._dpi_group.set_title(_("Sensibilidad del Sensor HERO 25K"))
-            self._dpi_group.set_description(_("Ajusta los puntos por pulgada (DPI) para una puntería precisa"))
+            self._dpi_group.set_title(_('HERO 25K Sensor Sensitivity'))
+            self._dpi_group.set_description(_('Adjust dots per inch (DPI) for precise aiming'))
         if hasattr(self, "_dpi_row"):
-            self._dpi_row.set_title(_("Sensibilidad Principal"))
+            self._dpi_row.set_title(_('Primary Sensitivity'))
         if hasattr(self, "_shift_group"):
-            self._shift_group.set_title(_("Sensibilidad del Botón Sniper (DPI Shift)"))
-            self._shift_group.set_description(_("Sensibilidad temporal activada al mantener presionado el botón pulgar"))
+            self._shift_group.set_title(_('Sniper Button Sensitivity (DPI Shift)'))
+            self._shift_group.set_description(_('Temporary sensitivity activated while holding the thumb button'))
         if hasattr(self, "_shift_row"):
-            self._shift_row.set_title(_("DPI de Francotirador"))
+            self._shift_row.set_title(_('Sniper DPI'))
 
         # Update LED Lighting view
         if hasattr(self, "_led_group"):
-            self._led_group.set_title(_("Iluminación LIGHTSYNC RGB"))
-            self._led_group.set_description(_("Personaliza el modo, color y efectos del logotipo G e indicador DPI"))
+            self._led_group.set_title(_('LIGHTSYNC RGB Lighting'))
+            self._led_group.set_description(_('Customize the mode, color, and effects of the G logo and DPI indicator'))
         if hasattr(self, "_led_mode_row"):
-            self._led_mode_row.set_title(_("Efecto de Iluminación"))
+            self._led_mode_row.set_title(_('Lighting Effect'))
             curr_sel = self._led_mode_row.get_selected()
             self._updating_lighting_ui = True
             try:
@@ -1696,17 +1692,17 @@ class MainWindow(Adw.ApplicationWindow):
             finally:
                 self._updating_lighting_ui = False
         if hasattr(self, "_color_row"):
-            self._color_row.set_title(_("Color de Iluminación"))
-            self._color_row.set_subtitle(_("Haz clic en la muestra para abrir la paleta o introduce el código hexadecimal"))
+            self._color_row.set_title(_('Lighting Color'))
+            self._color_row.set_subtitle(_('Click the sample to open the palette or enter the hex code'))
         if hasattr(self, "_duration_row"):
-            self._duration_row.set_title(_("Velocidad del Efecto"))
-            self._duration_row.set_subtitle(_("Duración de cada pulsación o ciclo de color"))
+            self._duration_row.set_title(_('Effect Speed'))
+            self._duration_row.set_subtitle(_('Duration of each pulse or color cycle'))
 
         # Update calibrated palette and speed buttons
         if hasattr(self, "_palette_label"):
-            self._palette_label.set_label(_("Colores Calibrados G502:"))
+            self._palette_label.set_label(_('Calibrated G502 Colors:'))
         if hasattr(self, "_color_dialog_btn"):
-            self._color_dialog_btn.set_tooltip_text(_("Selector de color interactivo"))
+            self._color_dialog_btn.set_tooltip_text(_('Interactive color picker'))
         if hasattr(self, "_duration_preset_buttons"):
             for d_btn, label_text in self._duration_preset_buttons:
                 d_btn.set_label(_(label_text))
@@ -1809,7 +1805,7 @@ class MainWindow(Adw.ApplicationWindow):
 
         self._auto_thread = threading.Thread(target=run_worker, daemon=True)
         self._auto_thread.start()
-        self._show_toast(_("⚡ Auto-detección activada: supervisando procesos..."))
+        self._show_toast(_('⚡ Auto-detection enabled: monitoring processes...'))
 
     def _stop_automation(self):
         self._auto_box.remove_css_class("auto-switch-active")
@@ -1819,7 +1815,7 @@ class MainWindow(Adw.ApplicationWindow):
         self._auto_thread = None
         if not self._is_closing:
             self._on_auto_desktop_restored()
-            self._show_toast(_("Auto-detección desactivada: modo escritorio restaurado."))
+            self._show_toast(_('Auto-detection disabled: desktop mode restored.'))
 
     def _on_auto_profile_applied(self, app_name: str, profile: Profile):
         self.select_application_by_id(profile.application_id, profile.id)
@@ -1832,9 +1828,9 @@ class MainWindow(Adw.ApplicationWindow):
             if self._selected_app:
                 self._window_title.set_subtitle(f"ID: {self._selected_app.application_id}")
             else:
-                self._window_title.set_subtitle(_("Selecciona una aplicación"))
+                self._window_title.set_subtitle(_('Select an application'))
         else:
-            self._window_title.set_subtitle(_("⚡ Modo Escritorio (Perfil por defecto)"))
+            self._window_title.set_subtitle(_('⚡ Desktop Mode (Default profile)'))
         self._sync_tray()
         return False
 
@@ -1848,8 +1844,8 @@ class MainWindow(Adw.ApplicationWindow):
     def _sync_tray(self):
         if not hasattr(self, "_tray") or self._tray is None:
             return
-        prof_name = self._current_profile.name if self._current_profile else _("Escritorio")
-        app_name = _(self._selected_app.name) if self._selected_app and self._selected_app.application_id == "desktop:general" else (self._selected_app.name if self._selected_app else _("Sistema"))
+        prof_name = self._current_profile.name if self._current_profile else _('Desktop')
+        app_name = _(self._selected_app.name) if self._selected_app and self._selected_app.application_id == "desktop:general" else (self._selected_app.name if self._selected_app else _('System'))
         dpi = self._current_profile.dpi.dpi if self._current_profile else 1200
         auto_active = self._auto_switch.get_active() if hasattr(self, "_auto_switch") else False
         battery_level = None

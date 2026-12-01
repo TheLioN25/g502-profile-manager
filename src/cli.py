@@ -402,23 +402,23 @@ def cmd_status(args):
     repo, manager, discovery, adapter, _cat = get_services()
     device = adapter.find_device()
     print("\n=========================================")
-    print(f"      G502 Profile Manager - {_('Estado')}      ")
+    print(f"      G502 Profile Manager - {_('Status')}      ")
     print("=========================================")
     if device:
         variant = adapter.detect_device_variant(device)
         bat = adapter.get_battery_level(device) if variant.capabilities.has_battery else None
-        bat_str = f" | {_('Batería')}: 🔋 {bat}%" if bat is not None else ""
+        bat_str = f" | {_('Battery')}: 🔋 {bat}%" if bat is not None else ""
         print(f"• {_('Hardware')}:     {variant.name}")
         print(f"  ID libratbag: {device}{bat_str}")
-        print(f"  {_('Sensor máx')}:   {variant.capabilities.max_dpi:,} DPI")
-        rgb_str = "RGB" if variant.capabilities.has_rgb else _("Sin RGB")
-        print(f"  {_('Iluminación')}:  {variant.capabilities.led_zones} {_('zona(s)')} ({rgb_str})")
+        print(f"  {_('Max Sensor')}:   {variant.capabilities.max_dpi:,} DPI")
+        rgb_str = "RGB" if variant.capabilities.has_rgb else _('No RGB')
+        print(f"  {_('Lighting')}:  {variant.capabilities.led_zones} {_('zone(s)')} ({rgb_str})")
         if variant.key != "g502_hero":
-            print(f"  {_('Soporte')}:      {_('Experimental (reporta anomalías en:')} https://github.com/TheLioN25/g502-profile-manager/issues)")
+            print(f"  {_('Support')}:      {_('Experimental (report anomalies at:')} https://github.com/TheLioN25/g502-profile-manager/issues)")
     else:
-        print(f"• {_('Hardware')}:     {_('Ningún ratón G502 detectado vía libratbag.')}")
+        print(f"• {_('Hardware')}:     {_('No G502 mouse detected via libratbag.')}")
     profiles = repo.list_all()
-    print(f"• {_('Repositorio')}:  {len(profiles)} {_('perfil(es) registrado(s)')}")
+    print(f"• {_('Repository')}:  {len(profiles)} {_('registered profile(s)')}")
     print("=========================================\n")
 
 
