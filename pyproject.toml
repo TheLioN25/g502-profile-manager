@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "g502-profile-manager"
 version = "1.0.0"
-description = "Gestor nativo de perfiles, macros, DPI e iluminación para ratón Logitech G502 HERO en Linux"
+description = "Native profile, macro, DPI, and lighting manager for Logitech G502 HERO mice on Linux"
 readme = "README.md"
 requires-python = ">=3.10"
 license = "MIT"
