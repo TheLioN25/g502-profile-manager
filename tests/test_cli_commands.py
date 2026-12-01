@@ -52,12 +52,12 @@ class TestCliCommands(unittest.TestCase):
             cli.cmd_profiles(Namespace())
             output = mock_stdout.getvalue()
 
-            self.assertIn("No hay perfiles configurados.", output)
+            self.assertIn("No profiles configured.", output)
             # Strict validation of <app_id> and <name> delimiters (kills < for > and > for <)
             self.assertIn("g502 create <app_id> <name>", output)
 
     def test_cmd_profiles_default_tag_accuracy(self) -> None:
-        """[M-04] Verify that the [PREDETERMINADO] tag is strictly applied to the default profile."""
+        """[M-04] Verify that the [DEFAULT] tag is strictly applied to the default profile."""
         p_default = Profile(
             name="Default Profile",
             application_id="steam:warframe",
@@ -80,9 +80,9 @@ class TestCliCommands(unittest.TestCase):
             cli.cmd_profiles(Namespace())
             output = mock_stdout.getvalue()
 
-            self.assertIn("'Default Profile' [PREDETERMINADO]", output)
+            self.assertIn("'Default Profile' [DEFAULT]", output)
             self.assertIn("'Secondary Profile'", output)
-            self.assertNotIn("'Secondary Profile' [PREDETERMINADO]", output)
+            self.assertNotIn("'Secondary Profile' [DEFAULT]", output)
 
     def test_cmd_presets_branching_list_vs_detail(self) -> None:
         """[M-05] Verify branching between general listing and detail for a specific application."""
@@ -112,7 +112,7 @@ class TestCliCommands(unittest.TestCase):
              patch("sys.stdout", new_callable=io.StringIO) as stdout_list:
             cli.cmd_presets(Namespace(app_id="list"))
             out_list = stdout_list.getvalue()
-            self.assertIn("Juegos y aplicaciones con catálogo de acciones", out_list)
+            self.assertIn("Games and applications with an action catalog", out_list)
             self.assertIn("[steam:warframe] Warframe", out_list)
 
         # 2. Specific app_id case: must enter categories view, not general list
@@ -120,8 +120,8 @@ class TestCliCommands(unittest.TestCase):
              patch("sys.stdout", new_callable=io.StringIO) as stdout_app:
             cli.cmd_presets(Namespace(app_id="steam:warframe"))
             out_app = stdout_app.getvalue()
-            self.assertNotIn("Juegos y aplicaciones con catálogo de acciones", out_app)
-            self.assertIn("Catálogo de acciones para 'Warframe'", out_app)
+            self.assertNotIn("Games and applications with an action catalog", out_app)
+            self.assertIn("Action catalog for 'Warframe'", out_app)
             self.assertIn("[COMBAT]", out_app)
             self.assertIn("Melee Attack", out_app)
 
@@ -146,7 +146,7 @@ class TestCliCommands(unittest.TestCase):
             exit_code = cli.cmd_create(args)
             self.assertEqual(exit_code, 0)
             out = mock_stdout.getvalue()
-            self.assertIn("Perfil 'New Profile' creado exitosamente.", out)
+            self.assertIn("Profile 'New Profile' created successfully.", out)
             self.assertIn("ID: prof-new", out)
 
 
