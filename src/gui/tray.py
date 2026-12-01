@@ -71,8 +71,8 @@ class TrayIndicator:
         self._is_registered: bool = False
 
         self._icon_name: str = "io.github.thelion.G502ProfileManager"
-        self._profile_name: str = "Escritorio / Sistema"
-        self._app_name: str = "Escritorio"
+        self._profile_name: str = _("Escritorio / Sistema")
+        self._app_name: str = _("Escritorio")
         self._dpi: int = 1200
         self._auto_active: bool = False
         self._battery_level: int | None = None

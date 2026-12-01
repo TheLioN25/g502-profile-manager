@@ -374,6 +374,34 @@ TRANSLATIONS_EN: dict[str, str] = {
     "Perfil": "Profile",
     "Juego": "Game",
     "Sistema": "System",
+
+    # Selector de Acento Stark Tech, Colores Rápidos y Errores de Repositorio
+    "Acento de Interfaz / Energía": "Interface / Energy Accent",
+    "🔴 Carmesí Iron Man": "🔴 Iron Man Crimson",
+    "🌐 Cian J.A.R.V.I.S.": "🌐 J.A.R.V.I.S. Cyan",
+    "Acento de energía: Carmesí Iron Man": "Energy accent: Iron Man Crimson",
+    "Acento de energía: Cian J.A.R.V.I.S.": "Energy accent: J.A.R.V.I.S. Cyan",
+    "Archivo de perfiles corrupto. Modo de solo lectura activado.": "Profiles file corrupted. Read-only mode enabled.",
+    "Archivo de perfiles corrupto. Modo de solo lectura activado. Respaldo en: {path}": "Profiles file corrupted. Read-only mode enabled. Backup at: {path}",
+    "No se pudo guardar la preferencia de notificaciones.": "Could not save notification preference.",
+    "Operación bloqueada: el archivo de perfiles está corrupto.": "Operation blocked: the profiles file is corrupted.",
+    "Repositorio corrupto (Solo lectura)": "Corrupted repository (Read-only)",
+    "⚡ Modo Escritorio (Perfil por defecto)": "⚡ Desktop Mode (Default profile)",
+    "Cian Neón": "Neon Cyan",
+    "Azul Eléctrico Puro": "Pure Electric Blue",
+    "Rojo Furia": "Fury Red",
+    "Verde Logitech": "Logitech Green",
+    "Púrpura Real": "Royal Purple",
+    "Ámbar": "Amber",
+    "Blanco Neutro (Calibrado)": "Neutral White (Calibrated)",
+    "Blanco Frío": "Cool White",
+    "Apagado": "Off",
+    "Botón": "Button",
+}
+
+# Reverse lookup (EN -> ES) so English-base presets/catalogs also render in Spanish
+TRANSLATIONS_ES: dict[str, str] = {
+    en: es for es, en in TRANSLATIONS_EN.items() if en not in TRANSLATIONS_EN
 }
 
 
@@ -466,10 +494,15 @@ class I18nManager:
     def translate(self, text: str) -> str:
         """
         Translate the given text to the active language.
-        If active language is 'es' or the key is missing, return the original text.
+        Supports both Spanish-keyed UI strings (ES -> EN) and English-base
+        catalog/preset strings (EN -> ES).
         """
-        if not text or self._current_language == "es":
+        if not text:
             return text
+        if self._current_language == "es":
+            if text in TRANSLATIONS_EN:
+                return text
+            return TRANSLATIONS_ES.get(text, text)
 
         return TRANSLATIONS_EN.get(text, text)
 

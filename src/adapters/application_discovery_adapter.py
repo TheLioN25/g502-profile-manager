@@ -186,7 +186,7 @@ class ApplicationDiscoveryAdapter:
 
         desktop_general = Application(
             application_id="desktop:general",
-            name="Escritorio / Sistema",
+            name="Desktop / System",
         )
         result = (desktop_general, *sorted_apps)
         self._cached_all = result
@@ -203,7 +203,7 @@ class ApplicationDiscoveryAdapter:
         if target_id == "desktop:general":
             return Application(
                 application_id="desktop:general",
-                name="Escritorio / Sistema",
+                name="Desktop / System",
             )
 
         for app in self.discover_all_applications():

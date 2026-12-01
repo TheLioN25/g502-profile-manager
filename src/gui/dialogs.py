@@ -118,14 +118,23 @@ class ActionPickerDialog(Adw.Window):
     def _build_action_categories(self):
         icon_map = {
             "Combate": "⚔️",
+            "Combat": "⚔️",
             "Armas": "🗡️",
+            "Weapons": "🗡️",
             "Habilidades": "⚡",
+            "Abilities": "⚡",
             "Profesión": "🔮",
+            "Profession": "🔮",
             "Apoyo y Élite": "🛡️",
+            "Support & Elite": "🛡️",
             "Movimiento": "🏃",
+            "Movement": "🏃",
             "Interacción": "🖐️",
+            "Interaction": "🖐️",
             "Navegación": "🌐",
+            "Navigation": "🌐",
             "Edición": "✏️",
+            "Editing": "✏️",
             "Multimedia": "🔊",
         }
 

@@ -860,6 +860,6 @@ class G502MouseDiagram(Gtk.DrawingArea):
     def _on_click_pressed(self, _gesture, _n_press: int, x: float, y: float):
         btn_id = self._find_hit_button(x, y)
         if btn_id and self._on_button_clicked:
-            meta = BUTTON_METADATA.get(btn_id, {"name": f"Botón {btn_id}"})
-            btn_name = str(meta["name"])
+            meta = BUTTON_METADATA.get(btn_id)
+            btn_name = _(str(meta["name"])) if meta else f"{_('Botón')} {btn_id}"
             self._on_button_clicked(btn_id, btn_name)

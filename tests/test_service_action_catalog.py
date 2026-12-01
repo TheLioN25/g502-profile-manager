@@ -14,12 +14,12 @@ if str(src_path) not in sys.path:
     sys.path.insert(0, str(src_path))
 
 from domain import Action, Application
-from services.action_catalog import ActionCatalogService
+from services.action_catalog import ActionCatalogService, DEFAULT_BUILTIN_DIR
 
 
 class TestActionCatalogService(unittest.TestCase):
     def setUp(self):
-        self.catalog = ActionCatalogService()
+        self.catalog = ActionCatalogService(search_paths=[DEFAULT_BUILTIN_DIR])
 
     def test_load_builtin_catalogs(self):
         # Only actually present games/applications
@@ -45,19 +45,19 @@ class TestActionCatalogService(unittest.TestCase):
         self.assertIn("wf_bullet_jump", action_ids)
 
         melee_action = next(a for a in actions if a.action_id == "wf_melee")
-        self.assertEqual(melee_action.category, "Combate")
+        self.assertEqual(melee_action.category, "Combat")
         self.assertEqual(melee_action.binding_value, "e")
 
     def test_get_categories_grouping(self):
         categories = self.catalog.get_categories_for_application("steam:230410")
-        self.assertIn("Habilidades", categories)
-        self.assertIn("Combate", categories)
-        self.assertIn("Movimiento", categories)
-        self.assertIn("Interacción", categories)
+        self.assertIn("Abilities", categories)
+        self.assertIn("Combat", categories)
+        self.assertIn("Movement", categories)
+        self.assertIn("Interaction", categories)
 
-        ability_names = [a.name for a in categories["Habilidades"]]
-        self.assertIn("Habilidad 1", ability_names)
-        self.assertIn("Habilidad 4 (Ultimate)", ability_names)
+        ability_names = [a.name for a in categories["Abilities"]]
+        self.assertIn("Ability 1", ability_names)
+        self.assertIn("Ability 4 (Ultimate)", ability_names)
 
     def test_unknown_application_returns_empty(self):
         self.assertFalse(self.catalog.has_catalog("steam:999999"))
@@ -74,9 +74,9 @@ class TestActionCatalogService(unittest.TestCase):
         self.assertTrue(self.catalog.has_catalog("epic:Fortnite"))
 
         categories = self.catalog.get_categories_for_application("epic:Fortnite")
-        self.assertIn("Combate", categories)
-        self.assertIn("Movimiento", categories)
-        self.assertIn("Habilidades", categories)
+        self.assertIn("Combat", categories)
+        self.assertIn("Movement", categories)
+        self.assertIn("Abilities", categories)
 
     def test_populate_application_actions(self):
         app = Application(application_id="steam:230410", name="Warframe")
@@ -109,12 +109,12 @@ class TestActionCatalogService(unittest.TestCase):
 
         # Verify specialized MMORPG categories
         categories = self.catalog.get_categories_for_application("steam:3393110")
-        self.assertIn("Combate y Fijación de Objetivos", categories)
-        self.assertIn("Habilidades Principales", categories)
-        self.assertIn("Habilidades Secundarias y Combos", categories)
-        self.assertIn("Movimiento y Vuelo", categories)
-        self.assertIn("Interacción y Consumibles", categories)
-        self.assertIn("Interfaz y Menús", categories)
+        self.assertIn("Combat & Targeting", categories)
+        self.assertIn("Primary Skills", categories)
+        self.assertIn("Secondary Skills & Combos", categories)
+        self.assertIn("Movement & Flight", categories)
+        self.assertIn("Interaction & Consumables", categories)
+        self.assertIn("Interface & Menus", categories)
 
         # Sync does not generate shooter actions if the game matches by name
         detected_app = Application(application_id="wine:aion_custom", name="AION 2 - Online")
@@ -160,12 +160,12 @@ class TestActionCatalogService(unittest.TestCase):
         self.assertGreaterEqual(len(actions), 15)
 
         categories = self.catalog.get_categories_for_application("desktop:launcher.exe")
-        self.assertIn("Combate", categories)
-        self.assertIn("Habilidades", categories)
-        self.assertIn("Movimiento", categories)
-        self.assertIn("Interacción", categories)
+        self.assertIn("Combat", categories)
+        self.assertIn("Abilities", categories)
+        self.assertIn("Movement", categories)
+        self.assertIn("Interaction", categories)
 
-        combat_ids = [a.action_id for a in categories["Combate"]]
+        combat_ids = [a.action_id for a in categories["Combat"]]
         self.assertIn("sf_light_attack", combat_ids)
         self.assertIn("sf_block_parry", combat_ids)
 
@@ -188,8 +188,8 @@ class TestActionCatalogService(unittest.TestCase):
         self.assertTrue(self.catalog.has_catalog("desktop:other_game.exe"))
 
         categories = self.catalog.get_categories_for_application("desktop:other_game.exe")
-        self.assertIn("Combate", categories)
-        self.assertIn("Movimiento", categories)
+        self.assertIn("Combat", categories)
+        self.assertIn("Movement", categories)
 
     def test_canonical_presets_and_icons_match_root_resources(self):
         project_root = Path(__file__).resolve().parent.parent

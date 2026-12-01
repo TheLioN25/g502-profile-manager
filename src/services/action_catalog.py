@@ -56,29 +56,29 @@ def generate_default_game_actions(app_id: str, game_name: str) -> list[Action]:
     safe_prefix = "".join(c if c.isalnum() else "_" for c in game_name.lower())[:8].strip("_") or "game"
     return [
         # Combat
-        Action(f"{safe_prefix}_fire", "Disparo Principal", app_id, "Acción de ataque o disparo primario", "special", "button 1", "Combate"),
-        Action(f"{safe_prefix}_aim", "Apuntar / Secundario", app_id, "Apuntar con mira o ataque alternativo", "special", "button 2", "Combate"),
-        Action(f"{safe_prefix}_melee", "Ataque Cuerpo a Cuerpo", app_id, "Golpe cuerpo a cuerpo rápido", "key", "e", "Combate"),
-        Action(f"{safe_prefix}_reload", "Recargar", app_id, "Recargar munición", "key", "r", "Combate"),
-        Action(f"{safe_prefix}_weapon_switch", "Cambiar Arma", app_id, "Alternar armamento", "key", "q", "Combate"),
+        Action(f"{safe_prefix}_fire", "Primary Fire", app_id, "Primary attack or fire action", "special", "button 1", "Combat"),
+        Action(f"{safe_prefix}_aim", "Aim / Secondary", app_id, "Aim down sights or alternate attack", "special", "button 2", "Combat"),
+        Action(f"{safe_prefix}_melee", "Melee Attack", app_id, "Quick melee strike", "key", "e", "Combat"),
+        Action(f"{safe_prefix}_reload", "Reload", app_id, "Reload ammunition", "key", "r", "Combat"),
+        Action(f"{safe_prefix}_weapon_switch", "Switch Weapon", app_id, "Toggle weapon", "key", "q", "Combat"),
 
         # Abilities
-        Action(f"{safe_prefix}_skill_1", "Habilidad 1", app_id, "Primera habilidad", "key", "1", "Habilidades"),
-        Action(f"{safe_prefix}_skill_2", "Habilidad 2", app_id, "Segunda habilidad", "key", "2", "Habilidades"),
-        Action(f"{safe_prefix}_skill_3", "Habilidad 3", app_id, "Tercera habilidad", "key", "3", "Habilidades"),
-        Action(f"{safe_prefix}_ultimate", "Habilidad Definitiva (Ult)", app_id, "Habilidad de élite o definitiva", "key", "4", "Habilidades"),
+        Action(f"{safe_prefix}_skill_1", "Ability 1", app_id, "First ability", "key", "1", "Abilities"),
+        Action(f"{safe_prefix}_skill_2", "Ability 2", app_id, "Second ability", "key", "2", "Abilities"),
+        Action(f"{safe_prefix}_skill_3", "Ability 3", app_id, "Third ability", "key", "3", "Abilities"),
+        Action(f"{safe_prefix}_ultimate", "Ultimate Ability (Ult)", app_id, "Elite or ultimate ability", "key", "4", "Abilities"),
 
         # Movement
-        Action(f"{safe_prefix}_jump", "Saltar", app_id, "Saltar obstáculo", "key", "space", "Movimiento"),
-        Action(f"{safe_prefix}_crouch", "Agacharse / Deslizarse", app_id, "Agacharse o deslizarse", "key", "leftctrl", "Movimiento"),
-        Action(f"{safe_prefix}_sprint", "Correr", app_id, "Correr a gran velocidad", "key", "leftshift", "Movimiento"),
-        Action(f"{safe_prefix}_dodge", "Esquivar", app_id, "Rodar o esquivar", "key", "c", "Movimiento"),
+        Action(f"{safe_prefix}_jump", "Jump", app_id, "Jump over obstacle", "key", "space", "Movement"),
+        Action(f"{safe_prefix}_crouch", "Crouch / Slide", app_id, "Crouch or slide", "key", "leftctrl", "Movement"),
+        Action(f"{safe_prefix}_sprint", "Sprint", app_id, "Run at high speed", "key", "leftshift", "Movement"),
+        Action(f"{safe_prefix}_dodge", "Dodge", app_id, "Roll or evade", "key", "c", "Movement"),
 
         # Interaction
-        Action(f"{safe_prefix}_interact", "Usar / Interactuar", app_id, "Abrir, saquear o interactuar", "key", "f", "Interacción"),
-        Action(f"{safe_prefix}_map", "Mapa", app_id, "Abrir mapa de navegación", "key", "m", "Interacción"),
-        Action(f"{safe_prefix}_inventory", "Inventario", app_id, "Abrir mochila o inventario", "key", "tab", "Interacción"),
-        Action(f"{safe_prefix}_voice", "Chat de Voz (VoIP)", app_id, "Hablar con el equipo", "key", "v", "Interacción"),
+        Action(f"{safe_prefix}_interact", "Use / Interact", app_id, "Open, loot, or interact", "key", "f", "Interaction"),
+        Action(f"{safe_prefix}_map", "Map", app_id, "Open navigation map", "key", "m", "Interaction"),
+        Action(f"{safe_prefix}_inventory", "Inventory", app_id, "Open backpack or inventory", "key", "tab", "Interaction"),
+        Action(f"{safe_prefix}_voice", "Voice Chat (VoIP)", app_id, "Talk with team", "key", "v", "Interaction"),
     ]
 
 
@@ -291,7 +291,7 @@ class ActionCatalogService:
             self._catalogs[app_key] = {
                 "application_id": application_id.strip(),
                 "name": application_id.strip(),
-                "description": "Perfil de aplicación con acciones personalizadas",
+                "description": "Application profile with custom actions",
                 "actions": {},
             }
 
@@ -368,7 +368,7 @@ class ActionCatalogService:
                     self._catalogs[app_key] = {
                         "application_id": app.application_id,
                         "name": app.name,
-                        "description": f"Catálogo dinámico generado para {app.name}",
+                        "description": f"Dynamic catalog generated for {app.name}",
                         "actions": {a.action_id: a for a in actions},
                     }
                     if persist:
@@ -384,7 +384,7 @@ class ActionCatalogService:
         Return the number of newly added actions.
         """
         if not isinstance(application, Application):
-            raise TypeError("application debe ser una instancia de Application.")
+            raise TypeError("application must be an instance of Application.")
 
         actions = self.get_actions_for_application(application.application_id)
         added = 0
