@@ -1,0 +1,62 @@
+name: Bug Report
+description: Report a bug or hardware compatibility issue with G502 Profile Manager
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting an issue! Please fill in the details below so we can reproduce and fix it quickly.
+  - type: textarea
+    id: description
+    attributes:
+      label: Description
+      description: Clear and concise description of what went wrong.
+      placeholder: Tell us what happened...
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to Reproduce
+      description: Steps to reproduce the behavior.
+      placeholder: |
+        1. Open G502 Profile Manager
+        2. Select profile '...'
+        3. Click 'Apply to Mouse'
+        4. See error
+    validations:
+      required: true
+  - type: dropdown
+    id: mouse_model
+    attributes:
+      label: Logitech G502 Model
+      options:
+        - Logitech G502 HERO
+        - Logitech G502 Lightspeed Wireless
+        - Logitech G502 X
+        - Logitech G502 X Lightspeed
+        - Logitech G502 X Plus
+        - Logitech G502 Proteus Core / Spectrum
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: distro_de
+    attributes:
+      label: Linux Distro & Desktop Environment
+      description: Include X11 or Wayland session.
+      placeholder: e.g. Arch Linux / KDE Plasma 6 (Wayland)
+    validations:
+      required: true
+  - type: input
+    id: libratbag_version
+    attributes:
+      label: libratbag / ratbagctl Version
+      placeholder: e.g. 0.18
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant Logs / Output
+      description: Output of `g502 status` or `journalctl --user -u g502-profile-manager.service -n 50`
+      render: shell
