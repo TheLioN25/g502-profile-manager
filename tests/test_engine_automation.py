@@ -83,7 +83,7 @@ class TestAutomationEngine(unittest.TestCase):
     def test_restore_desktop_with_desktop_profile(self):
         self.engine.initialize()
         desk_prof = self.manager.create_profile(
-            name="Escritorio / Navegación",
+            name="Desktop / Navigation",
             application_id="desktop:general",
             dpi=1600,
             led_color="#00E5FF",
@@ -341,10 +341,10 @@ class TestAutomationEngine(unittest.TestCase):
         from domain import Action, Button
 
         # 1. Empty profile for launcher
-        empty_prof = self.manager.create_profile("Soulframe Vacío", "desktop:launcher.exe")
+        empty_prof = self.manager.create_profile("Empty Soulframe", "desktop:launcher.exe")
 
         # 2. Profile with buttons for Steam version
-        populated_prof = self.manager.create_profile("Soulframe Configurado", "steam:3519040750")
+        populated_prof = self.manager.create_profile("Configured Soulframe", "steam:3519040750")
         btn = Button(button_id="G4", name="G4")
         act = Action(
             action_id="custom_c",

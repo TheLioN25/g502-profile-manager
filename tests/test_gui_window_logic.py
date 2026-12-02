@@ -117,13 +117,13 @@ class TestGuiLogic(unittest.TestCase):
         # Assign action to G5
         action_h1 = Action(
             action_id="wf_ability_1",
-            name="Habilidad 1",
+            name="Ability 1",
             application_id="steam:230410",
-            description="Primera habilidad",
+            description="First ability",
             binding_type="key",
             binding_value="1",
         )
-        window._current_profile.assign(Button(button_id="G5", name="Botón G5"), action_h1)
+        window._current_profile.assign(Button(button_id="G5", name="Button G5"), action_h1)
 
         # Simulate clicking Save
         window._on_save_profile_clicked(None)
@@ -158,8 +158,8 @@ class TestGuiLogic(unittest.TestCase):
     def test_action_picker_dialog(self):
         parent_window = Gtk.Window()
         categories = {
-            "Combate": [
-                Action("act_melee", "Ataque Melee", "steam:230410", "Golpe rápido", "key", "e", "Combate")
+            "Combat": [
+                Action("act_melee", "Melee Attack", "steam:230410", "Quick strike", "key", "e", "Combat")
             ]
         }
 
@@ -172,7 +172,7 @@ class TestGuiLogic(unittest.TestCase):
         dialog = ActionPickerDialog(
             parent_window=parent_window,
             button_id="SNIPER",
-            button_name="Botón SNIPER",
+            button_name="Button SNIPER",
             app_id="steam:230410",
             app_name="Warframe",
             categories=categories,
@@ -206,7 +206,7 @@ class TestGuiLogic(unittest.TestCase):
         self.assertEqual(selected_action.action_id, "act_melee")
 
         # Test action selection via direct button handler
-        handler = dialog._make_select_handler(categories["Combate"][0])
+        handler = dialog._make_select_handler(categories["Combat"][0])
         handler()
         self.assertEqual(selected_action.action_id, "act_melee")
 

@@ -39,7 +39,7 @@ class TestDesktopNotificationAdapter(unittest.TestCase):
     def test_disabled_notification_returns_false(self):
         adapter = DesktopNotificationAdapter(enabled=False)
         self.assertFalse(adapter.enabled)
-        result = adapter.send_notification("Título", "Cuerpo")
+        result = adapter.send_notification("Title", "Body")
         self.assertFalse(result)
 
     def test_custom_dbus_call_success(self):
@@ -50,19 +50,19 @@ class TestDesktopNotificationAdapter(unittest.TestCase):
             return ("mock_id",)
 
         adapter = DesktopNotificationAdapter(enabled=True, dbus_call_sync=mock_dbus)
-        res = adapter.send_notification("Alerta", "Mensaje de prueba", timeout_ms=1500)
+        res = adapter.send_notification("Alert", "Test message", timeout_ms=1500)
 
         self.assertTrue(res)
         self.assertEqual(len(calls), 1)
         title, body, icon, timeout, sync_id = calls[0]
-        self.assertEqual(title, "Alerta")
-        self.assertEqual(body, "Mensaje de prueba")
+        self.assertEqual(title, "Alert")
+        self.assertEqual(body, "Test message")
         self.assertEqual(timeout, 1500)
         self.assertEqual(sync_id, "g502-profile-change")
 
     def test_fallback_to_notify_send_on_dbus_error(self):
         def failing_dbus(*_args):
-            raise RuntimeError("D-Bus no disponible")
+            raise RuntimeError("D-Bus unavailable")
 
         runner_calls = []
 
@@ -75,19 +75,19 @@ class TestDesktopNotificationAdapter(unittest.TestCase):
             dbus_call_sync=failing_dbus,
             command_runner=mock_runner,
         )
-        res = adapter.send_notification("Título Fallback", "Cuerpo Fallback", timeout_ms=2000)
+        res = adapter.send_notification("Fallback Title", "Fallback Body", timeout_ms=2000)
 
         self.assertTrue(res)
         self.assertEqual(len(runner_calls), 1)
         cmd = runner_calls[0]
         self.assertIn("notify-send", cmd[0])
-        self.assertIn("Título Fallback", cmd)
-        self.assertIn("Cuerpo Fallback", cmd)
+        self.assertIn("Fallback Title", cmd)
+        self.assertIn("Fallback Body", cmd)
         self.assertIn("boolean:transient:true", cmd)
 
     def test_notify_send_timeout_expired_handled_gracefully(self):
         def failing_dbus(*_args):
-            raise RuntimeError("D-Bus no disponible")
+            raise RuntimeError("D-Bus unavailable")
 
         runner_kwargs = []
         def timeout_runner(cmd, **kwargs):
@@ -99,7 +99,7 @@ class TestDesktopNotificationAdapter(unittest.TestCase):
             dbus_call_sync=failing_dbus,
             command_runner=timeout_runner,
         )
-        res = adapter.send_notification("Título", "Cuerpo")
+        res = adapter.send_notification("Title", "Body")
         self.assertFalse(res)
         self.assertEqual(len(runner_kwargs), 1)
         self.assertEqual(runner_kwargs[0].get("timeout"), 1.0)
@@ -107,7 +107,7 @@ class TestDesktopNotificationAdapter(unittest.TestCase):
     def test_dbus_connection_retries_after_cooldown(self):
         from gi.repository import Gio
         fake_conn = MagicMock()
-        with unittest.mock.patch.object(Gio, "bus_get_sync", side_effect=[RuntimeError("sin bus"), fake_conn]) as mock_bus:
+        with unittest.mock.patch.object(Gio, "bus_get_sync", side_effect=[RuntimeError("no bus"), fake_conn]) as mock_bus:
             runner_calls = []
             def mock_runner(cmd, **_kwargs):
                 runner_calls.append(cmd)

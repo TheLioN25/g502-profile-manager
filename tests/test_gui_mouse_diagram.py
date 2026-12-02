@@ -83,8 +83,8 @@ class TestG502MouseDiagram(unittest.TestCase):
             dpi=8000,
             led_color="#00E5FF",
         )
-        action_h1 = Action("wf_ability_1", "Habilidad 1", "steam:230410", "Habilidad 1", "key", "1")
-        profile.assign(Button(button_id="G5", name="Botón G5"), action_h1)
+        action_h1 = Action("wf_ability_1", "Ability 1", "steam:230410", "Ability 1", "key", "1")
+        profile.assign(Button(button_id="G5", name="Button G5"), action_h1)
 
         self.diagram.set_profile(profile)
         self.assertEqual(self.diagram._current_profile, profile)

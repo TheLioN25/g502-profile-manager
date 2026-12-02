@@ -19,7 +19,7 @@ class TestProfilePortability(unittest.TestCase):
 
         # Create test profiles
         self.prof1 = Profile("Warframe Solo", "steam:230410", DpiConfiguration(1200, 400), "#FF0000")
-        self.prof1.assign(Button("G4", "Atrás"), Action("wf_roll", "Rodar", "steam:230410", binding_type="key", binding_value="shift"))
+        self.prof1.assign(Button("G4", "Back"), Action("wf_roll", "Roll", "steam:230410", binding_type="key", binding_value="shift"))
         self.repo.save(self.prof1)
         self.repo.set_default_profile_id("steam:230410", self.prof1.id)
 
