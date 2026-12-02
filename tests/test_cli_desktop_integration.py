@@ -55,8 +55,8 @@ class TestCliDesktopIntegration(unittest.TestCase):
             dest_desktop = self.fake_home / ".local/share/applications/io.github.thelion.G502ProfileManager.desktop"
             dest_icon = self.fake_home / ".local/share/icons/hicolor/scalable/apps/io.github.thelion.G502ProfileManager.svg"
 
-            self.assertTrue(dest_desktop.exists(), "El archivo .desktop debe existir tras la instalación.")
-            self.assertTrue(dest_icon.exists(), "El icono SVG debe existir tras la instalación.")
+            self.assertTrue(dest_desktop.exists(), "The .desktop file must exist after installation.")
+            self.assertTrue(dest_icon.exists(), "The SVG icon must exist after installation.")
 
             # Validate .desktop file format
             config = configparser.ConfigParser(interpolation=None)
@@ -70,8 +70,8 @@ class TestCliDesktopIntegration(unittest.TestCase):
 
             # 2. Run uninstallation
             cmd_uninstall_desktop(None)
-            self.assertFalse(dest_desktop.exists(), "El archivo .desktop debe haberse eliminado.")
-            self.assertFalse(dest_icon.exists(), "El icono SVG debe haberse eliminado.")
+            self.assertFalse(dest_desktop.exists(), "The .desktop file must have been removed.")
+            self.assertFalse(dest_icon.exists(), "The SVG icon must have been removed.")
 
     @patch("subprocess.run")
     def test_cmd_install_and_uninstall_service(self, mock_subprocess):
@@ -92,7 +92,7 @@ class TestCliDesktopIntegration(unittest.TestCase):
                 cmd_install_service(None)
 
                 service_file = self.fake_home / ".config/systemd/user/g502-profile-manager.service"
-                self.assertTrue(service_file.exists(), "El archivo .service debe existir tras la instalación.")
+                self.assertTrue(service_file.exists(), "The .service file must exist after installation.")
 
                 # Validate systemd service INI structure
                 config = configparser.ConfigParser(interpolation=None)

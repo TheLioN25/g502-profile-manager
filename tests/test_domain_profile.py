@@ -17,13 +17,13 @@ from domain import Action, Assignment, Button, DpiConfiguration, Profile
 
 class TestDomainButton(unittest.TestCase):
     def test_valid_button_creation(self):
-        btn = Button(button_id="G5", name="Botón Lateral G5")
+        btn = Button(button_id="G5", name="Side Button G5")
         self.assertEqual(btn.button_id, "G5")
-        self.assertEqual(btn.name, "Botón Lateral G5")
+        self.assertEqual(btn.name, "Side Button G5")
 
     def test_invalid_button_raises_error(self):
         with self.assertRaises(ValueError):
-            Button(button_id="", name="Válido")
+            Button(button_id="", name="Valid")
         with self.assertRaises(ValueError):
             Button(button_id="G5", name="   ")
 
@@ -32,22 +32,22 @@ class TestDomainAction(unittest.TestCase):
     def test_valid_action_creation(self):
         act = Action(
             action_id="ability_1",
-            name="Habilidad 1",
+            name="Ability 1",
             application_id="steam:230410",
-            description="Lanza la primera habilidad",
+            description="Cast first ability",
         )
         self.assertEqual(act.action_id, "ability_1")
-        self.assertEqual(act.name, "Habilidad 1")
+        self.assertEqual(act.name, "Ability 1")
         self.assertEqual(act.application_id, "steam:230410")
-        self.assertEqual(act.description, "Lanza la primera habilidad")
+        self.assertEqual(act.description, "Cast first ability")
 
     def test_invalid_action_raises_error(self):
         with self.assertRaises(ValueError):
-            Action(action_id="", name="Acción", application_id="app_1")
+            Action(action_id="", name="Action", application_id="app_1")
         with self.assertRaises(ValueError):
             Action(action_id="act_1", name="   ", application_id="app_1")
         with self.assertRaises(ValueError):
-            Action(action_id="act_1", name="Acción", application_id="")
+            Action(action_id="act_1", name="Action", application_id="")
 
 
 class TestDomainDpiConfiguration(unittest.TestCase):

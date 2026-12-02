@@ -25,10 +25,10 @@ class TestProfileManager(unittest.TestCase):
         self.manager = ProfileManager(self.repo)
 
         self.app_id = "steam:230410"
-        self.btn_g4 = Button("G4", "Botón G4")
-        self.btn_g5 = Button("G5", "Botón G5")
-        self.action_1 = Action("habilidad_1", "Habilidad 1", self.app_id)
-        self.action_2 = Action("habilidad_2", "Habilidad 2", self.app_id)
+        self.btn_g4 = Button("G4", "Button G4")
+        self.btn_g5 = Button("G5", "Button G5")
+        self.action_1 = Action("ability_1", "Ability 1", self.app_id)
+        self.action_2 = Action("ability_2", "Ability 2", self.app_id)
 
     def tearDown(self):
         self.temp_dir.cleanup()
@@ -147,7 +147,7 @@ class TestProfileManager(unittest.TestCase):
         self.assertEqual(cloned.led_mode, "breathing")
         self.assertEqual(cloned.led_duration, 2500)
         self.assertEqual(len(cloned.list_assignments()), 1)
-        self.assertEqual(cloned.get_assignment_for_button(self.btn_g5).action.action_id, "habilidad_1")
+        self.assertEqual(cloned.get_assignment_for_button(self.btn_g5).action.action_id, "ability_1")
 
     def test_set_profile_led_mode(self):
         profile = self.manager.create_profile("Modo Test", self.app_id)

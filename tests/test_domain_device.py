@@ -50,7 +50,7 @@ class TestDomainDevice(unittest.TestCase):
 
     def test_add_button(self):
         dev = Device(device_id="logitech:g502", name="Logitech G502")
-        btn = Button(button_id="G5", name="Botón G5")
+        btn = Button(button_id="G5", name="Button G5")
         dev.add_button(btn)
 
         self.assertEqual(dev.get_button("G5"), btn)
@@ -178,9 +178,9 @@ class TestDomainDevice(unittest.TestCase):
 
     def test_button_immutability(self) -> None:
         """Verify that Button is an immutable dataclass (frozen=True)."""
-        btn = Button(button_id="G5", name="Botón Adelante")
+        btn = Button(button_id="G5", name="Forward Button")
         with self.assertRaises(FrozenInstanceError):
-            btn.name = "Modificado"  # type: ignore
+            btn.name = "Modified"  # type: ignore
 
 
 
