@@ -148,7 +148,8 @@ class MainWindow(Adw.ApplicationWindow):
                 on_activate=self._on_tray_activate,
                 on_toggle_auto=self._on_tray_toggle_auto,
             )
-        except Exception:
+        except Exception as exc:
+            logger.warning("Failed to initialize system tray indicator: %s", exc)
             self._tray = None
 
         # Toast container for visual notifications
@@ -1270,8 +1271,8 @@ class MainWindow(Adw.ApplicationWindow):
                 self._update_color_preview(text, update_dialog=True)
                 if self._current_profile:
                     self._current_profile.set_led_color(text)
-            except Exception:
-                pass
+            except Exception as exc:
+                logger.debug("Invalid hex color input '%s': %s", text, exc)
 
     def _make_quick_color_handler(self, hex_code: str):
         def handler(_btn):
@@ -1295,24 +1296,36 @@ class MainWindow(Adw.ApplicationWindow):
                         self._color_dialog_btn.set_rgba(rgba)
                     finally:
                         self._updating_lighting_ui = False
-            except Exception:
-                pass
+            except Exception as exc:
+                logger.debug("Could not update color dialog preview for '%s': %s", hex_code, exc)
 
         if hasattr(self, "_mouse_diagram"):
             self._mouse_diagram.set_led_color(hex_code)
 
     def _apply_box_background(self, widget: Gtk.Widget, hex_code: str):
         safe_class = f"color-swatch-{hex_code.replace('#', '').lower()}"
-        css_provider = Gtk.CssProvider()
-        css = f".{safe_class} {{ background-color: {hex_code}; border-radius: 6px; }}"
-        css_provider.load_from_string(css)
-        display = Gdk.Display.get_default()
-        if display:
-            Gtk.StyleContext.add_provider_for_display(
-                display,
-                css_provider,
-                Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION,
+        swatch_rules: dict[str, str] | None = getattr(self, "_swatch_css_rules", None)
+        if swatch_rules is None:
+            swatch_rules = {}
+            self._swatch_css_rules = swatch_rules
+
+        if safe_class not in swatch_rules:
+            swatch_rules[safe_class] = (
+                f".{safe_class} {{ background-color: {hex_code}; border-radius: 6px; }}"
             )
+            css_provider = getattr(self, "_swatch_css_provider", None)
+            if css_provider is None:
+                css_provider = Gtk.CssProvider()
+                self._swatch_css_provider = css_provider
+                display = Gdk.Display.get_default()
+                if display:
+                    Gtk.StyleContext.add_provider_for_display(
+                        display,
+                        css_provider,
+                        Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION,
+                    )
+            css_provider.load_from_string("\n".join(swatch_rules.values()))
+
         widget.set_css_classes([safe_class, "color-preview-box"])
 
     def _on_profile_dropdown_changed(self, dropdown, _param):
@@ -1432,13 +1445,13 @@ class MainWindow(Adw.ApplicationWindow):
             if response_id == "reddit":
                 try:
                     Gtk.show_uri(self, REDDIT_COMMUNITY_URL, Gdk.CURRENT_TIME)
-                except Exception:
-                    pass
+                except Exception as exc:
+                    logger.warning("Failed to open Reddit community URL: %s", exc)
             elif response_id == "github":
                 try:
                     Gtk.show_uri(self, GITHUB_ISSUES_URL, Gdk.CURRENT_TIME)
-                except Exception:
-                    pass
+                except Exception as exc:
+                    logger.warning("Failed to open GitHub issues URL: %s", exc)
 
         dialog.connect("response", on_response)
         dialog.present()
@@ -1754,7 +1767,7 @@ class MainWindow(Adw.ApplicationWindow):
                 target=lambda: subprocess.run(["systemctl", "--user", "stop", "g502-profile-manager.service"], check=False),
                 daemon=True,
             ).start()
-            self._auto_box.set_tooltip_text("Auto-detección activa con sincronización en tiempo real")
+            self._auto_box.set_tooltip_text(_("Auto-detection active with real-time sync"))
             self._auto_box.add_css_class("auto-switch-active")
             self._auto_switch.set_active(True)
 
@@ -1870,8 +1883,8 @@ class MainWindow(Adw.ApplicationWindow):
             try:
                 self._tray.destroy()
                 self._tray = None
-            except Exception:
-                pass
+            except Exception as exc:
+                logger.debug("Failed to destroy system tray indicator on close: %s", exc)
 
         auto_was_active = hasattr(self, "_auto_switch") and self._auto_switch.get_active()
         if self._auto_thread is not None and hasattr(self, "_auto_switch"):
@@ -1885,8 +1898,8 @@ class MainWindow(Adw.ApplicationWindow):
                 if svc_file.exists():
                     try:
                         subprocess.run(["systemctl", "--user", "start", "g502-profile-manager.service"], check=False)
-                    except Exception:
-                        pass
+                    except Exception as exc:
+                        logger.warning("Failed to restart systemd user service on close: %s", exc)
 
             threading.Thread(target=restart_systemd, daemon=True).start()
 
