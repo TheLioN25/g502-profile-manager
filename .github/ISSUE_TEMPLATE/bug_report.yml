@@ -6,13 +6,13 @@ body:
   - type: markdown
     attributes:
       value: |
-        Thanks for reporting an issue! Please fill in the details below so we can reproduce and fix it quickly.
+        Thanks for reporting an issue! Please fill in the details below so I can reproduce and fix it quickly.
   - type: textarea
     id: description
     attributes:
       label: Description
       description: Clear and concise description of what went wrong.
-      placeholder: Tell us what happened...
+      placeholder: Describe what happened...
     validations:
       required: true
   - type: textarea
