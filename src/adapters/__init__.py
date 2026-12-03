@@ -51,6 +51,7 @@ from .steam_discovery import (
     discover_steam_shortcuts,
     extract_steam_app_id,
 )
+from .systemd_adapter import SystemdServiceAdapter
 
 __all__ = [
     "ActiveApplication",
@@ -65,6 +66,7 @@ __all__ = [
     "RatbagDeviceAdapter",
     "SteamAppManifest",
     "SteamShortcut",
+    "SystemdServiceAdapter",
     "build_desktop_entry_index",
     "combine_active_applications",
     "deduplicate_processes",
