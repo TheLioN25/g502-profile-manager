@@ -112,7 +112,7 @@ C4Component
 
     Container_Boundary(adapters_b, "Adapters & Infrastructure Layer")
         Component(repo_adapter, "JsonProfileRepository", "Implements IProfileRepository with atomic persistence and mtime sync.")
-        Component(hw_adapter, "RatbagHardwareAdapter", "Wraps ratbagctl calls and guarantees EEPROM isolation.")
+        Component(hw_adapter, "RatbagDeviceAdapter", "Wraps ratbagctl calls and guarantees EEPROM isolation.")
         Component(disc_adapter, "ApplicationDiscoveryAdapter", "Discovers installed games in Steam (VDF/ACF), Epic (Heroic/Lutris), and XDG .desktop.")
         Component(proc_adapter, "ProcessMonitorAdapter", "Inspects system processes for reactive switching.")
         Component(tray_adapter, "TrayIndicator", "Exposes pure StatusNotifierItem interface via Gio.DBusConnection.")
@@ -162,7 +162,7 @@ The solution strictly enforces the Clean Architecture dependency rule: **source 
 - **Absolute independence:** Zero imports of external libraries or OS dependencies. Never imports `Gtk`, `subprocess`, `os`, or `json`.
 - **Protected business invariants:**
   - `DpiConfiguration`: Guarantees DPI values stay within `[100, 25600]`, in valid sensor increments.
-  - `Button`: Defines the canonical enum of the 11 physical buttons (`LEFT`, `RIGHT`, `MIDDLE`, `WHEEL_LEFT`, `WHEEL_RIGHT`, `THUMB_BACK`, `THUMB_FORWARD`, `DPI_SHIFT`, `DPI_UP`, `DPI_DOWN`, `PROFILE_CYCLE`).
+  - `Button`: Defines the canonical enum of the 11 physical buttons (`LEFT`, `RIGHT`, `MIDDLE`, `WHEEL_LEFT`, `WHEEL_RIGHT`, `G4` (Back), `G5` (Forward), `SNIPER` (DPI Shift), `G8` (DPI Up), `G7` (DPI Down), `G9` (Profile Cycle)).
   - `Profile`: Aggregate root ensuring consistency across name, associated application, button bindings, and DPI.
 
 ### 3.2 Application Layer (`src/services/`)
@@ -185,9 +185,9 @@ The solution strictly enforces the Clean Architecture dependency rule: **source 
   2. **Concurrency detection via `mtime`:** The repository keeps the on-disk modification timestamp (`os.path.getmtime`) in memory. If another instance modified the file, it reloads dynamically before writing to avoid data loss.
 
 ### 4.2 Adapter Pattern with EEPROM Isolation
-- **Location:** `src/adapters/ratbag_adapter.py` (`RatbagHardwareAdapter`)
-- **Problem:** Physical mouse memory retains previously written button bindings. If a game profile does not explicitly assign `DPI_SHIFT` (sniper button), it retains the previous game's action instead of reverting to default behavior.
-- **Solution:** `RatbagHardwareAdapter` implements a strict factory mapping (`BUTTON_DEFAULT_FACTORY_MAPPINGS`). Every button not explicitly mapped by the user is reprogrammed to its factory default before completing the write, faithfully reproducing Logitech G HUB's profile isolation.
+- **Location:** `src/adapters/ratbag_adapter.py` (`RatbagDeviceAdapter`)
+- **Problem:** Physical mouse memory retains previously written button bindings. If a game profile does not explicitly assign `SNIPER` (DPI Shift button), it retains the previous game's action instead of reverting to default behavior.
+- **Solution:** `RatbagDeviceAdapter` implements a strict factory mapping (`BUTTON_DEFAULT_FACTORY_MAPPINGS`). Every button not explicitly mapped by the user is reprogrammed to its factory default before completing the write, faithfully reproducing Logitech G HUB's profile isolation.
 
 ### 4.3 Observer Pattern & Worker Thread (`Worker Thread + Main Loop Marshalling`)
 - **Location:** `src/engine.py`, `src/gui/window.py`

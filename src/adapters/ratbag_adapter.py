@@ -9,11 +9,14 @@ from __future__ import annotations
 
 from dataclasses import replace
 import json
+import logging
 from pathlib import Path
 import re
 import subprocess
 import time
 from typing import Callable
+
+logger = logging.getLogger("g502.ratbag")
 
 DEFAULT_HARDWARE_STATE_FILE = Path.home() / ".config/g502-hardware-state.json" 
 
@@ -262,8 +265,8 @@ class RatbagDeviceAdapter:
                         "buttons": btn_dict,
                     }
             self._device_state_cache = loaded
-        except Exception:
-            pass
+        except Exception as exc:
+            logger.debug("Failed to load hardware state cache: %s", exc)
 
     def _save_state_cache(self) -> None:
         if not self._state_cache_file:
@@ -286,8 +289,8 @@ class RatbagDeviceAdapter:
             with open(tmp, "w", encoding="utf-8") as f:
                 json.dump(data, f, indent=2)
             tmp.replace(self._state_cache_file)
-        except Exception:
-            pass
+        except Exception as exc:
+            logger.warning("Failed to save hardware state cache: %s", exc)
 
     def invalidate_cache(self, device: str | None = None) -> None:
         """Invalidate the cached physical state and battery level of the mouse."""
