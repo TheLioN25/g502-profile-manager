@@ -19,6 +19,7 @@ from gi.repository import Adw, Gdk, GLib, Gtk, Pango
 from adapters.application_discovery_adapter import ApplicationDiscoveryAdapter
 from adapters.notification_adapter import DesktopNotificationAdapter
 from adapters.ratbag_adapter import RatbagDeviceAdapter
+from adapters.systemd_adapter import SystemdServiceAdapter
 from domain import Action, Application, Button, DEFAULT_VARIANT, DeviceVariant, DpiConfiguration, Profile
 from i18n import _, get_language, set_language, get_available_languages
 
@@ -94,6 +95,7 @@ class MainWindow(Adw.ApplicationWindow):
         notification_adapter: DesktopNotificationAdapter | None = None,
         start_auto: bool = False,
         preview_hero_banner: bool = False,
+        systemd_adapter: SystemdServiceAdapter | None = None,
     ):
         super().__init__(
             application=app,
@@ -108,6 +110,7 @@ class MainWindow(Adw.ApplicationWindow):
         self._catalog_service = catalog_service
         self._discovery_adapter = discovery_adapter
         self._ratbag_adapter = ratbag_adapter or RatbagDeviceAdapter()
+        self._systemd_adapter = systemd_adapter or SystemdServiceAdapter()
         initial_notif = True
         if hasattr(self._profile_manager, "get_notifications_enabled"):
             initial_notif = self._profile_manager.get_notifications_enabled()
@@ -1746,53 +1749,37 @@ class MainWindow(Adw.ApplicationWindow):
         toast.set_timeout(3)
         self._toast_overlay.add_toast(toast)
 
+    def _get_systemd_adapter(self) -> SystemdServiceAdapter:
+        adapter = getattr(self, "_systemd_adapter", None)
+        if adapter is None:
+            adapter = SystemdServiceAdapter()
+            self._systemd_adapter = adapter
+        return adapter
+
     def _is_systemd_service_active(self) -> bool:
-        import subprocess
-        try:
-            res = subprocess.run(
-                ["systemctl", "--user", "is-active", "g502-profile-manager.service"],
-                capture_output=True,
-                text=True,
-                check=False,
-            )
-            return res.stdout.strip() == "active"
-        except Exception:
-            return False
+        return self._get_systemd_adapter().is_active()
 
     def _check_systemd_service_status(self):
         if self._is_systemd_service_active():
             self._systemd_was_active = True
-            import subprocess
-            threading.Thread(
-                target=lambda: subprocess.run(["systemctl", "--user", "stop", "g502-profile-manager.service"], check=False),
-                daemon=True,
-            ).start()
+            self._get_systemd_adapter().stop_async()
             self._auto_box.set_tooltip_text(_("Auto-detection active with real-time sync"))
             self._auto_box.add_css_class("auto-switch-active")
             self._auto_switch.set_active(True)
 
     def _on_auto_switch_toggled(self, switch: Gtk.Switch, _pspec):
-        from pathlib import Path
-        import subprocess
-
-        svc_file = Path.home() / ".config/systemd/user/g502-profile-manager.service"
-        is_svc_installed = svc_file.exists()
+        systemd_adapter = self._get_systemd_adapter()
+        is_svc_installed = systemd_adapter.is_installed()
 
         if switch.get_active():
             if is_svc_installed and self._is_systemd_service_active():
-                threading.Thread(
-                    target=lambda: subprocess.run(["systemctl", "--user", "stop", "g502-profile-manager.service"], check=False),
-                    daemon=True,
-                ).start()
+                systemd_adapter.stop_async()
             self._start_automation()
         else:
             self._systemd_was_active = False
             self._stop_automation()
             if is_svc_installed and self._is_systemd_service_active():
-                threading.Thread(
-                    target=lambda: subprocess.run(["systemctl", "--user", "stop", "g502-profile-manager.service"], check=False),
-                    daemon=True,
-                ).start()
+                systemd_adapter.stop_async()
 
     def _start_automation(self):
         self._auto_box.add_css_class("auto-switch-active")
@@ -1891,16 +1878,6 @@ class MainWindow(Adw.ApplicationWindow):
             self._auto_switch.set_active(False)
 
         if auto_was_active or getattr(self, "_systemd_was_active", False):
-            def restart_systemd():
-                from pathlib import Path
-                import subprocess
-                svc_file = Path.home() / ".config/systemd/user/g502-profile-manager.service"
-                if svc_file.exists():
-                    try:
-                        subprocess.run(["systemctl", "--user", "start", "g502-profile-manager.service"], check=False)
-                    except Exception as exc:
-                        logger.warning("Failed to restart systemd user service on close: %s", exc)
-
-            threading.Thread(target=restart_systemd, daemon=True).start()
+            self._get_systemd_adapter().start_async()
 
         return False
