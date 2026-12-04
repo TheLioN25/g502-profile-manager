@@ -6,6 +6,7 @@ Cross-session technical project memory (~45 lines). Consolidated state and archi
 - **Official v1.0.0 Release: Stark Tech theme (sapphire chassis, laser dividers, persistent dual Crimson/Cyan accent), Plus Jakarta Sans typography, resizable sidebar pane, official crimson armor icon, 100% mutation-hardened across 28/28 modules, and 100% passing suite (`OK`, 287 tests).**
 - **Persistence & Concurrency Robustness (R-02, R-04, C-08):**
   - `updated_at` survives reload: `_deserialize_profile` restores it (text values only) after setters and `assign()` call `_touch()`.
+  - The engine detects profile changes by content (`_profile_signature`), not by `updated_at`: manual JSON edits apply, renames do not rewrite.
   - Automatic `.corrupt-<timestamp>` backup and overwrite lock on corrupted files (`CorruptedProfileRepositoryError`).
   - Dual locking: `threading.RLock` (internal threads) and `fcntl.flock` on `.lock` (concurrent GUI/CLI processes).
   - In-memory rollback of notification preferences if `_flush()` fails on I/O; toggle reversion and toast in GUI.
