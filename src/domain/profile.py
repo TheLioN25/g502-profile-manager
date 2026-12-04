@@ -95,7 +95,6 @@ class Profile:
         led_duration: int | None = None,
         profile_id: str | None = None,
         created_at: str | None = None,
-        updated_at: str | None = None,
     ):
         self._id: str = profile_id or str(uuid.uuid4())
         self._application_id: str = self._validate_application_id(application_id)
@@ -108,7 +107,7 @@ class Profile:
 
         now_iso = datetime.now(timezone.utc).isoformat()
         self._created_at: str = created_at or now_iso
-        self._updated_at: str = updated_at or now_iso
+        self._updated_at: str = now_iso
 
         self._led_color: str | None = None
         if led_color is not None:
@@ -120,6 +119,10 @@ class Profile:
             self.set_led_mode(led_mode, led_duration)
 
         self._assignments: dict[str, Assignment] = {}
+
+    def restore_updated_at(self, updated_at: str) -> None:
+        """Restore the persisted modification timestamp after rebuilding a stored profile."""
+        self._updated_at = updated_at
 
     @property
     def id(self) -> str:

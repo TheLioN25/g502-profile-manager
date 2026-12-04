@@ -2,6 +2,7 @@
 Unit tests for JsonProfileRepository.
 """
 
+import json
 import sys
 import tempfile
 from pathlib import Path
@@ -84,6 +85,23 @@ class TestJsonProfileRepository(unittest.TestCase):
         self.assertEqual(assignment.action.action_id, "habilidad_1")
         self.assertEqual(assignment.action.binding_type, "key")
         self.assertEqual(assignment.action.binding_value, "1")
+
+    def test_reload_preserves_updated_at(self):
+        self.repo.save(self.profile)
+
+        reloaded = JsonProfileRepository(self.file_path).get_by_id("p-1234")
+
+        self.assertEqual(reloaded.updated_at, self.profile.updated_at)
+
+    def test_reload_ignores_non_text_updated_at(self):
+        self.repo.save(self.profile)
+        data = json.loads(self.file_path.read_text(encoding="utf-8"))
+        data["profiles"][0]["updated_at"] = 123
+        self.file_path.write_text(json.dumps(data), encoding="utf-8")
+
+        reloaded = JsonProfileRepository(self.file_path).get_by_id("p-1234")
+
+        self.assertIsInstance(reloaded.updated_at, str)
 
     def test_save_and_retrieve_custom_led_mode(self):
         p_breathe = Profile(

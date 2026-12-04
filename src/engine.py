@@ -42,6 +42,21 @@ DEFAULT_STEAM_LIBRARYFOLDERS_FILE = (
     Path.home() / ".local/share/Steam/steamapps/libraryfolders.vdf"
 )
 
+
+def _profile_signature(profile: Profile) -> tuple:
+    """Profile content that affects the mouse; used to detect real changes."""
+    return (
+        profile.dpi,
+        profile.led_color,
+        profile.led_mode,
+        profile.led_duration,
+        frozenset(
+            (a.button.button_id, a.action.binding_type, a.action.binding_value)
+            for a in profile.list_assignments()
+        ),
+    )
+
+
 class AutomationEngine:
     """
     Reactive engine that monitors system processes and switches profiles.
@@ -89,7 +104,7 @@ class AutomationEngine:
         self._device_variant: DeviceVariant = DEFAULT_VARIANT
         self._battery_level: int | None = None
         self._current_profile_id: str | None = None
-        self._current_profile_updated_at: str | None = None
+        self._current_profile_signature: tuple | None = None
         self._desktop_entries_cache = None
         self._tick_counter: int = 0
         self._apply_failures: int = 0
@@ -116,6 +131,8 @@ class AutomationEngine:
 
     def _register_apply_failure(self, target_key: str, label: str) -> None:
         """Schedule the next attempt with exponential backoff to avoid hammering EEPROM."""
+        # A failed write may be partial: forget what the mouse holds so it is rewritten.
+        self._current_profile_signature = None
         self._apply_failure_target = target_key
         self._apply_failures += 1
         delay = min(60.0, float(2 ** min(self._apply_failures, 6)))
@@ -332,9 +349,10 @@ class AutomationEngine:
             self._profile_release_grace_until = 0.0
             current_slot = self._device_adapter.get_active_profile_slot(self._device_id)
             hardware_drifted = (current_slot is not None and current_slot != 0)
+            signature = _profile_signature(target_profile)
             is_new_profile = (
                 self._current_profile_id != target_profile.id
-                or self._current_profile_updated_at != target_profile.updated_at
+                or self._current_profile_signature != signature
             )
 
             needs_apply = is_new_profile or hardware_drifted
@@ -353,7 +371,7 @@ class AutomationEngine:
                     if is_new_profile:
                         self._log("         Profile applied to mouse successfully.")
                         self._current_profile_id = target_profile.id
-                        self._current_profile_updated_at = target_profile.updated_at
+                        self._current_profile_signature = signature
                         if self._notification_adapter and self._notification_adapter.enabled:
                             self._notification_adapter.notify_profile_switched(
                                 app_name=detected_app_name,
@@ -464,7 +482,7 @@ class AutomationEngine:
         self._reset_apply_backoff()
         self._log(f"       Desktop profile ({label}) restored.")
         self._current_profile_id = None
-        self._current_profile_updated_at = None
+        self._current_profile_signature = None
         self._profile_release_grace_until = 0.0
         if self._notification_adapter and self._notification_adapter.enabled:
             self._notification_adapter.notify_desktop_restored(dpi=dpi_val)

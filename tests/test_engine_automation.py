@@ -2,6 +2,8 @@
 Unit tests for AutomationEngine.
 """
 
+import json
+import os
 from pathlib import Path
 import sys
 import tempfile
@@ -304,6 +306,117 @@ class TestAutomationEngine(unittest.TestCase):
             engine.step()
             self.assertIsNone(engine._current_profile_id)
             self.assertEqual(engine._profile_release_grace_until, 0.0)
+
+    def _step_with_warframe_running(self) -> None:
+        from adapters.application_resolver import ActiveApplication
+
+        warframe = ActiveApplication(
+            name="Warframe",
+            application_id="steam:230410",
+            source="steam",
+            executable="Warframe.x64.exe",
+            desktop_files=(),
+            process_ids=(1234,),
+            ambiguous=False,
+        )
+        # Never send real desktop notifications from these tests
+        self.engine._notification_adapter = MagicMock()
+        with patch("engine.discover_processes", return_value=[]), \
+             patch("engine.resolve_active_applications", return_value=[]), \
+             patch("engine.discover_active_steam_apps", return_value=[]), \
+             patch("engine.resolve_steam_applications", return_value=[warframe]), \
+             patch("engine.discover_active_epic_apps", return_value=[]):
+            self.engine.step()
+
+    def _edit_profiles_file_by_hand(self, edit) -> None:
+        """Change the stored profile without updating its 'updated_at'."""
+        data = json.loads(self.file_path.read_text(encoding="utf-8"))
+        edit(data["profiles"][0])
+        previous_mtime = self.file_path.stat().st_mtime
+        self.file_path.write_text(json.dumps(data), encoding="utf-8")
+        os.utime(self.file_path, (previous_mtime + 1, previous_mtime + 1))
+
+    def test_manual_dpi_edit_with_same_timestamp_is_applied(self) -> None:
+        self.engine.initialize()
+        self._step_with_warframe_running()
+
+        self._edit_profiles_file_by_hand(lambda p: p["dpi"].update(active=3200))
+        self._step_with_warframe_running()
+
+        self.assertEqual([p.dpi.dpi for p in self.adapter.applied_profiles], [1600, 3200])
+
+    def test_manual_button_edit_with_same_timestamp_is_applied(self) -> None:
+        self.manager.assign_button(
+            self.wf_profile.id,
+            Button("G5", "G5"),
+            Action("skill", "Skill", "steam:230410", binding_value="1"),
+        )
+        self.engine.initialize()
+        self._step_with_warframe_running()
+
+        self._edit_profiles_file_by_hand(
+            lambda p: p["assignments"][0]["action"].update(binding_value="2")
+        )
+        self._step_with_warframe_running()
+
+        self.assertEqual(len(self.adapter.applied_profiles), 2)
+
+    def test_manual_led_edits_with_same_timestamp_are_applied(self) -> None:
+        self.engine.initialize()
+        self._step_with_warframe_running()
+
+        edits = ({"led_color": "#FF0000"}, {"led_mode": "breathing"}, {"led_duration": 3000})
+        for count, change in enumerate(edits, start=2):
+            with self.subTest(change=change):
+                self._edit_profiles_file_by_hand(lambda p: p.update(change))
+                self._step_with_warframe_running()
+                self.assertEqual(len(self.adapter.applied_profiles), count)
+
+    def test_failed_edit_then_revert_rewrites_the_mouse(self) -> None:
+        self.engine.initialize()
+        self._step_with_warframe_running()
+
+        self.manager.set_profile_dpi(self.wf_profile.id, 3200)
+        with patch.object(self.adapter, "apply_profile", return_value=False):
+            self._step_with_warframe_running()
+        self.manager.set_profile_dpi(self.wf_profile.id, 1600)
+        self.engine._next_apply_attempt = 0.0  # skip the retry backoff
+        self._step_with_warframe_running()
+
+        self.assertEqual([p.dpi.dpi for p in self.adapter.applied_profiles], [1600, 1600])
+
+    def test_failed_desktop_restore_then_relaunch_rewrites_the_mouse(self) -> None:
+        self.engine.initialize()
+        self._step_with_warframe_running()
+
+        with patch.object(self.adapter, "switch_profile_slot", return_value=False):
+            self.assertFalse(self.engine.restore_desktop(force=True))
+        self._step_with_warframe_running()
+
+        self.assertEqual(len(self.adapter.applied_profiles), 2)
+
+    def test_manual_rename_with_buttons_does_not_reapply_profile(self) -> None:
+        self.manager.assign_button(
+            self.wf_profile.id,
+            Button("G5", "G5"),
+            Action("skill", "Skill", "steam:230410", binding_value="1"),
+        )
+        self.engine.initialize()
+        self._step_with_warframe_running()
+
+        self._edit_profiles_file_by_hand(lambda p: p.update(name="Saryn Support"))
+        self._step_with_warframe_running()
+
+        self.assertEqual(len(self.adapter.applied_profiles), 1)
+
+    def test_rename_does_not_reapply_profile(self) -> None:
+        self.engine.initialize()
+        self._step_with_warframe_running()
+
+        self.manager.rename_profile(self.wf_profile.id, "Saryn Support")
+        self._step_with_warframe_running()
+
+        self.assertEqual(len(self.adapter.applied_profiles), 1)
 
     def test_unrelated_game_with_generic_launcher_does_not_receive_soulframe_profile(self) -> None:
         from adapters.application_resolver import ActiveApplication

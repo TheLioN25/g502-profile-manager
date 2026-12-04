@@ -651,7 +651,6 @@ class JsonProfileRepository:
             led_duration=item.get("led_duration"),
             profile_id=item["id"],
             created_at=item.get("created_at"),
-            updated_at=item.get("updated_at"),
         )
 
         for assign_data in item.get("assignments", []):
@@ -671,5 +670,11 @@ class JsonProfileRepository:
                 binding_value=act_data.get("binding_value", ""),
             )
             profile.assign(button, action)
+
+        # Restored after assign(), which touches the timestamp. Non-text values would
+        # break the engine's ordering of candidate profiles.
+        updated_at = item.get("updated_at")
+        if isinstance(updated_at, str) and updated_at:
+            profile.restore_updated_at(updated_at)
 
         return profile
