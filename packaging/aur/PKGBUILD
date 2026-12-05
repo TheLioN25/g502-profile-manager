@@ -2,7 +2,7 @@
 pkgname=g502-profile-manager
 pkgver=1.0.5
 pkgrel=1
-pkgdesc="Advanced profile manager and real-time automation for Logitech G502 HERO on Linux (GTK4 / Libadwaita)"
+pkgdesc="Advanced profile manager and real-time automation for Logitech G502 family mice on Linux (GTK4 / Libadwaita)"
 arch=('any')
 url="https://github.com/TheLioN25/g502-profile-manager"
 license=('MIT')

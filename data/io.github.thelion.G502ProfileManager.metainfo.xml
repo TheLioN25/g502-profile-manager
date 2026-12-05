@@ -4,11 +4,12 @@
   <metadata_license>CC0-1.0</metadata_license>
   <project_license>MIT</project_license>
   <name>G502 Profile Manager</name>
-  <summary>Advanced profile manager and reactive automation for Logitech G502 HERO on Linux</summary>
+  <summary>Advanced profile manager and reactive automation for Logitech G502 family mice on Linux</summary>
   <description>
     <p>
       G502 Profile Manager is a modern, native graphical application built with GTK4 and Libadwaita
-      to configure buttons, macros, DPI sensitivities, and LED lighting zones on the Logitech G502 HERO mouse.
+      to configure buttons, macros, DPI sensitivities, and LED lighting zones (on models that have them) on Logitech G502 family mice.
+      Only the G502 HERO is verified on real hardware.
     </p>
     <p>Key features:</p>
     <ul>
