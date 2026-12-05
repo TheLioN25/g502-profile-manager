@@ -3,7 +3,7 @@
 Cross-session technical project memory (~45 lines). Consolidated state and architectural decisions.
 
 ## Current State
-- **Official v1.0.0 Release: Stark Tech theme (sapphire chassis, laser dividers, persistent dual Crimson/Cyan accent), Plus Jakarta Sans typography, resizable sidebar pane, official crimson armor icon, 100% mutation-hardened across 28/28 modules, and 100% passing suite (`OK`, 287 tests).**
+- **Release v1.0.5** (Stark Tech theme): typed DPI entry, DPI snapped to values the sensor accepts, content-based profile change detection. Passing suite (`OK`, 329 tests). Hardware-tested on G502 HERO only.
 - **Persistence & Concurrency Robustness (R-02, R-04, C-08):**
   - `updated_at` survives reload: `_deserialize_profile` restores it (text values only) after setters and `assign()` call `_touch()`.
   - The engine detects profile changes by content (`_profile_signature`), not by `updated_at`: manual JSON edits apply, renames do not rewrite.
@@ -20,7 +20,7 @@ Cross-session technical project memory (~45 lines). Consolidated state and archi
   - Gio D-Bus session retry after a real 30s cooldown (`_dbus_retry_cooldown_sec`).
   - `notify-send` fallback bounded to 1.0s with canonical boolean hint (`boolean:transient:true`).
   - Verified formal contract for D-Bus `Notify` call and persistent kill-switch in HeaderBar.
-- **Automated unit test suite** passing 100% (`OK`, 287 tests) locally with 100% mutants killed in Layer 2 (Harness). All 28 modules hardened.
+- **Mutation testing:** the earlier "100% mutation-hardened" claim is unverified (the old harness did not mutate the intended lines); re-audit pending.
 - **Reactive profile resolution:** Prioritizes profiles with bindings over empty ones in canonical resolution (`_resolve_target_profile_for_app`), prevents fuzzy substring hijacking, and ranks games ahead of background utilities (`ActiveApplication.is_game`).
 - **Non-Steam & Wine/Proton Game Support (Milestones 1, 2, and 3):**
   - Pure binary Valve `shortcuts.vdf` decoding in `steam_discovery.py` with path quote sanitization.
@@ -38,6 +38,7 @@ Cross-session technical project memory (~45 lines). Consolidated state and archi
   - Alphanumerics & symbols: `action set macro <KEY>` (`↕KEY`) for Wine/Proton/UE5. Strict `ValueError` rejection for unsupported symbols.
 
 ## Next Steps & Priority Roadmap
-- Official community announcement of v1.0.0 on Reddit (`r/linux`, `r/linuxgaming`, `r/LogitechG`).
+- Official community announcement on Reddit (`r/linux`, `r/linuxgaming`, `r/LogitechG`).
 - Official packaging for Arch Linux (AUR) and Flatpak (`io.github.thelion.G502ProfileManager`).
+- Release flow: bump version, tag, then update `packaging/aur` (`PKGBUILD`, `.SRCINFO`) with the tag tarball sha256.
 - Request real `g502 status` diagnostics from G502 LIGHTSPEED and G502 X users in release notes.

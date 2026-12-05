@@ -32,6 +32,11 @@
   </categories>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.0.5" date="2026-12-04">
+      <description>
+        <p>Type the DPI value directly, with new quick presets. DPI values the sensor does not accept are adjusted to the nearest supported one instead of being silently ignored. Manual edits to the profiles file are now detected by content, and loading a profile no longer modifies it.</p>
+      </description>
+    </release>
     <release version="1.0.0" date="2026-11-22">
       <description>
         <p>Official v1.0.0 release: Futuristic Stark Tech visual redesign with switchable dual energy accents (Iron Man Crimson / J.A.R.V.I.S. Cyan) and atomic disk persistence, 100% mutation-hardened architecture (28/28 modules and 287 unit tests), modern Plus Jakarta Sans typography with native fallback, resizable sidebar split pane, new official crimson armor icon, and polished KDE Plasma / GNOME desktop integration.</p>
