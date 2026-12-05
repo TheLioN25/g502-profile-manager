@@ -5,14 +5,14 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "g502-profile-manager"
 version = "1.0.5"
-description = "Native profile, macro, DPI, and lighting manager for Logitech G502 HERO mice on Linux"
+description = "Native profile, macro, DPI, and lighting manager for Logitech G502 family mice on Linux"
 readme = "README.md"
 requires-python = ">=3.10"
 license = "MIT"
 authors = [
     { name = "TheLioN25" }
 ]
-keywords = ["logitech", "g502", "gaming", "ratbagd", "libratbag", "linux", "libadwaita", "gtk4"]
+keywords = ["logitech", "g502", "g-hub", "gaming", "ratbagd", "libratbag", "linux", "libadwaita", "gtk4"]
 classifiers = [
     "Development Status :: 5 - Production/Stable",
     "Environment :: X11 Applications :: GTK",

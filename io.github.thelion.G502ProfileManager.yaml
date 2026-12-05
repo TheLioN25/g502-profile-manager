@@ -51,7 +51,7 @@ modules:
         url: https://github.com/libratbag/libratbag.git
         tag: 0.18
 
-  # Main Logitech G502 HERO Profile Manager application
+  # Main Logitech G502 Family Profile Manager application
   - name: g502-profile-manager
     buildsystem: simple
     build-commands:

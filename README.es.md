@@ -1,4 +1,4 @@
-# Logitech G502 HERO Profile Manager (Linux)
+# Logitech G502 Family Profile Manager (Linux)
 
 <p align="center">
   <a href="README.md">🇺🇸 English</a> | <a href="README.es.md"><b>🇪🇸 Español</b></a>
@@ -9,13 +9,26 @@
 [![Python](https://img.shields.io/badge/python-%3E%3D3.10-blue.svg)](https://www.python.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](pyproject.toml)
 
-Administrador avanzado de perfiles y automatización en tiempo real para el ratón **Logitech G502 HERO** (y familia G502) en entornos Linux.
+> **¿Buscas Logitech G HUB para Linux?** Logitech no ofrece G HUB para Linux. Esta es una alternativa no oficial y de código abierto para la familia G502. El G502 HERO es el único modelo probado en hardware real; las demás variantes se apoyan en las especificaciones de `libratbag`.
+
+Administrador avanzado de perfiles y automatización en tiempo real para el ratón **Logitech G502** en entornos Linux.
 
 Permite configurar visualmente los botones, macros, sensibilidades (DPI) y zonas de iluminación LED del ratón, además de conmutar automáticamente los perfiles de hardware según el videojuego o aplicación activa en el sistema mediante [`ratbagctl`](https://github.com/libratbag/libratbag) (`libratbag`).
 
 <p align="center">
   <img src="docs/images/01_main_window.png?v=1.0.0" alt="Logitech G502 Family Profile Manager - Interfaz GTK4 Stark Tech" width="850" />
 </p>
+
+---
+
+## ❓ ¿Cómo instalo el software de Logitech en Linux?
+
+El oficial no se puede instalar, pero puedes usar esta alternativa en dos pasos:
+
+1. Instala las [dependencias y habilita el servicio del ratón](#-requisitos-del-sistema) (`ratbagd`), y comprueba que `ratbagctl list` muestra tu ratón.
+2. [Instala la aplicación](#-instalación).
+
+*Este proyecto no está afiliado a Logitech ni cuenta con su respaldo. Logitech y G HUB son marcas de Logitech.*
 
 ---
 
@@ -168,7 +181,7 @@ Para facilitar la evaluación de la arquitectura, patrones de diseño y calidad 
 ## 📦 Instalación
 
 ### Opción A: Arch Linux / Manjaro / CachyOS / EndeavourOS (Nativo)
-Instalación nativa con `makepkg` (o mediante tu AUR helper favorito como `yay`):
+Construye e instala con `makepkg` (el paquete aún no está publicado en el AUR):
 ```bash
 git clone https://github.com/TheLioN25/g502-profile-manager.git
 cd g502-profile-manager/packaging/aur

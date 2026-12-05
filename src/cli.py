@@ -303,7 +303,7 @@ def cmd_import(args):
 def create_parser():
     parser = argparse.ArgumentParser(
         prog="g502",
-        description="Automatic and manual profile manager for Logitech G502 HERO.",
+        description="Automatic and manual profile manager for Logitech G502 family mice.",
     )
     parser.add_argument(
         "--version",
@@ -506,14 +506,14 @@ def cmd_install_desktop(args):
 
     desktop_content = f"""[Desktop Entry]
 Name=G502 Profile Manager
-GenericName=Logitech G502 HERO Mouse Manager
-Comment=Native profile, macro, DPI, and lighting manager for Logitech G502 HERO mice on Linux
+GenericName=Logitech G502 Mouse Manager
+Comment=Native profile, macro, DPI, and lighting manager for Logitech G502 family mice on Linux
 Exec={sys.executable} {repo_root / 'src/cli.py'} gui
 Icon=io.github.thelion.G502ProfileManager
 Terminal=false
 Type=Application
 Categories=Settings;HardwareSettings;Game;Utility;
-Keywords=Logitech;G502;Mouse;Profile;Gaming;RGB;DPI;Warframe;GuildWars2;Heroic;Steam;
+Keywords=Logitech;G502;G HUB;Mouse;Profile;Gaming;RGB;DPI;Warframe;GuildWars2;Heroic;Steam;
 StartupNotify=true
 StartupWMClass=io.github.thelion.G502ProfileManager
 """

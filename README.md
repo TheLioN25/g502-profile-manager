@@ -9,6 +9,8 @@
 [![Python](https://img.shields.io/badge/python-%3E%3D3.10-blue.svg)](https://www.python.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](pyproject.toml)
 
+> **Looking for Logitech G HUB on Linux?** Logitech does not offer G HUB for Linux. This is an unofficial, open-source alternative for the G502 family. The G502 HERO is the only model verified on real hardware; the other variants rely on `libratbag` specifications.
+
 Advanced profile manager and real-time reactive automation engine for **Logitech G502** mice on Linux.
 
 Visually configure buttons, macros, DPI sensitivity stages, and LIGHTSYNC RGB lighting, with seamless automatic hardware profile switching based on the active game or application via [`ratbagctl`](https://github.com/libratbag/libratbag) (`libratbag`).
@@ -16,6 +18,17 @@ Visually configure buttons, macros, DPI sensitivity stages, and LIGHTSYNC RGB li
 <p align="center">
   <img src="docs/images/01_main_window.png?v=1.0.0" alt="Logitech G502 Family Profile Manager - GTK4 Stark Tech Interface" width="850" />
 </p>
+
+---
+
+## ❓ How do I install Logitech's software on Linux?
+
+You can't install the official one, but you can set up this alternative in two steps:
+
+1. Install the [dependencies and enable the mouse service](#-system-requirements) (`ratbagd`), then check that `ratbagctl list` shows your mouse.
+2. [Install the application](#-installation).
+
+*This project is not affiliated with or endorsed by Logitech. Logitech and G HUB are trademarks of Logitech.*
 
 ---
 
@@ -168,7 +181,7 @@ For reviewers evaluating code quality, design patterns, and architecture:
 ## 📦 Installation
 
 ### Option A: Arch Linux / Manjaro / CachyOS / EndeavourOS (Native)
-Install via `makepkg` (or your preferred AUR helper like `yay`):
+Build and install with `makepkg` (the package is not published on the AUR yet):
 ```bash
 git clone https://github.com/TheLioN25/g502-profile-manager.git
 cd g502-profile-manager/packaging/aur
