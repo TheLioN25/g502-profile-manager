@@ -1,5 +1,5 @@
 pkgbase = g502-profile-manager
-	pkgdesc = Advanced profile manager and real-time automation for Logitech G502 family mice on Linux (GTK4 / Libadwaita)
+	pkgdesc = Unofficial G HUB alternative for Logitech G502 mice: DPI, buttons, macros, RGB, per-game profiles
 	pkgver = 1.0.5
 	pkgrel = 1
 	url = https://github.com/TheLioN25/g502-profile-manager
@@ -8,6 +8,8 @@ pkgbase = g502-profile-manager
 	depends = python
 	depends = python-gobject
 	depends = python-cairo
+	depends = glib2
+	depends = pango
 	depends = gtk4
 	depends = libadwaita
 	depends = libratbag

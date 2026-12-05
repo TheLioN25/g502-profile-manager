@@ -2,7 +2,7 @@
 pkgname=g502-profile-manager
 pkgver=1.0.5
 pkgrel=1
-pkgdesc="Advanced profile manager and real-time automation for Logitech G502 family mice on Linux (GTK4 / Libadwaita)"
+pkgdesc="Unofficial G HUB alternative for Logitech G502 mice: DPI, buttons, macros, RGB, per-game profiles"
 arch=('any')
 url="https://github.com/TheLioN25/g502-profile-manager"
 license=('MIT')
@@ -10,6 +10,8 @@ depends=(
     'python'
     'python-gobject'
     'python-cairo'
+    'glib2'
+    'pango'
     'gtk4'
     'libadwaita'
     'libratbag'
