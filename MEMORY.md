@@ -11,6 +11,8 @@ Cross-session technical project memory (~45 lines). Consolidated state and archi
   - Dual locking: `threading.RLock` (internal threads) and `fcntl.flock` on `.lock` (concurrent GUI/CLI processes).
   - In-memory rollback of notification preferences if `_flush()` fails on I/O; toggle reversion and toast in GUI.
 - **Hardware, Anti-Loop & EEPROM Protection (C-01, C-02, C-07):**
+  - Sensors silently ignore unsupported DPI: `apply_profile` sends the nearest value from `ratbagctl <dev> dpi get-all` (stored profiles are not rewritten).
+  - GUI DPI is typed or dragged; values the user changes are snapped to that list. Loading a profile never modifies it.
   - Exponential backoff (`_register_apply_failure` 2s→4s→8s…60s) on hardware failures, isolated by `target_key`.
   - `restore_desktop` verifies hardware confirmation before notifying and preserves state on failure.
   - Conservative LED zone detection (`_probe_led_count`) on the G502 X family: never writes non-existent zones and skips caching if `info` does not respond.

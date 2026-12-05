@@ -20,7 +20,7 @@ from adapters.application_discovery_adapter import ApplicationDiscoveryAdapter
 from adapters.notification_adapter import DesktopNotificationAdapter
 from adapters.ratbag_adapter import RatbagDeviceAdapter
 from adapters.systemd_adapter import SystemdServiceAdapter
-from domain import Action, Application, Button, DEFAULT_VARIANT, DeviceVariant, DpiConfiguration, Profile
+from domain import Action, Application, Button, DEFAULT_VARIANT, DeviceVariant, DpiConfiguration, Profile, nearest_supported_dpi
 from i18n import _, get_language, set_language, get_available_languages
 
 REDDIT_COMMUNITY_URL = "https://www.reddit.com/r/G502MasterRace/comments/1wwvyk5/i_built_a_native_gtk4_libadwaita_profile_manager/"
@@ -76,7 +76,7 @@ LED_MODE_OPTIONS = [
     ("off", "Off"),
 ]
 
-QUICK_DPIS = [800, 1200, 1600, 2400, 3200, 8000, 12000, 16000]
+QUICK_DPIS = [1500, 2500, 3800, 5000, 7000, 8500, 9000, 15000]
 
 
 class MainWindow(Adw.ApplicationWindow):
@@ -129,6 +129,8 @@ class MainWindow(Adw.ApplicationWindow):
         self._is_closing: bool = False
         self._updating_profile_dropdown: bool = False
         self._updating_lighting_ui: bool = False
+        self._supported_dpis: list[int] = []
+        self._dpi_before_edit: dict[str, int] = {}  # By profile id, until saved
         self._app_rows: list[tuple[Gtk.ListBoxRow, Application]] = []
         self._configured_rows: list[tuple[Gtk.ListBoxRow, Application]] = []
         self._unconfigured_rows: list[tuple[Gtk.ListBoxRow, Application]] = []
@@ -609,10 +611,18 @@ class MainWindow(Adw.ApplicationWindow):
         # Row with large current value
         self._dpi_row = Adw.ActionRow(title=_('Primary Sensitivity'))
         dpi_row = self._dpi_row
-        self._dpi_display_label = Gtk.Label(label="8000 DPI")
-        self._dpi_display_label.add_css_class("dpi-value-label")
-        self._dpi_display_label.set_valign(Gtk.Align.CENTER)
-        dpi_row.add_suffix(self._dpi_display_label)
+        self._dpi_entry = Gtk.Entry(text="8000", max_length=5, width_chars=5, max_width_chars=5, xalign=1.0)
+        self._dpi_entry.set_input_purpose(Gtk.InputPurpose.DIGITS)
+        self._dpi_entry.add_css_class("dpi-value-label")
+        self._dpi_entry.set_valign(Gtk.Align.CENTER)
+        self._dpi_entry.connect("activate", lambda _entry: self._commit_dpi_entry())
+        focus = Gtk.EventControllerFocus()
+        focus.connect("leave", lambda _controller: self._commit_dpi_entry())
+        self._dpi_entry.add_controller(focus)
+        dpi_row.add_suffix(self._dpi_entry)
+        dpi_unit_label = Gtk.Label(label="DPI")
+        dpi_unit_label.add_css_class("dpi-value-label")
+        dpi_row.add_suffix(dpi_unit_label)
         dpi_group.add(dpi_row)
 
         # DPI Slider
@@ -1032,14 +1042,15 @@ class MainWindow(Adw.ApplicationWindow):
 
     def _load_profile_into_ui(self, profile: Profile):
         """Loads a profile's data into all UI widgets."""
-        self._current_profile = profile
-
-        # Update UI fields
+        # Update UI fields. DPI controls are moved while no profile is current, so that
+        # loading never rewrites the stored values (or the modification timestamp)
+        self._current_profile = None
         self._dpi_adjustment.set_value(profile.dpi.dpi)
-        self._dpi_display_label.set_text(f"{profile.dpi.dpi} DPI")
-
         if profile.dpi.shift_dpi:
             self._shift_dpi_adjustment.set_value(profile.dpi.shift_dpi)
+        self._current_profile = profile
+        self._dpi_entry.set_text(str(profile.dpi.dpi))
+        self._update_dpi_hint()
 
         self._updating_lighting_ui = True
         try:
@@ -1120,13 +1131,69 @@ class MainWindow(Adw.ApplicationWindow):
 
     def _on_dpi_slider_changed(self, adjustment: Gtk.Adjustment):
         val = int(adjustment.get_value())
-        self._dpi_display_label.set_text(f"{val} DPI")
+        self._dpi_entry.set_text(str(val))
         if self._current_profile:
+            self._dpi_before_edit.setdefault(self._current_profile.id, self._current_profile.dpi.dpi)
             self._current_profile.set_dpi(DpiConfiguration(val, self._current_profile.dpi.shift_dpi))
+            self._update_dpi_hint()
+
+    def _usable_dpis(self) -> list[int]:
+        upper = self._dpi_adjustment.get_upper()
+        return [dpi for dpi in self._supported_dpis if dpi <= upper]
+
+    def _set_supported_dpi(self, requested: int) -> None:
+        """Sets the closest DPI the connected mouse accepts, telling the user if it differs."""
+        lower, upper = self._dpi_adjustment.get_lower(), self._dpi_adjustment.get_upper()
+        target = nearest_supported_dpi(int(min(max(requested, lower), upper)), self._usable_dpis())
+        self._dpi_adjustment.set_value(target)
+        self._dpi_entry.set_text(str(target))
+        # The slider emits nothing if it already shows the target (a saved DPI
+        # above this mouse's maximum), so store the choice explicitly
+        profile = self._current_profile
+        if profile and profile.dpi.dpi != target:
+            profile.set_dpi(DpiConfiguration(target, profile.dpi.shift_dpi))
+            self._update_dpi_hint()
+        if target != requested:
+            self._show_toast(
+                _('{value} DPI is not supported by this mouse; using {nearest}.').format(
+                    value=requested, nearest=target
+                )
+            )
+
+    def _commit_dpi_entry(self) -> None:
+        """Applies a typed DPI. An unchanged saved value is left as it is."""
+        if not self._current_profile:
+            return
+        text = self._dpi_entry.get_text().strip()
+        if not text.isdecimal():
+            self._dpi_entry.set_text(str(self._current_profile.dpi.dpi))
+        elif int(text) != self._current_profile.dpi.dpi:
+            self._set_supported_dpi(int(text))
+
+    def _finish_dpi_edit(self) -> None:
+        """Before saving or applying: commits typed text and adjusts a DPI chosen by the user."""
+        self._commit_dpi_entry()
+        profile = self._current_profile
+        if profile and profile.dpi.dpi != self._dpi_before_edit.get(profile.id, profile.dpi.dpi):
+            self._set_supported_dpi(profile.dpi.dpi)
+
+    def _forget_supported_dpis(self) -> None:
+        """Without a mouse there is no supported list, nor a hint based on it."""
+        self._supported_dpis = []
+        self._dpi_row.set_subtitle("")
+
+    def _update_dpi_hint(self) -> None:
+        """Shows which DPI the mouse will receive when the profile value is not supported."""
+        if not self._current_profile:
+            return
+        value = self._current_profile.dpi.dpi
+        nearest = nearest_supported_dpi(value, self._usable_dpis())
+        hint = "" if nearest == value else _('Your mouse will use {nearest} DPI').format(nearest=nearest)
+        self._dpi_row.set_subtitle(hint)
 
     def _make_quick_dpi_handler(self, dpi: int):
         def handler(_btn):
-            self._dpi_adjustment.set_value(dpi)
+            self._set_supported_dpi(dpi)
         return handler
 
     def _on_shift_dpi_changed(self, spin: Gtk.SpinButton):
@@ -1349,6 +1416,7 @@ class MainWindow(Adw.ApplicationWindow):
             return
 
         def on_created(name: str):
+            self._finish_dpi_edit()  # The new profile copies the current DPI
             try:
                 new_p = self._profile_manager.create_profile(
                     name=name,
@@ -1420,9 +1488,12 @@ class MainWindow(Adw.ApplicationWindow):
         if not self._selected_app or not self._current_profile:
             return
 
+        self._finish_dpi_edit()
+
         # Save to repository
         try:
             saved_profile = self._profile_manager.save_profile(self._current_profile)
+            self._dpi_before_edit.pop(saved_profile.id, None)
             self._populate_profiles_dropdown(self._selected_app.application_id, select_profile_id=saved_profile.id)
             self._show_toast(_("Profile '{name}' saved.").format(name=saved_profile.name))
             self._load_applications(select_app_id=self._selected_app.application_id)
@@ -1462,6 +1533,8 @@ class MainWindow(Adw.ApplicationWindow):
     def _on_apply_to_mouse_clicked(self, _btn):
         if not self._current_profile:
             return
+
+        self._finish_dpi_edit()
 
         target_profile = self._current_profile
         self._apply_mouse_btn.set_sensitive(False)
@@ -1506,6 +1579,7 @@ class MainWindow(Adw.ApplicationWindow):
                     variant = DEFAULT_VARIANT
 
                 self._current_variant = variant
+                self._supported_dpis = self._ratbag_adapter.get_supported_dpis(device)
 
                 bat_text = ""
                 if variant.capabilities.has_battery and hasattr(self._ratbag_adapter, "get_cached_battery_level"):
@@ -1517,13 +1591,16 @@ class MainWindow(Adw.ApplicationWindow):
                 self._mouse_status_label.remove_css_class("mouse-status-disconnected")
                 self._mouse_status_label.add_css_class("mouse-status-connected")
                 self._adapt_ui_to_variant(variant)
+                self._update_dpi_hint()
             else:
                 self._mouse_status_label.set_text(_('○ Mouse Disconnected'))
                 self._mouse_status_label.remove_css_class("mouse-status-connected")
                 self._mouse_status_label.add_css_class("mouse-status-disconnected")
+                self._forget_supported_dpis()
         except Exception:
             self._mouse_status_label.set_text(_('○ ratbagd not available'))
             self._mouse_status_label.add_css_class("mouse-status-disconnected")
+            self._forget_supported_dpis()
 
 
     def _update_notif_btn_state(self, active: bool) -> None:

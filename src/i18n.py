@@ -201,6 +201,8 @@ TRANSLATIONS_ES: dict[str, str] = {
     "HERO 25K Sensor Sensitivity": "Sensibilidad del Sensor HERO 25K",
     "Adjust dots per inch (DPI) for precise aiming": "Ajusta los puntos por pulgada (DPI) para una puntería precisa",
     "Primary Sensitivity": "Sensibilidad Principal",
+    "{value} DPI is not supported by this mouse; using {nearest}.": "El ratón no admite {value} DPI; se usará {nearest}.",
+    "Your mouse will use {nearest} DPI": "Tu ratón usará {nearest} DPI",
     "Sniper Button Sensitivity (DPI Shift)": "Sensibilidad del Botón Sniper (DPI Shift)",
     "Temporary sensitivity activated while holding the thumb button": "Sensibilidad temporal activada al mantener presionado el botón pulgar",
     "Sniper DPI": "DPI de Francotirador",
