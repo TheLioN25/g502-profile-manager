@@ -703,5 +703,55 @@ number of leds: 2
             temp_path.unlink(missing_ok=True)
 
 
+class TestSupportedDpi(unittest.TestCase):
+    def setUp(self):
+        self.commands: list[list[str]] = []
+        self.list_output = "8500\n9000\n9500\n12000\n"
+        self.list_returncode = 0
+
+        def mock_runner(cmd: list[str]) -> subprocess.CompletedProcess:
+            self.commands.append(cmd)
+            if cmd[-2:] == ["dpi", "get-all"]:
+                return subprocess.CompletedProcess(cmd, self.list_returncode, self.list_output, "")
+            return subprocess.CompletedProcess(cmd, 0, "", "")
+
+        self.adapter = RatbagDeviceAdapter(state_cache_file=None, command_runner=mock_runner)
+
+    def _sent_dpi(self) -> list[str]:
+        return [c[-1] for c in self.commands if c[-3:-1] == ["dpi", "set"]]
+
+    def test_list_is_read_once(self):
+        self.assertEqual(self.adapter.get_supported_dpis("mouse"), [8500, 9000, 9500, 12000])
+        self.adapter.get_supported_dpis("mouse")
+        self.assertEqual(len(self.commands), 1)
+
+    def test_failed_query_is_retried(self):
+        self.list_returncode = 1
+        self.assertEqual(self.adapter.get_supported_dpis("mouse"), [])
+        self.list_returncode = 0
+        self.assertEqual(self.adapter.get_supported_dpis("mouse"), [8500, 9000, 9500, 12000])
+
+    def test_unreadable_list_is_empty(self):
+        self.list_output = "usage: ratbagctl 100"
+        self.assertEqual(self.adapter.get_supported_dpis("mouse"), [])
+
+    def test_invalidate_cache_rereads_list(self):
+        self.adapter.get_supported_dpis("mouse")
+        self.adapter.invalidate_cache("mouse")
+        self.adapter.get_supported_dpis("mouse")
+        self.assertEqual(len(self.commands), 2)
+
+    def test_apply_profile_sends_nearest_supported_dpi(self):
+        profile = Profile(name="P", application_id="steam:1", dpi=12100)
+        self.assertTrue(self.adapter.apply_profile("mouse", profile))
+        self.assertEqual(self._sent_dpi(), ["12000"])
+        self.assertEqual(profile.dpi.dpi, 12100)
+
+    def test_apply_profile_without_list_sends_saved_dpi(self):
+        self.list_returncode = 1
+        self.adapter.apply_profile("mouse", Profile(name="P", application_id="steam:1", dpi=9094))
+        self.assertEqual(self._sent_dpi(), ["9094"])
+
+
 if __name__ == "__main__":
     unittest.main()

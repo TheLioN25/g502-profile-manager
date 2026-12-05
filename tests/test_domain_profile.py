@@ -12,7 +12,7 @@ src_path = Path(__file__).resolve().parent.parent / "src"
 if str(src_path) not in sys.path:
     sys.path.insert(0, str(src_path))
 
-from domain import Action, Assignment, Button, DpiConfiguration, Profile
+from domain import Action, Assignment, Button, DpiConfiguration, Profile, nearest_supported_dpi
 
 
 class TestDomainButton(unittest.TestCase):
@@ -290,6 +290,24 @@ class TestDomainProfile(unittest.TestCase):
         original_updated = self.profile.updated_at
         self.profile.change_name("Nuevo Saryn")
         self.assertGreaterEqual(self.profile.updated_at, original_updated)
+
+
+class TestNearestSupportedDpi(unittest.TestCase):
+    SUPPORTED = [8500, 9000, 9500, 12000]
+
+    def test_returns_supported_value_unchanged(self):
+        self.assertEqual(nearest_supported_dpi(9000, self.SUPPORTED), 9000)
+
+    def test_picks_closest_value(self):
+        self.assertEqual(nearest_supported_dpi(9094, self.SUPPORTED), 9000)
+        self.assertEqual(nearest_supported_dpi(9400, self.SUPPORTED), 9500)
+        self.assertEqual(nearest_supported_dpi(30000, self.SUPPORTED), 12000)
+
+    def test_tie_picks_lower_value(self):
+        self.assertEqual(nearest_supported_dpi(9250, [9500, 9000]), 9000)
+
+    def test_unknown_list_keeps_value(self):
+        self.assertEqual(nearest_supported_dpi(9094, []), 9094)
 
 
 if __name__ == "__main__":

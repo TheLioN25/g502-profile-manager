@@ -20,10 +20,10 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import Adw, Gtk
 
-from domain import Action, Application, Button, Profile, G502_VARIANTS
+from domain import Action, Application, Button, DpiConfiguration, Profile, G502_VARIANTS
 from gui.app import G502Application
 from gui.dialogs import ActionPickerDialog, NewProfileDialog
-from gui.window import MainWindow, BUTTON_DEFINITIONS
+from gui.window import MainWindow, BUTTON_DEFINITIONS, QUICK_DPIS
 from services.action_catalog import ActionCatalogService
 from services.profile_manager import ProfileManager
 from storage.profile_repository import JsonProfileRepository
@@ -59,6 +59,7 @@ class TestGuiLogic(unittest.TestCase):
         self.mock_ratbag = MagicMock()
         self.mock_ratbag.find_device.return_value = "warbling-mara"
         self.mock_ratbag.apply_profile.return_value = True
+        self.mock_ratbag.get_supported_dpis.return_value = []
 
         self.app = G502Application()
         self._subp_patcher = patch('subprocess.run')
@@ -94,6 +95,146 @@ class TestGuiLogic(unittest.TestCase):
         self.assertIn("SNIPER", window._button_rows)
         self.assertIn("G7", window._button_rows)
         self.assertIn("G8", window._button_rows)
+
+    def _window_with_warframe(self, dpi: int = 8000) -> MainWindow:
+        self.mock_ratbag.get_supported_dpis.return_value = [1500, 8500, 9000, 9500, 21000]
+        self.profile_manager.create_profile(name="WF", application_id="steam:230410", dpi=dpi)
+        window = MainWindow(
+            app=self.app,
+            profile_manager=self.profile_manager,
+            catalog_service=self.catalog_service,
+            discovery_adapter=self.mock_discovery,
+            ratbag_adapter=self.mock_ratbag,
+        )
+        window._select_application(Application(application_id="steam:230410", name="Warframe"))
+        return window
+
+    def _saved_dpi(self) -> int:
+        return self.profile_manager.get_active_profile_for_application("steam:230410").dpi.dpi
+
+    def test_typed_dpi_snaps_to_nearest_supported(self):
+        window = self._window_with_warframe()
+        window._dpi_entry.set_text("9094")
+        window._dpi_entry.emit("activate")
+        self.assertEqual(window._dpi_entry.get_text(), "9000")
+        self.assertEqual(window._dpi_adjustment.get_value(), 9000)
+        self.assertEqual(window._current_profile.dpi.dpi, 9000)
+
+    def test_invalid_typed_dpi_is_discarded(self):
+        window = self._window_with_warframe()
+        window._dpi_entry.set_text("abc")
+        window._dpi_entry.emit("activate")
+        self.assertEqual(window._dpi_entry.get_text(), "8000")
+        self.assertEqual(window._current_profile.dpi.dpi, 8000)
+
+    def test_save_commits_pending_typed_dpi(self):
+        window = self._window_with_warframe()
+        window._dpi_entry.set_text("1490")
+        window._on_save_profile_clicked(None)
+        self.assertEqual(self._saved_dpi(), 1500)
+
+    def test_save_snaps_value_chosen_with_slider(self):
+        window = self._window_with_warframe()
+        window._dpi_adjustment.set_value(9400)
+        window._on_save_profile_clicked(None)
+        self.assertEqual(self._saved_dpi(), 9500)
+
+    def test_save_keeps_untouched_unsupported_dpi(self):
+        window = self._window_with_warframe(dpi=21126)
+        self.assertIn("21000", window._dpi_row.get_subtitle())
+        window._on_save_profile_clicked(None)
+        self.assertEqual(self._saved_dpi(), 21126)
+
+    def test_loading_profile_does_not_modify_it(self):
+        self.mock_ratbag.detect_device_variant.return_value = next(
+            v for v in G502_VARIANTS.values() if v.capabilities.max_dpi == 12000
+        )
+        window = self._window_with_warframe(dpi=16000)
+        profile = window._current_profile
+        before = profile.updated_at
+        window._load_profile_into_ui(profile)
+        self.assertEqual(profile.dpi.dpi, 16000)
+        self.assertEqual(profile.updated_at, before)
+
+    def _window_above_mouse_max(self) -> MainWindow:
+        self.mock_ratbag.detect_device_variant.return_value = next(
+            v for v in G502_VARIANTS.values() if v.capabilities.max_dpi == 12000
+        )
+        window = self._window_with_warframe(dpi=16000)
+        self.mock_ratbag.get_supported_dpis.return_value = [1500, 9000, 12000]
+        window._update_mouse_hardware_status()
+        return window
+
+    def test_typing_mouse_maximum_replaces_higher_saved_dpi(self):
+        window = self._window_above_mouse_max()
+        window._dpi_entry.set_text("12000")
+        window._on_save_profile_clicked(None)
+        self.assertEqual(self._saved_dpi(), 12000)
+
+    def test_preset_above_mouse_maximum_replaces_higher_saved_dpi(self):
+        window = self._window_above_mouse_max()
+        window._make_quick_dpi_handler(15000)(None)
+        self.assertEqual(window._dpi_entry.get_text(), "12000")
+        window._on_save_profile_clicked(None)
+        self.assertEqual(self._saved_dpi(), 12000)
+
+    def test_loading_profile_keeps_sniper_dpi(self):
+        window = self._window_above_mouse_max()
+        profile = Profile(name="S", application_id="steam:230410", dpi=DpiConfiguration(9000, 16000))
+        before = profile.updated_at
+        window._load_profile_into_ui(profile)
+        self.assertEqual(profile.dpi.shift_dpi, 16000)
+        self.assertEqual(profile.updated_at, before)
+
+    def _switch_away_and_back(self, window: MainWindow, profile: Profile) -> None:
+        window._load_profile_into_ui(Profile(name="O", application_id="steam:230410", dpi=1500))
+        window._load_profile_into_ui(profile)
+
+    def test_unsaved_dpi_is_snapped_after_switching_profiles(self):
+        window = self._window_with_warframe()
+        profile = window._current_profile
+        window._dpi_adjustment.set_value(9400)
+        self._switch_away_and_back(window, profile)
+        window._on_save_profile_clicked(None)
+        self.assertEqual(self._saved_dpi(), 9500)
+
+    def test_saved_dpi_can_be_changed_again(self):
+        window = self._window_with_warframe()
+        window._dpi_adjustment.set_value(9400)
+        window._on_save_profile_clicked(None)
+        window._dpi_adjustment.set_value(8000)
+        window._on_save_profile_clicked(None)
+        self.assertEqual(self._saved_dpi(), 8500)
+
+    def test_new_profile_copies_a_supported_dpi(self):
+        window = self._window_with_warframe()
+        window._dpi_adjustment.set_value(9400)
+        with patch("gui.window.NewProfileDialog") as dialog:
+            window._on_new_profile_clicked(None)
+        dialog.call_args.kwargs["on_profile_created"]("Copy")
+        created = [p for p in self.repo.list_all() if p.name == "Copy"]
+        self.assertEqual(created[0].dpi.dpi, 9500)
+
+    def test_duplicate_profile_copies_a_supported_dpi(self):
+        window = self._window_with_warframe()
+        window._dpi_adjustment.set_value(9400)
+        window._on_duplicate_profile_clicked(None)
+        self.assertEqual([p.dpi.dpi for p in self.repo.list_all()], [9500, 9500])
+
+    def test_disconnected_mouse_clears_dpi_hint(self):
+        window = self._window_with_warframe(dpi=21126)
+        self.mock_ratbag.find_device.return_value = None
+        window._update_mouse_hardware_status()
+        self.assertEqual(window._dpi_row.get_subtitle(), "")
+
+    def test_unavailable_ratbag_clears_dpi_hint(self):
+        window = self._window_with_warframe(dpi=21126)
+        self.mock_ratbag.find_device.side_effect = OSError("ratbagd down")
+        window._update_mouse_hardware_status()
+        self.assertEqual(window._dpi_row.get_subtitle(), "")
+
+    def test_quick_dpi_presets(self):
+        self.assertEqual(QUICK_DPIS, [1500, 2500, 3800, 5000, 7000, 8500, 9000, 15000])
 
     def test_main_window_select_application_and_save(self):
         window = MainWindow(
@@ -389,7 +530,7 @@ class TestGuiLogic(unittest.TestCase):
         self.assertEqual(window._selected_app.application_id, "steam:1284210")
         self.assertEqual(window._current_profile.id, p_gw2.id)
         self.assertEqual(window._current_profile.dpi.dpi, 2000)
-        self.assertEqual(window._dpi_display_label.get_text(), "2000 DPI")
+        self.assertEqual(window._dpi_entry.get_text(), "2000")
 
         # Attempting to select a nonexistent ID must return False
         res_non = window.select_application_by_id("non_existent_app")

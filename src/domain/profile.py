@@ -49,6 +49,14 @@ class DpiConfiguration:
                 )
 
 
+def nearest_supported_dpi(dpi: int, supported: list[int]) -> int:
+    """
+    Closest value the sensor accepts (the lower one on ties).
+    Returns the value unchanged when the supported list is unknown.
+    """
+    return min(supported, key=lambda s: (abs(s - dpi), s), default=dpi)
+
+
 @dataclass(frozen=True)
 class Assignment:
     """

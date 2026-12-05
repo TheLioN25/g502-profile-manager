@@ -12,7 +12,7 @@ from .device import (
     DEFAULT_VARIANT,
     get_variant_by_key,
 )
-from .profile import Assignment, DpiConfiguration, Profile
+from .profile import Assignment, DpiConfiguration, Profile, nearest_supported_dpi
 
 __all__ = [
     "Action",
@@ -27,4 +27,5 @@ __all__ = [
     "get_variant_by_key",
     "DpiConfiguration",
     "Profile",
+    "nearest_supported_dpi",
 ]

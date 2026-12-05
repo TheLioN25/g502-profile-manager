@@ -26,6 +26,7 @@ from domain import (
     Profile,
     G502_VARIANTS,
     DEFAULT_VARIANT,
+    nearest_supported_dpi,
 )
 
 
@@ -231,6 +232,7 @@ class RatbagDeviceAdapter:
         self._battery_cache: dict[str, tuple[float, int | None]] = {}
         self._device_state_cache: dict[str, dict] = {}
         self._variant_cache: dict[str, DeviceVariant] = {}
+        self._supported_dpi_cache: dict[str, list[int]] = {}
         self._state_cache_file = Path(state_cache_file) if state_cache_file else None
 
         if self._state_cache_file:
@@ -298,10 +300,12 @@ class RatbagDeviceAdapter:
             self._device_state_cache.pop(device, None)
             self._battery_cache.pop(device, None)
             self._variant_cache.pop(device, None)
+            self._supported_dpi_cache.pop(device, None)
         else:
             self._device_state_cache.clear()
             self._battery_cache.clear()
             self._variant_cache.clear()
+            self._supported_dpi_cache.clear()
         self._save_state_cache()
 
     def find_device(
@@ -495,6 +499,17 @@ class RatbagDeviceAdapter:
             self._save_state_cache()
             return True
         return False
+
+    def get_supported_dpis(self, device: str) -> list[int]:
+        """DPI values accepted by the sensor, or an empty list if unavailable."""
+        if device not in self._supported_dpi_cache:
+            result = self._runner(["ratbagctl", device, "dpi", "get-all"])
+            if result.returncode != 0:
+                return []  # Transient failure: ask again next time
+            tokens = result.stdout.split()
+            readable = all(t.isdecimal() for t in tokens)
+            self._supported_dpi_cache[device] = sorted(int(t) for t in tokens) if readable else []
+        return self._supported_dpi_cache[device]
 
     def build_dpi_command(
         self, device: str, dpi: int, slot: int | None = None
@@ -727,8 +742,12 @@ class RatbagDeviceAdapter:
         target_slot = slot if slot is not None else 0
         actual_variant = variant or self.detect_device_variant(device)
 
-        # 1. DPI command (clamped to variant's max sensor DPI)
-        effective_dpi = min(profile.dpi.dpi, actual_variant.capabilities.max_dpi)
+        # 1. DPI command (clamped to variant's max sensor DPI, then to a value
+        # the sensor accepts: unsupported values are silently ignored)
+        effective_dpi = nearest_supported_dpi(
+            min(profile.dpi.dpi, actual_variant.capabilities.max_dpi),
+            self.get_supported_dpis(device),
+        )
         dpi_cmd = self.build_dpi_command(device, effective_dpi, slot=target_slot)
 
         # 2. LED commands adapted to variant capabilities
