@@ -1,5 +1,5 @@
 # Software Architecture and Design Decisions (ADR)
-## Logitech G502 HERO Profile Manager for Linux
+## Logitech G502 Family Profile Manager for Linux
 
 > **Document Status:** Approved / Active  
 > **Target Audience:** Senior / Staff Software Engineers, Linux Systems Developers, Infrastructure Designers  

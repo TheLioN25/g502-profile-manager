@@ -1,4 +1,4 @@
-# AGENTS.md — Logitech G502 HERO Profile Manager
+# AGENTS.md — Logitech G502 Family Profile Manager
 
 Advanced hardware profile manager and reactive automation engine for the Logitech G502 mouse family on Linux, built with Clean Architecture and a native GTK4 / Libadwaita GUI.
 
