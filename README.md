@@ -9,100 +9,97 @@
 [![Python](https://img.shields.io/badge/python-%3E%3D3.10-blue.svg)](https://www.python.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](pyproject.toml)
 
-> **Looking for Logitech G HUB on Linux?** Logitech does not offer G HUB for Linux. This is an unofficial, open-source alternative for the G502 family. The G502 HERO is the only model verified on real hardware; the other variants rely on `libratbag` specifications.
+> **Looking for Logitech G HUB on Linux?** Logitech doesn't make G HUB for Linux. This is an unofficial, open-source alternative for the G502 family. Only the G502 HERO has been tested on real hardware; support for the other models relies on `libratbag`'s device specifications.
 
-Advanced profile manager and real-time reactive automation engine for **Logitech G502** mice on Linux.
+A profile manager for Logitech G502 mice on Linux that switches the mouse configuration on its own when you open a game.
 
-Visually configure buttons, macros, DPI sensitivity stages, and LIGHTSYNC RGB lighting, with seamless automatic hardware profile switching based on the active game or application via [`ratbagctl`](https://github.com/libratbag/libratbag) (`libratbag`).
+You set up buttons, macros, DPI levels and LIGHTSYNC RGB lighting in a graphical editor, and the app writes them to the mouse through [`ratbagctl`](https://github.com/libratbag/libratbag) (`libratbag`). When a game or application starts, the app applies the profile you made for it.
 
 <p align="center">
   <img src="docs/images/01_main_window.png?v=1.0.0" alt="Logitech G502 Family Profile Manager - GTK4 Stark Tech Interface" width="850" />
 </p>
 
----
+## How do I install Logitech's software on Linux?
 
-## ❓ How do I install Logitech's software on Linux?
+The official software doesn't run on Linux. To set up this alternative instead:
 
-You can't install the official one, but you can set up this alternative in two steps:
-
-1. Install the [dependencies and enable the mouse service](#-system-requirements) (`ratbagd`), then check that `ratbagctl list` shows your mouse.
-2. [Install the application](#-installation).
+1. Install the [dependencies and enable the mouse service](#system-requirements) (`ratbagd`), then check that `ratbagctl list` shows your mouse.
+2. [Install the application](#installation).
 
 *This project is not affiliated with or endorsed by Logitech. Logitech and G HUB are trademarks of Logitech.*
 
----
+## Screenshots
 
-## 📸 Interface & Features Gallery
-
-| Multi-Profile Support per Game | Profile Management & Default Profile |
+| Several profiles per game | Profile options and default profile |
 | :---: | :---: |
 | <img src="docs/images/02_multi_profiles.png?v=1.0.0" alt="Multi-Profile Support" width="400" /> | <img src="docs/images/03_profile_options.png?v=1.0.0" alt="Profile Management" width="400" /> |
-| *Multiple profiles per game according to your build, character, or role.* | *Mark your favorite profile with ⭐ as default for reactive switching.* |
-| **Action Picker & Custom Key Mapping** | **Dual Energy Accent Switcher (Stark Tech)** |
+| *One profile for each build, character or role.* | *Mark a profile with ⭐ to make it the one that loads when the game starts.* |
+| Action picker and custom keys | Accent color switcher (Stark Tech theme) |
 | <img src="docs/images/04_action_assignment.png?v=1.0.0" alt="Action Picker & Key Mapping" width="400" /> | <img src="docs/images/05_energy_accents.png?v=1.0.0" alt="Dual Energy Accent Switcher" width="400" /> |
-| *Thematic action catalogs (Combat, Skills, Macros) and direct key binding.* | *Hot-swappable toggle between 🔴 Iron Man Crimson and 🌐 J.A.R.V.I.S. Cyan.* |
+| *Pick an action by category (Combat, Skills, Macros) or bind a key directly.* | *Switch the accent color between Iron Man Crimson and J.A.R.V.I.S. Cyan.* |
 
----
+## Features
 
-## 🌟 Key Features
+### Interface (GTK4 + Libadwaita)
 
-* 🎨 **Modern Graphical Interface (GTK4 + Libadwaita):**
-  * **Futuristic "Stark Tech" Theme:** Dark sapphire alloy chassis with laser energy seams, metallic 3D action panels, and interactive hover glow.
-  * **Dual Energy Accent Switcher:** Hot-swappable toggle between 🔴 **Iron Man Crimson** and 🌐 **J.A.R.V.I.S. Cyan** with atomic disk persistence (`settings.theme_accent`).
-  * **Modern Typography & Pixel Alignment:** Crisp **Plus Jakarta Sans** font rendering with graceful system fallback, featuring geometrically aligned section headers.
-  * **Resizable Two-Tier Application Sidebar:** Dynamic `Gtk.Paned` divider to smoothly scale configured game profiles against the installed applications catalog.
-  * **Armored App Icon:** Official desktop icon refined with a solid crimson armor border across all standard XDG and pixmap resolutions.
-  * **HeaderBar Auto-Profile Switch (⚡):** Toggle real-time background process detection directly from the GUI, keeping the interface 100% fluid in a secondary thread while displaying active title and DPI.
-  * **🔔 Native System Tray Indicator (StatusNotifierItem / SNI):**
-    * Native integration with KDE Plasma and GNOME taskbars over pure session D-Bus (zero legacy GTK 3 `AppIndicator3` conflicts).
-    * Dynamic real-time tooltip showing active profile, detected application, DPI, battery level, and auto-profile status.
-    * Interactive click to instantly raise and present the main window.
-  * **Remastered 3D Vector Diagram:** Real-time Cairo Canvas rendering featuring a modern ergonomic chassis, reactive lighting matching the active profile LED color, authentic button layout, and clean HUD callouts without crossing lines.
-  * **Optimized Hardware Performance:** Differential EEPROM writes for near-instant profile switching and ultra-fast application exit with zero desktop freezes.
-  * Multi-profile management per application: create, duplicate, rename, delete, and set default profiles.
-  * Action Picker with thematic categories (*Combat, Weapons, Skills, Movement, Productivity*) and quick custom key binding.
+* A dark "Stark Tech" theme with blue metallic panels, glowing edges, 3D action panels and a glow when you hover over them.
+* Two accent colors, Iron Man Crimson and J.A.R.V.I.S. Cyan. Your choice is saved to disk (`settings.theme_accent`).
+* The Plus Jakarta Sans font, with the system font as a fallback, and aligned section headers.
+* A two-part sidebar: configured game profiles on top and installed applications below, with a divider you can drag (`Gtk.Paned`).
+* An app icon with a crimson border, in every standard XDG and pixmap size.
+* An auto-profile switch (⚡) in the header bar that turns game detection on and off. Detection runs in its own thread, so the window doesn't freeze, and the header shows the active title and DPI.
+* A system tray icon (StatusNotifierItem) for KDE Plasma and GNOME. It talks to the session D-Bus directly instead of using GTK 3's `AppIndicator3`, which conflicts with GTK4. Its tooltip shows the active profile, the detected application, DPI, battery level and whether auto-profile is on, and clicking it brings the main window to the front.
+* A mouse diagram drawn with Cairo. It follows the real button layout, takes the LED color of the active profile, and labels each button without crossing lines.
+* Only the settings that changed are written to the mouse memory (EEPROM), so profiles switch almost instantly and the desktop doesn't freeze when the app closes.
+* Several profiles per application: create, duplicate, rename, delete, and choose the default one.
+* An action picker grouped by category (*Combat, Weapons, Skills, Movement, Productivity*), plus custom key binding.
 
-* 🌐 **Bilingual Support & Internationalization (EN / ES):**
-  * Full native interface, CLI, and system tray support for both **English** and **Spanish**.
-  * Interactive language switcher in the HeaderBar with live on-the-fly UI text and diagram reloading without restarts.
-  * Automatic regional locale detection on first launch via system environment inspection (`$LC_ALL`, `$LC_MESSAGES`, `$LANG`) and standalone helper script (`scripts/detect-locale.sh`).
-  * Dynamic FreeDesktop / XDG desktop entry name localization (`Name[en]` vs `Name[es]`).
+### English and Spanish
 
-* 🖱️ **Logitech G502 Family Multi-Variant Support:**
-  * Supported models: **G502 Proteus Core**, **G502 Proteus Spectrum**, **G502 HERO**, **G502 LIGHTSPEED**, **G502 X**, and **G502 X PLUS / Wireless**.
-  * Dynamic contextual adaptation: sensor limits (12,000 vs 25,600 DPI), hardware value clamping, lighting zone controls, and wireless battery indicators in both HeaderBar and System Tray.
-  * *Community calibration feedback:* G502 HERO is the primary hardware-verified model. For other variants, calibrated support is powered by `libratbag` specifications; if you notice any behavior to fine-tune on your device, report it via [GitHub Issues](https://github.com/TheLioN25/g502-profile-manager/issues) to help refine calibration.
+* The interface, the CLI and the tray icon are available in English and Spanish.
+* You can change the language from the header bar menu at any time; the texts and the diagram reload without restarting.
+* On first launch, the app picks the language from `$LC_ALL`, `$LC_MESSAGES` or `$LANG`. The script `scripts/detect-locale.sh` does the same from a terminal.
+* The menu entry name is translated as well (`Name[en]`, `Name[es]`).
 
-* 🔄 **Reactive Automation Engine (`engine.py`):**
-  * Lightweight continuous process monitoring in background (via CLI or GUI switch).
-  * **Unified Application Discovery:**
-    * 🎮 **Steam:** Detects installed and running official games (`.acf` manifests) as well as Non-Steam library shortcuts via a pure Valve binary KeyValues parser (`shortcuts.vdf` -> `steam:<appid>`).
-    * 🍷 **Wine / Proton & Dedicated Launchers:** Dynamic process resolution connecting child binaries (e.g. `Soulframe.x64.exe`) to their parent launcher entry, supported by an anti-flapping grace window (3.0s) to prevent hardware EEPROM stress and profile thrashing during game startup.
-    * ⚔️ **Epic Games:** Automatic discovery across Linux launchers (Heroic Games Launcher, Legendary, and Lutris).
-    * 🖥️ **Linux Desktop:** Recursive integration with standard system `.desktop` files (XDG) and Windows executable extraction for Wine apps.
-  * **Smart Fallback:** Exiting a game, stopping the engine, or turning off the switch automatically restores the **Desktop / System** profile (`desktop:general`).
+### G502 models
 
-* ⚙️ **Native System Service (`systemd --user`):**
-  * Configured as a native user daemon with autostart on login, crash restart, and unified control from terminal or GUI switch.
+* Supported models: G502 Proteus Core, G502 Proteus Spectrum, G502 HERO, G502 LIGHTSPEED, G502 X, and G502 X PLUS / Wireless.
+* The app adapts to each model: the sensor limit (12,000 or 25,600 DPI), values clamped to that limit, the lighting zone controls, and the battery level of wireless models in the header bar and the tray.
+* The G502 HERO is the only model tested on real hardware. Support for the others is based on `libratbag`'s specifications. If something behaves differently on your mouse, please report it in [GitHub Issues](https://github.com/TheLioN25/g502-profile-manager/issues) so the calibration can be adjusted.
 
-* 🛡️ **Total Hardware Isolation (G-HUB Model) & Anti-Cheat Compliance:**
-  * Eliminates unwanted lingering state in the mouse EEPROM.
-  * Unassigned buttons in any profile automatically revert to factory defaults (*Back, Forward, DPI Shift, Profile Cycle*), preventing game keys from leaking into the desktop.
-  * Strict 1:1 hardware mapping policy with zero automated or timed click loops, no synthetic continuous inputs are generated. Compliance with specific game anti-cheat policies is not guaranteed.
+### Automatic profile switching (`engine.py`)
 
-* 🧩 **Modular Catalogs & Presets (`presets/`):**
-  * Extensible JSON presets for titles like **Warframe**, **Soulframe**, **Guild Wars 2**, and **AION 2** (including profession F1–F5 keys and custom actions), plus desktop productivity shortcuts.
+* A light background process watches the programs you run. You start it from the CLI or with the switch in the window.
+* It finds games and applications in several places:
+  * Steam: installed games (`.acf` manifests) and non-Steam shortcuts, which it reads from `shortcuts.vdf` with its own parser for Valve's binary format (`shortcuts.vdf` -> `steam:<appid>`).
+  * Wine, Proton and game launchers: it links the game's own process (for example `Soulframe.x64.exe`) to the launcher entry that started it. A 3-second grace period stops it from switching profiles back and forth, and rewriting the mouse memory, while a game is starting.
+  * Epic Games: through Heroic Games Launcher, Legendary and Lutris.
+  * The Linux desktop: standard `.desktop` files (XDG), searched recursively, including the Windows executables of Wine apps.
+* When you close a game, stop the engine or turn the switch off, the app goes back to the "Desktop / System" profile (`desktop:general`).
 
-* 🧪 **Exhaustive Test Suite (329 Tests):**
-  * **329 automated unit tests** passing at 100% (`OK`) covering domain logic, atomic storage, hardware adapters, binary VDF parsing, launcher resolution, anti-flapping, GUI presentation, system tray D-Bus, i18n, bilingual packaging, desktop packaging, and systemd integration (`python3 -m unittest discover -s tests`).
+### Background service (`systemd --user`)
 
----
+* The app runs as a user service: it starts when you log in, restarts if it crashes, and you control it from the terminal or with the switch in the window.
 
-## 🏗️ Project Architecture
+### Hardware isolation and anti-cheat
 
-Built with **Domain-Driven Design (DDD)** and **Clean Architecture** principles, enforcing strict decoupling between business logic, hardware drivers, and presentation layers:
+* As G HUB does, the app doesn't leave one game's settings behind in the mouse memory.
+* Buttons that a profile doesn't assign go back to their factory function (*Back, Forward, DPI Shift, Profile Cycle*), so game keys don't end up active on the desktop.
+* Each button maps to one action. The app never generates timed or repeated clicks or any other synthetic input. That still doesn't guarantee that every game's anti-cheat will accept it.
 
-> 📘 **Full Architecture Documentation:** For comprehensive C4 diagrams (Context, Containers, Components), layer breakdown, and Architecture Decision Records (ADR-001 through ADR-008), see [**`docs/ARCHITECTURE.md`**](docs/ARCHITECTURE.md).
+### Presets (`presets/`)
+
+* JSON presets for Warframe, Soulframe, Guild Wars 2 and AION 2 (including the profession keys F1 to F5 and custom actions), plus desktop shortcuts. You can add your own.
+
+### Tests
+
+* 329 unit tests, all passing (`python3 -m unittest discover -s tests`). They cover the domain logic, atomic file storage, the hardware adapters, the binary VDF parser, launcher resolution, the grace period during game startup, the window logic, the tray over D-Bus, translations, packaging in both languages, the desktop entry, and the systemd service.
+
+## Project architecture
+
+The code follows Domain-Driven Design (DDD) and Clean Architecture: business logic, hardware access and the interface live in separate layers.
+
+[`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) has the C4 diagrams (context, containers, components), a description of each layer, and the architecture decision records ADR-001 to ADR-008.
 
 ```text
 g502-profile-manager/
@@ -157,39 +154,33 @@ g502-profile-manager/
 └── tests/                       # Automated unit test suite
 ```
 
----
+## Where to look when reviewing the code
 
-## 🧭 Code & Architecture Review Guide
-
-For reviewers evaluating code quality, design patterns, and architecture:
-
-| Technical Area | Component / Path | Key Aspects to Evaluate |
+| Area | Component or path | What to look at |
 | :--- | :--- | :--- |
-| **Global Architecture & C4** | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | Mermaid C4 diagrams (Context, Containers, Components) and Clean Architecture boundaries. |
-| **Design Decisions (ADRs)** | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md#5-registros-de-decisiones-de-arquitectura-adr) | 8 formal ADRs (ADR-001..ADR-008: Anti-Cheat 1:1, pure D-Bus SNI, atomic storage, multi-model G502, systemd, etc.). |
-| **Pure Domain Layer (DDD)** | [`src/domain/`](src/domain/) | Uncoupled entities and value objects (`Profile`, `Button`, `Action`, `DpiConfiguration`). |
-| **Internationalization (i18n)** | [`src/i18n.py`](src/i18n.py) | Decoupled `I18nManager` singleton, atomic storage in `~/.config/g502-preferences.json`, regional detection. |
-| **Atomic Persistence** | [`src/storage/profile_repository.py`](src/storage/profile_repository.py) | Two-phase atomic write (`NamedTemporaryFile` + `replace`) and `mtime` concurrent sync. |
-| **Hardware Isolation** | [`src/adapters/ratbag_adapter.py`](src/adapters/ratbag_adapter.py) | Mouse EEPROM memory sanitization and factory defaults restoration (G-HUB model). |
-| **D-Bus System Tray** | [`src/gui/tray.py`](src/gui/tray.py) | StatusNotifierItem over pure `Gio.DBusConnection` (eliminating GTK3/GTK4 runtime collisions). |
-| **GUI Concurrency** | [`src/gui/window.py`](src/gui/window.py) | Non-blocking background monitoring (`threading.Thread`) and safe GTK dispatch via `GLib.idle_add`. |
-| **Unit Test Suite**| [`tests/`](tests/) | Unit tests with pure test doubles (run via `python3 -m unittest discover -s tests`). |
-| **CI/CD Pipeline** | [`.github/workflows/ci.yml`](.github/workflows/ci.yml) | Headless display server validation (`xvfb-run`), automated test suite, wheel asset assertion, and PEP 517 build on `ubuntu-latest`. |
+| Architecture and C4 | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | Mermaid C4 diagrams (context, containers, components) and the Clean Architecture boundaries. |
+| Design decisions (ADRs) | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md#5-registros-de-decisiones-de-arquitectura-adr) | Eight ADRs (ADR-001 to ADR-008): 1:1 anti-cheat mapping, D-Bus tray without GTK3, atomic storage, multiple G502 models, systemd, and others. |
+| Domain layer (DDD) | [`src/domain/`](src/domain/) | Entities and value objects with no outside dependencies (`Profile`, `Button`, `Action`, `DpiConfiguration`). |
+| Translations (i18n) | [`src/i18n.py`](src/i18n.py) | The `I18nManager` singleton, atomic storage in `~/.config/g502-preferences.json`, and language detection. |
+| Atomic persistence | [`src/storage/profile_repository.py`](src/storage/profile_repository.py) | Two-step atomic write (`NamedTemporaryFile` + `replace`) and reloading by `mtime` when another process changes the file. |
+| Hardware isolation | [`src/adapters/ratbag_adapter.py`](src/adapters/ratbag_adapter.py) | Clearing leftover settings from the mouse memory and restoring factory defaults, as G HUB does. |
+| D-Bus system tray | [`src/gui/tray.py`](src/gui/tray.py) | StatusNotifierItem over `Gio.DBusConnection` alone, which avoids GTK3/GTK4 conflicts at runtime. |
+| Concurrency in the window | [`src/gui/window.py`](src/gui/window.py) | Background monitoring in a `threading.Thread` and UI updates sent safely through `GLib.idle_add`. |
+| Unit tests | [`tests/`](tests/) | Unit tests with test doubles (`python3 -m unittest discover -s tests`). |
+| CI pipeline | [`.github/workflows/ci.yml`](.github/workflows/ci.yml) | Tests on a headless display (`xvfb-run`), a check that the wheel includes its assets, and a PEP 517 build on `ubuntu-latest`. |
 
----
+## Installation
 
-## 📦 Installation
-
-### Option A: Arch Linux / Manjaro / CachyOS / EndeavourOS (Native)
+### Option A: Arch Linux, Manjaro, CachyOS or EndeavourOS (native package)
 Build and install with `makepkg` (the package is not published on the AUR yet):
 ```bash
 git clone https://github.com/TheLioN25/g502-profile-manager.git
 cd g502-profile-manager/packaging/aur
 makepkg -si
 ```
-*(Registers the package in `pacman` and automatically installs `g502` and `g502-gui` commands, desktop launcher with high-resolution SVG icon, presets, and `systemd` user service).*
+This installs a `pacman` package with the `g502` and `g502-gui` commands, the menu entry and its SVG icon, the presets, and the `systemd` user service.
 
-### Option B: Quick System Install (Any Linux Distribution)
+### Option B: any Linux distribution
 ```bash
 git clone https://github.com/TheLioN25/g502-profile-manager.git
 cd g502-profile-manager
@@ -204,55 +195,51 @@ cd g502-profile-manager
 ./scripts/install-service.sh
 ```
 
----
+## System requirements
 
-## 📋 System Requirements
+1. Linux with Python 3.10 or newer.
+2. libratbag and `ratbagctl`, the service that configures gaming mice on Linux.
+3. GTK4, Libadwaita and PyGObject for the interface.
 
-1. **Linux** with Python 3.10 or higher.
-2. **libratbag / ratbagctl:** Mouse configuration daemon for Linux.
-3. **GUI Libraries:** GTK4, Libadwaita, and PyGObject.
+### Installing the dependencies
 
-### Dependency Installation
-
-* **Debian / Ubuntu / Pop!_OS:**
+* Debian, Ubuntu, Pop!_OS:
   ```bash
   sudo apt install libratbag-tools ratbagd python3-gi gir1.2-gtk-4.0 gir1.2-adw-1 python3-cairo
   ```
 
-* **Arch Linux / Manjaro / CachyOS:**
+* Arch Linux, Manjaro, CachyOS:
   ```bash
   sudo pacman -S libratbag python-gobject gtk4 libadwaita python-cairo
   ```
 
-* **Fedora:**
+* Fedora:
   ```bash
   sudo dnf install libratbag-ratbagd python3-gobject gtk4 libadwaita python3-cairo
   ```
 
-### Enable Mouse Service
-Ensure the `ratbagd` daemon is running and your G502 is detected:
+### Enabling the mouse service
+Start `ratbagd` and check that it sees your G502:
 ```bash
 sudo systemctl enable --now ratbagd
 ratbagctl list
 ```
 
----
+## Usage
 
-## 🚀 Usage Guide
-
-### 1. Graphical Interface (Recommended)
-Launch the visual manager with interactive mouse diagram:
+### 1. Graphical interface (recommended)
+Open the window with the mouse diagram:
 ```bash
 python3 src/gui/app.py
 ```
-* **Language Switcher:** Switch between 🇺🇸 English and 🇪🇸 Español on the fly from the HeaderBar menu.
-* **Application Organizer:** Browse configured titles in the top section or use the search bar to configure new profiles from the bottom catalog.
-* **Auto-Profile Switch (⚡):** Toggle background monitoring to automatically switch hardware profiles when entering or exiting games without freezing the window.
-* **Full Customization:** Adjust DPI stages, LED lighting color/effects, or click any button on the mouse canvas to bind a catalog action or custom key.
-* **Apply to Mouse:** Instantly write configurations into the mouse physical on-board memory.
+* Switch between English and Spanish from the header bar menu at any time.
+* Configured titles are listed at the top. To set up a new one, find it with the search bar in the catalog below.
+* The ⚡ switch turns on background detection, which changes the mouse profile when you open or close a game without freezing the window.
+* Adjust the DPI levels and the LED color and effect, or click a button on the diagram to give it an action from the catalog or a custom key.
+* "Apply to Mouse" writes the configuration to the mouse's on-board memory right away.
 
-### 2. Desktop Launcher Integration (KDE Plasma / GNOME)
-Register the application in your Linux application menu (Kickoff, KRunner, taskbar) with its native SVG icon:
+### 2. Menu entry (KDE Plasma, GNOME)
+Add the app and its SVG icon to the application menu (Kickoff, KRunner, taskbar):
 ```bash
 # Install launcher in ~/.local/share/applications/ and icon in ~/.local/share/icons/
 ./scripts/install-desktop.sh
@@ -261,8 +248,8 @@ Register the application in your Linux application menu (Kickoff, KRunner, taskb
 ./scripts/uninstall-desktop.sh
 ```
 
-### 3. Background User Service (`systemd --user`)
-To run reactive auto-detection silently on user session login:
+### 3. Background service (`systemd --user`)
+To run automatic detection in the background every time you log in:
 ```bash
 # Install and start user systemd service
 ./scripts/install-service.sh
@@ -277,14 +264,14 @@ journalctl --user -u g502-profile-manager.service -f
 ./scripts/uninstall-service.sh
 ```
 
-### 4. Background Automation Engine (CLI Daemon Mode)
-Run process auto-detection directly from a terminal or script:
+### 4. Detection engine from a terminal
+Run automatic detection directly from a terminal or a script:
 ```bash
 python3 src/engine.py
 ```
 
-### 5. Command-Line Interface (CLI) & Binaries in PATH
-Use the CLI via `python3 src/cli.py` or install terminal shortcuts (`~/.local/bin`):
+### 5. Command line (CLI)
+Run the CLI with `python3 src/cli.py`, or install the `g502` and `g502-gui` commands in `~/.local/bin`:
 ```bash
 # Run commands directly:
 g502 list                       # List detected applications
@@ -295,8 +282,8 @@ g502 --lang es status           # Run CLI in Spanish
 g502-gui                        # Open graphical user interface
 ```
 
-### 6. Profile Portability & Backup (`export` / `import`)
-Share profiles between machines or create configuration backups:
+### 6. Backing up and sharing profiles (`export` / `import`)
+Copy your profiles to another computer or keep a backup:
 ```bash
 # Export all profiles to a JSON file:
 g502 export my_backup.json
@@ -311,30 +298,24 @@ g502 import my_backup.json
 g502 import my_backup.json --overwrite
 ```
 
----
+## Game compatibility (Steam, Proton, Wayland)
 
-## 🎮 Game Compatibility (Steam / Proton / Wayland)
-
-When playing Windows games on Linux through **Steam Play / Proton**:
-* Use stable Proton versions such as **Proton 10** or **Proton Experimental**.
-* If running under Wayland (e.g., KDE Plasma or GNOME) and mouse key bindings fail to register in-game, add this launch option in Steam game properties:
+For Windows games played through Steam Play / Proton:
+* Use a stable Proton version, such as Proton 10 or Proton Experimental.
+* If the mouse key bindings don't work in a game under Wayland (for example on KDE Plasma or GNOME), add this launch option in the game's properties in Steam:
   ```bash
   PROTON_ENABLE_WAYLAND=0 %command%
   ```
-  *(Or with MangoHud: `PROTON_ENABLE_WAYLAND=0 mangohud %command%`)*. This ensures keyboard signals travel reliably through the XWayland translation layer.
+  With MangoHud, use `PROTON_ENABLE_WAYLAND=0 mangohud %command%`. The game then runs through XWayland, where the key presses arrive reliably.
 
----
+## Running the tests
 
-## 🧪 Unit Tests Execution
-
-To run the complete automated test suite (329 unit tests):
+To run all 329 unit tests:
 ```bash
 python3 -m unittest discover -s tests -v
 ```
-The suite finishes with `Ran 329 tests ... OK (0 failures, 0 errors)`. Tests validate domain invariants, atomic disk persistence, profile import/export, hardware communication via test doubles, binary VDF parser, dynamic process resolution, anti-flapping transitions, internationalization, and GUI logic without requiring connected physical hardware.
+The run ends with `OK`. The tests check the domain rules, atomic file storage, profile import and export, the hardware commands (through test doubles), the binary VDF parser, process resolution, the grace period during game startup, translations, and the window logic. You don't need the mouse connected to run them.
 
----
+## License
 
-## 📄 License
-
-Project licensed under the MIT License. See [LICENSE](LICENSE) or [pyproject.toml](pyproject.toml) for details.
+MIT License. See [LICENSE](LICENSE) or [pyproject.toml](pyproject.toml).
