@@ -1455,6 +1455,7 @@ class MainWindow(Adw.ApplicationWindow):
             return
 
         self._profile_popover.popdown()
+        self._finish_dpi_edit()  # The copy takes the current DPI
         try:
             cloned = self._profile_manager.duplicate_profile(
                 self._current_profile.id,

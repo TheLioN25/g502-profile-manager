@@ -215,6 +215,12 @@ class TestGuiLogic(unittest.TestCase):
         created = [p for p in self.repo.list_all() if p.name == "Copy"]
         self.assertEqual(created[0].dpi.dpi, 9500)
 
+    def test_duplicate_profile_copies_a_supported_dpi(self):
+        window = self._window_with_warframe()
+        window._dpi_adjustment.set_value(9400)
+        window._on_duplicate_profile_clicked(None)
+        self.assertEqual([p.dpi.dpi for p in self.repo.list_all()], [9500, 9500])
+
     def test_disconnected_mouse_clears_dpi_hint(self):
         window = self._window_with_warframe(dpi=21126)
         self.mock_ratbag.find_device.return_value = None
