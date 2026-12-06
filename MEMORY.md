@@ -39,6 +39,6 @@ Cross-session technical project memory (~45 lines). Consolidated state and archi
 
 ## Next Steps & Priority Roadmap
 - Official community announcement on Reddit (`r/linux`, `r/linuxgaming`, `r/LogitechG`).
-- Official packaging for Arch Linux (AUR) and Flatpak (`io.github.thelion.G502ProfileManager`).
+- Arch Linux: a prebuilt package is attached to every release since v1.0.6. Publishing on the AUR waits until AUR account registration reopens. Flathub is not a target.
 - Release flow: bump version, tag, then update `packaging/aur` (`PKGBUILD`, `.SRCINFO`) with the tag tarball sha256. Then build the package, run `namcap`, test install and removal in a clean Arch container, and attach the `.pkg.tar.zst` and its sha256 to the GitHub release.
 - Request real `g502 status` diagnostics from G502 LIGHTSPEED and G502 X users in release notes.

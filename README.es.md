@@ -172,13 +172,24 @@ g502-profile-manager/
 ## Instalación
 
 ### Opción A: Arch Linux, Manjaro, CachyOS o EndeavourOS (paquete nativo)
-Construye e instala con `makepkg` (el paquete aún no está publicado en el AUR):
+Descarga el archivo `.pkg.tar.zst` de la [última versión publicada](https://github.com/TheLioN25/g502-profile-manager/releases/latest) e instálalo. `pacman` instala también las dependencias:
+```bash
+sudo pacman -U ~/Descargas/g502-profile-manager-*-any.pkg.tar.zst
+```
+Si quieres que el perfil cambie solo en segundo plano, activa el servicio:
+```bash
+systemctl --user enable --now g502-profile-manager.service
+```
+El paquete instala los comandos `g502` y `g502-gui`, el acceso directo del menú con su icono, los presets y el servicio de usuario de `systemd`. No se actualiza solo: para actualizar, instala de la misma forma el archivo de la versión más reciente.
+
+Si antes instalaste con la opción B, quita primero el comando, el acceso directo y el servicio de esa copia, porque tienen prioridad sobre el paquete. Desde la carpeta clonada, ejecuta `python3 src/cli.py uninstall-service`, `python3 src/cli.py uninstall-desktop` y `python3 src/cli.py uninstall-bin`. Tus perfiles no se tocan.
+
+Si prefieres construir el paquete tú mismo (aún no está en el AUR):
 ```bash
 git clone https://github.com/TheLioN25/g502-profile-manager.git
 cd g502-profile-manager/packaging/aur
 makepkg -si
 ```
-Esto instala un paquete de `pacman` con los comandos `g502` y `g502-gui`, el acceso directo del menú con su icono SVG, los presets y el servicio de usuario de `systemd`.
 
 ### Opción B: cualquier distribución Linux
 ```bash
