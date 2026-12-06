@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "g502-profile-manager"
-version = "1.0.5"
+version = "1.0.6"
 description = "Native profile, macro, DPI, and lighting manager for Logitech G502 family mice on Linux"
 readme = "README.md"
 requires-python = ">=3.10"
