@@ -1,6 +1,6 @@
 pkgbase = g502-profile-manager
 	pkgdesc = Unofficial G HUB alternative for Logitech G502 mice: DPI, buttons, macros, RGB, per-game profiles
-	pkgver = 1.0.5
+	pkgver = 1.0.6
 	pkgrel = 1
 	url = https://github.com/TheLioN25/g502-profile-manager
 	arch = any
@@ -14,7 +14,7 @@ pkgbase = g502-profile-manager
 	depends = libadwaita
 	depends = libratbag
 	depends = hicolor-icon-theme
-	source = g502-profile-manager-1.0.5.tar.gz::https://github.com/TheLioN25/g502-profile-manager/archive/refs/tags/v1.0.5.tar.gz
-	sha256sums = 84b018adc9164ccafa539c7693a81852c6b09cd37e55640d4fe0ab670fa9e5d0
+	source = g502-profile-manager-1.0.6.tar.gz::https://github.com/TheLioN25/g502-profile-manager/archive/refs/tags/v1.0.6.tar.gz
+	sha256sums = 4a67b37383f5005bc5cd39fecd749bba220df59f6532e5e525b84254fa78d48e
 
 pkgname = g502-profile-manager
