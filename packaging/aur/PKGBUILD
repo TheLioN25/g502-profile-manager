@@ -27,19 +27,24 @@ package() {
     install -d "$pkgdir/usr/share/$pkgname"
     cp -r src presets data "$pkgdir/usr/share/$pkgname/"
 
+    # Ship the bytecode so pacman owns it. The launchers run Python with -B,
+    # so running as root never writes untracked __pycache__ directories,
+    # even after a Python upgrade makes these .pyc files stale
+    python -m compileall -q -d "/usr/share/$pkgname/src" "$pkgdir/usr/share/$pkgname/src"
+
     # Executable launchers in /usr/bin
     install -d "$pkgdir/usr/bin"
     cat << 'LAUNCHER' > "$pkgdir/usr/bin/g502"
 #!/usr/bin/env bash
 export PYTHONPATH="/usr/share/g502-profile-manager/src:${PYTHONPATH}"
-exec /usr/bin/python3 /usr/share/g502-profile-manager/src/cli.py "$@"
+exec /usr/bin/python3 -B /usr/share/g502-profile-manager/src/cli.py "$@"
 LAUNCHER
     chmod 755 "$pkgdir/usr/bin/g502"
 
     cat << 'LAUNCHER' > "$pkgdir/usr/bin/g502-gui"
 #!/usr/bin/env bash
 export PYTHONPATH="/usr/share/g502-profile-manager/src:${PYTHONPATH}"
-exec /usr/bin/python3 /usr/share/g502-profile-manager/src/gui/app.py "$@"
+exec /usr/bin/python3 -B /usr/share/g502-profile-manager/src/gui/app.py "$@"
 LAUNCHER
     chmod 755 "$pkgdir/usr/bin/g502-gui"
 

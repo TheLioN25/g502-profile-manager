@@ -3,7 +3,7 @@
 Cross-session technical project memory (~45 lines). Consolidated state and architectural decisions.
 
 ## Current State
-- **Release v1.0.5** (Stark Tech theme): typed DPI entry, DPI snapped to values the sensor accepts, content-based profile change detection. Passing suite (`OK`, 329 tests). Hardware-tested on G502 HERO only.
+- **Release v1.0.6** (Stark Tech theme): metadata describes the whole G502 family with a G HUB keyword; the package ships precompiled bytecode. v1.0.5 added typed DPI entry, DPI snapped to values the sensor accepts and content-based profile change detection. Passing suite (`OK`, 329 tests). Hardware-tested on G502 HERO only.
 - **Persistence & Concurrency Robustness (R-02, R-04, C-08):**
   - `updated_at` survives reload: `_deserialize_profile` restores it (text values only) after setters and `assign()` call `_touch()`.
   - The engine detects profile changes by content (`_profile_signature`), not by `updated_at`: manual JSON edits apply, renames do not rewrite.
@@ -40,5 +40,5 @@ Cross-session technical project memory (~45 lines). Consolidated state and archi
 ## Next Steps & Priority Roadmap
 - Official community announcement on Reddit (`r/linux`, `r/linuxgaming`, `r/LogitechG`).
 - Official packaging for Arch Linux (AUR) and Flatpak (`io.github.thelion.G502ProfileManager`).
-- Release flow: bump version, tag, then update `packaging/aur` (`PKGBUILD`, `.SRCINFO`) with the tag tarball sha256.
+- Release flow: bump version, tag, then update `packaging/aur` (`PKGBUILD`, `.SRCINFO`) with the tag tarball sha256. Then build the package, run `namcap`, test install and removal in a clean Arch container, and attach the `.pkg.tar.zst` and its sha256 to the GitHub release.
 - Request real `g502 status` diagnostics from G502 LIGHTSPEED and G502 X users in release notes.
