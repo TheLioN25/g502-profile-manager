@@ -507,7 +507,7 @@ class MainWindow(Adw.ApplicationWindow):
         diagram_header.set_margin_top(12)
         diagram_header.set_margin_bottom(4)
 
-        self._diagram_title = Gtk.Label(label=_('Interactive G502 HERO Diagram'), xalign=0)
+        self._diagram_title = Gtk.Label(label=_('Interactive G502 Diagram'), xalign=0)
         diagram_title = self._diagram_title
         diagram_title.add_css_class("heading")
         self._diagram_subtitle = Gtk.Label(label=_('Click any mouse button to assign an action'), xalign=0)
@@ -1746,7 +1746,7 @@ class MainWindow(Adw.ApplicationWindow):
 
         # Diagram and labels
         if hasattr(self, "_diagram_title"):
-            self._diagram_title.set_label(_('Interactive G502 HERO Diagram'))
+            self._diagram_title.set_label(_('Interactive G502 Diagram'))
         if hasattr(self, "_diagram_subtitle"):
             self._diagram_subtitle.set_label(_('Click any mouse button to assign an action'))
 
