@@ -5,7 +5,7 @@
 </p>
 
 [![CI Pipeline](https://github.com/TheLioN25/g502-profile-manager/actions/workflows/ci.yml/badge.svg)](https://github.com/TheLioN25/g502-profile-manager/actions/workflows/ci.yml)
-[![Pruebas Unitarias](https://img.shields.io/badge/tests-329%20pasadas-brightgreen.svg)](tests/)
+[![Pruebas Unitarias](https://img.shields.io/badge/tests-331%20pasadas-brightgreen.svg)](tests/)
 [![Python](https://img.shields.io/badge/python-%3E%3D3.10-blue.svg)](https://www.python.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](pyproject.toml)
 
@@ -94,7 +94,7 @@ El software oficial no funciona en Linux. Para usar esta alternativa:
 
 ### Pruebas
 
-* 329 pruebas unitarias, todas en `OK` (`python3 -m unittest discover -s tests`). Cubren las reglas del dominio, el guardado atómico en disco, los adaptadores de hardware, el lector binario de VDF, la resolución de lanzadores de Wine, el margen de arranque de los juegos, la lógica de la ventana, la bandeja por D-Bus, los dos idiomas, el acceso directo de escritorio y el servicio systemd.
+* 331 pruebas unitarias, todas en `OK` (`python3 -m unittest discover -s tests`). Cubren las reglas del dominio, el guardado atómico en disco, los adaptadores de hardware, el lector binario de VDF, la resolución de lanzadores de Wine, el margen de arranque de los juegos, la lógica de la ventana, la bandeja por D-Bus, los dos idiomas, el acceso directo de escritorio y el servicio systemd.
 
 ## Arquitectura del proyecto
 
@@ -117,6 +117,7 @@ g502-profile-manager/
 │   └── steam_3393110_aion2.json
 ├── scripts/                     # Scripts de utilidad e instalación en el sistema
 │   ├── detect-locale.sh         # Detección regional y configuración de idioma
+│   ├── install.sh               # Instalador en un paso para una copia clonada (opción B)
 │   ├── install-bin.sh           # Instalación de accesos directos g502 y g502-gui en PATH
 │   ├── uninstall-bin.sh         # Desinstalación limpia de binarios en ~/.local/bin
 │   ├── install-desktop.sh       # Instalación de lanzador e icono en el sistema
@@ -200,16 +201,9 @@ Primero instala las [dependencias](#requisitos-del-sistema) de tu distribución.
 ```bash
 git clone https://github.com/TheLioN25/g502-profile-manager.git
 cd g502-profile-manager
-
-# 1. Instalar ejecutables "g502" y "g502-gui" en ~/.local/bin (detecta tu idioma automáticamente):
-./scripts/install-bin.sh
-
-# 2. Registrar el acceso directo e icono en el menú de inicio (KDE/GNOME):
-./scripts/install-desktop.sh
-
-# 3. (Opcional) Activar el demonio reactivo con systemd --user:
-./scripts/install-service.sh
+./scripts/install.sh
 ```
+El instalador comprueba que estén las dependencias, instala los comandos `g502` y `g502-gui` en `~/.local/bin` y el acceso directo del menú, te pregunta si quieres el servicio en segundo plano y comprueba que `ratbagctl` ve tu ratón. No instala paquetes del sistema: si falta alguno, te dice cuál instalar. Los scripts por separado (`install-bin.sh`, `install-desktop.sh` e `install-service.sh`) siguen funcionando.
 
 ## Requisitos del sistema
 
@@ -330,7 +324,7 @@ Si juegas títulos de Windows mediante Steam Play / Proton:
 
 ## Pruebas
 
-Para ejecutar las 329 pruebas unitarias:
+Para ejecutar las 331 pruebas unitarias:
 ```bash
 python3 -m unittest discover -s tests -v
 ```

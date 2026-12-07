@@ -3,7 +3,7 @@
 Cross-session technical project memory (~45 lines). Consolidated state and architectural decisions.
 
 ## Current State
-- **Release v1.0.6** (Stark Tech theme): metadata describes the whole G502 family with a G HUB keyword; the package ships precompiled bytecode. v1.0.5 added typed DPI entry, DPI snapped to values the sensor accepts and content-based profile change detection. Passing suite (`OK`, 329 tests). Hardware-tested on G502 HERO only.
+- **Release v1.0.6** (Stark Tech theme): metadata describes the whole G502 family with a G HUB keyword; the package ships precompiled bytecode. v1.0.5 added typed DPI entry, DPI snapped to values the sensor accepts and content-based profile change detection. Passing suite on master (`OK`, 331 tests; v1.0.6 shipped with 329). Hardware-tested on G502 HERO only.
 - **Persistence & Concurrency Robustness (R-02, R-04, C-08):**
   - `updated_at` survives reload: `_deserialize_profile` restores it (text values only) after setters and `assign()` call `_touch()`.
   - The engine detects profile changes by content (`_profile_signature`), not by `updated_at`: manual JSON edits apply, renames do not rewrite.
