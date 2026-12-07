@@ -44,8 +44,24 @@ class DummyDeviceAdapter:
         return 0
 
 
+class EmptyDiscoveryAdapter:
+    """Finds no installed applications, so tests never scan the host or write presets."""
+
+    def discover_all_applications(self, force_refresh: bool = False) -> tuple:
+        return ()
+
+
 class TestAutomationEngine(unittest.TestCase):
     def setUp(self):
+        # Every test writes user presets to a temporary directory, and tearDown
+        # fails if one was written: an engine built without EmptyDiscoveryAdapter
+        # would scan the host and save presets to the user's real config
+        self.presets_dir = tempfile.TemporaryDirectory()
+        self.addCleanup(self.presets_dir.cleanup)
+        presets_patch = patch("services.action_catalog.DEFAULT_USER_DIR", Path(self.presets_dir.name))
+        presets_patch.start()
+        self.addCleanup(presets_patch.stop)
+
         self.temp_dir = tempfile.TemporaryDirectory()
         self.file_path = Path(self.temp_dir.name) / "profiles.json"
         self.repo = JsonProfileRepository(self.file_path)
@@ -60,6 +76,7 @@ class TestAutomationEngine(unittest.TestCase):
             target_device_name="Logitech G502 HERO Gaming Mouse",
             desktop_profile_slot=0,
             logger=lambda msg: self.logs.append(msg),
+            discovery_adapter=EmptyDiscoveryAdapter(),
         )
 
         # Create profile for Warframe
@@ -72,6 +89,8 @@ class TestAutomationEngine(unittest.TestCase):
 
     def tearDown(self):
         self.temp_dir.cleanup()
+        written = sorted(p.name for p in Path(self.presets_dir.name).iterdir())
+        self.assertEqual(written, [], "the engine saved presets: pass discovery_adapter=EmptyDiscoveryAdapter()")
 
     def test_initialize_success(self):
         self.assertTrue(self.engine.initialize())
@@ -105,6 +124,7 @@ class TestAutomationEngine(unittest.TestCase):
         restored_events = []
 
         engine_with_callbacks = AutomationEngine(
+            discovery_adapter=EmptyDiscoveryAdapter(),
             profile_manager=self.manager,
             device_adapter=self.adapter,
             check_interval=0.1,
@@ -131,6 +151,7 @@ class TestAutomationEngine(unittest.TestCase):
 
         bat_adapter = VariantBatteryAdapter()
         engine = AutomationEngine(
+            discovery_adapter=EmptyDiscoveryAdapter(),
             profile_manager=self.manager,
             device_adapter=bat_adapter,
             check_interval=1.0,
@@ -153,6 +174,7 @@ class TestAutomationEngine(unittest.TestCase):
 
         failing_adapter = FailingApplyAdapter()
         engine = AutomationEngine(
+            discovery_adapter=EmptyDiscoveryAdapter(),
             profile_manager=self.manager,
             device_adapter=failing_adapter,
             check_interval=0.1,
@@ -205,6 +227,7 @@ class TestAutomationEngine(unittest.TestCase):
 
         failing_adapter = FailingApplyAdapter()
         engine = AutomationEngine(
+            discovery_adapter=EmptyDiscoveryAdapter(),
             profile_manager=self.manager,
             device_adapter=failing_adapter,
             check_interval=0.1,
@@ -248,6 +271,7 @@ class TestAutomationEngine(unittest.TestCase):
         notifier.notify_desktop_restored.side_effect = lambda dpi=None: notifications.append(dpi)
 
         engine = AutomationEngine(
+            discovery_adapter=EmptyDiscoveryAdapter(),
             profile_manager=self.manager,
             device_adapter=FailingAdapter(),
             notification_adapter=notifier,
@@ -267,6 +291,7 @@ class TestAutomationEngine(unittest.TestCase):
         notifier.notify_desktop_restored.side_effect = lambda dpi=None: notifications.append(dpi)
 
         engine = AutomationEngine(
+            discovery_adapter=EmptyDiscoveryAdapter(),
             profile_manager=self.manager,
             device_adapter=self.adapter,
             notification_adapter=notifier,
@@ -281,6 +306,7 @@ class TestAutomationEngine(unittest.TestCase):
 
     def test_engine_anti_flapping_transition_holds_profile_during_grace_period(self):
         engine = AutomationEngine(
+            discovery_adapter=EmptyDiscoveryAdapter(),
             profile_manager=self.manager,
             device_adapter=self.adapter,
             check_interval=0.1,
@@ -554,6 +580,7 @@ class TestAutomationEngine(unittest.TestCase):
     def test_default_notification_adapter_enabled_by_default(self) -> None:
         """Verify that the default notification adapter is enabled (True)."""
         engine = AutomationEngine(
+            discovery_adapter=EmptyDiscoveryAdapter(),
             profile_manager=object(),  # type: ignore
             device_adapter=self.adapter,
             notification_adapter=None,
