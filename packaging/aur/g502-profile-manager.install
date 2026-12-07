@@ -1,0 +1,30 @@
+post_install() {
+    cat << 'EOF'
+==> Check that libratbag sees your mouse:
+      ratbagctl list
+    ratbagd starts on its own when called. If the mouse doesn't show up:
+      sudo systemctl enable --now ratbagd
+==> For automatic profile switching in the background:
+      systemctl --user enable --now g502-profile-manager.service
+==> If you installed from a cloned copy before, run these from that folder
+    so its command, menu entry and service don't take priority:
+      python3 src/cli.py uninstall-service
+      python3 src/cli.py uninstall-desktop
+      python3 src/cli.py uninstall-bin
+EOF
+}
+
+post_upgrade() {
+    cat << 'EOF'
+==> If you use the background service, restart it to run the new version:
+      systemctl --user daemon-reload
+      systemctl --user restart g502-profile-manager.service
+EOF
+}
+
+post_remove() {
+    cat << 'EOF'
+==> If you enabled the background service, stop it and remove its link:
+      systemctl --user disable --now g502-profile-manager.service
+EOF
+}
