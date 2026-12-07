@@ -33,6 +33,11 @@
   </categories>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.0.7" date="2026-12-07">
+      <description>
+        <p>A cloned copy now installs with a single script that checks the requirements first, and the Arch package shows the next steps when it is installed, upgraded or removed. The "g502 service-status" command works and reports whether the service is running. Only the G502 HERO has been tested on real hardware.</p>
+      </description>
+    </release>
     <release version="1.0.6" date="2026-12-06">
       <description>
         <p>The app, its help text and its menu entry now describe the whole G502 family, and searching for "G HUB" in the application menu finds it. Uninstalling the package no longer leaves stray cache files behind. Only the G502 HERO has been tested on real hardware.</p>
