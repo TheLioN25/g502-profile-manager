@@ -116,6 +116,7 @@ g502-profile-manager/
 │   └── steam_3393110_aion2.json
 ├── scripts/                     # System utility and installation scripts
 │   ├── detect-locale.sh         # Regional language detection and configuration
+│   ├── install.sh               # One-step installer for a cloned copy (option B)
 │   ├── install-bin.sh           # Installs g502 and g502-gui launchers in user PATH
 │   ├── uninstall-bin.sh         # Clean uninstall of binaries from ~/.local/bin
 │   ├── install-desktop.sh       # Installs desktop launcher and SVG icon in system
@@ -200,16 +201,9 @@ First install the [dependencies](#system-requirements) for your distribution. Th
 ```bash
 git clone https://github.com/TheLioN25/g502-profile-manager.git
 cd g502-profile-manager
-
-# 1. Install "g502" and "g502-gui" launchers in ~/.local/bin (auto-detects language):
-./scripts/install-bin.sh
-
-# 2. Register desktop launcher and icon in app menu (KDE/GNOME):
-./scripts/install-desktop.sh
-
-# 3. (Optional) Enable reactive background daemon with systemd --user:
-./scripts/install-service.sh
+./scripts/install.sh
 ```
+The installer checks that the dependencies are there, installs the `g502` and `g502-gui` commands in `~/.local/bin` and the menu entry, asks whether you want the background service, and checks that `ratbagctl` sees your mouse. It doesn't install system packages: if one is missing, it tells you which to install. The individual scripts (`install-bin.sh`, `install-desktop.sh` and `install-service.sh`) still work on their own.
 
 ## System requirements
 

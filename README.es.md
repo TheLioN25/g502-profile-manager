@@ -117,6 +117,7 @@ g502-profile-manager/
 │   └── steam_3393110_aion2.json
 ├── scripts/                     # Scripts de utilidad e instalación en el sistema
 │   ├── detect-locale.sh         # Detección regional y configuración de idioma
+│   ├── install.sh               # Instalador en un paso para una copia clonada (opción B)
 │   ├── install-bin.sh           # Instalación de accesos directos g502 y g502-gui en PATH
 │   ├── uninstall-bin.sh         # Desinstalación limpia de binarios en ~/.local/bin
 │   ├── install-desktop.sh       # Instalación de lanzador e icono en el sistema
@@ -200,16 +201,9 @@ Primero instala las [dependencias](#requisitos-del-sistema) de tu distribución.
 ```bash
 git clone https://github.com/TheLioN25/g502-profile-manager.git
 cd g502-profile-manager
-
-# 1. Instalar ejecutables "g502" y "g502-gui" en ~/.local/bin (detecta tu idioma automáticamente):
-./scripts/install-bin.sh
-
-# 2. Registrar el acceso directo e icono en el menú de inicio (KDE/GNOME):
-./scripts/install-desktop.sh
-
-# 3. (Opcional) Activar el demonio reactivo con systemd --user:
-./scripts/install-service.sh
+./scripts/install.sh
 ```
+El instalador comprueba que estén las dependencias, instala los comandos `g502` y `g502-gui` en `~/.local/bin` y el acceso directo del menú, te pregunta si quieres el servicio en segundo plano y comprueba que `ratbagctl` ve tu ratón. No instala paquetes del sistema: si falta alguno, te dice cuál instalar. Los scripts por separado (`install-bin.sh`, `install-desktop.sh` e `install-service.sh`) siguen funcionando.
 
 ## Requisitos del sistema
 
