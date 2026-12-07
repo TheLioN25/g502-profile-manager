@@ -3,6 +3,7 @@ pkgbase = g502-profile-manager
 	pkgver = 1.0.6
 	pkgrel = 1
 	url = https://github.com/TheLioN25/g502-profile-manager
+	install = g502-profile-manager.install
 	arch = any
 	license = MIT
 	depends = python

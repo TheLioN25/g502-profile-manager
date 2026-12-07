@@ -6,6 +6,7 @@ pkgdesc="Unofficial G HUB alternative for Logitech G502 mice: DPI, buttons, macr
 arch=('any')
 url="https://github.com/TheLioN25/g502-profile-manager"
 license=('MIT')
+install=$pkgname.install
 depends=(
     'python'
     'python-gobject'
