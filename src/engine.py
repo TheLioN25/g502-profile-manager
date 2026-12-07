@@ -205,7 +205,7 @@ class AutomationEngine:
         all_apps = self._discovery.discover_all_applications()
         new_catalogs = self._catalog_service.sync_with_installed_applications(all_apps)
         for app_id in new_catalogs:
-            self._log(f"[CATÁLOGO] ¡Nuevo juego detectado e instalado! Catálogo generado al vuelo para '{app_id}'.")
+            self._log(f"[CATALOG] New installed game detected. Catalog generated on the fly for '{app_id}'.")
 
     def _apply_profile_to_device(
         self, profile: Profile, diff_only: bool = True, force_slot_switch: bool = False
@@ -335,7 +335,7 @@ class AutomationEngine:
 
         # 5. Check if any active application has a configured profile
         target_profile: Profile | None = None
-        detected_app_name: str = "Escritorio"
+        detected_app_name: str = "Desktop"
 
         for app in active_applications:
             prof = self._resolve_target_profile_for_app(app)

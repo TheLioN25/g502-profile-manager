@@ -3,7 +3,7 @@
 Advanced hardware profile manager and reactive automation engine for the Logitech G502 mouse family on Linux, built with Clean Architecture and a native GTK4 / Libadwaita GUI.
 
 ## Stack & Structure
-- **Language & Environment:** Python 3.9+ on Linux (X11 and Wayland).
+- **Language & Environment:** Python 3.10+ on Linux (X11 and Wayland).
 - **UI & Graphics:** GTK4, Libadwaita, PyGObject, and Cairo Canvas (interactive vector diagram).
 - **System & Hardware:** `libratbag` (`ratbagctl`), D-Bus (`Gio.DBusConnection` for StatusNotifierItem), and `systemd` user daemon.
 - **Key Structure:**

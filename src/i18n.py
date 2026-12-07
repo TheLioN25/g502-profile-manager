@@ -42,7 +42,7 @@ TRANSLATIONS_ES: dict[str, str] = {
     "🔔 OSD Notifications enabled": "🔔 Notificaciones OSD activadas",
     "🔕 OSD Notifications muted": "🔕 Notificaciones OSD silenciadas",
     "Apply to Mouse": "Aplicar al Ratón",
-    "Write profile directly to mouse hardware": "Escribir perfil directamente al G502 HERO",
+    "Write profile directly to mouse hardware": "Escribir perfil directamente al ratón",
     "Save": "Guardar",
     "Save profile changes": "Guardar cambios del perfil",
     "My Games & Apps": "Mis Juegos y Apps",
@@ -58,7 +58,7 @@ TRANSLATIONS_ES: dict[str, str] = {
     # Pestañas / Stack
     "Buttons": "Botones",
     "Performance (DPI)": "Rendimiento (DPI)",
-    "Interactive G502 HERO Diagram": "Esquema Interactivo G502 HERO",
+    "Interactive G502 Diagram": "Esquema Interactivo G502",
     "Click any mouse button to assign an action": "Haz clic en cualquier botón del ratón para asignar una acción",
     "Unassigned": "Sin asignar",
     # Hardware & Estado
