@@ -20,7 +20,7 @@ Cross-session technical project memory (~45 lines). Consolidated state and archi
   - Gio D-Bus session retry after a real 30s cooldown (`_dbus_retry_cooldown_sec`).
   - `notify-send` fallback bounded to 1.0s with canonical boolean hint (`boolean:transient:true`).
   - Verified formal contract for D-Bus `Notify` call and persistent kill-switch in HeaderBar.
-- **Mutation testing:** the earlier "100% mutation-hardened" claim is unverified (the old harness did not mutate the intended lines); re-audit pending.
+- **Mutation testing:** 2026-12-07 audit of `src/` (fixed harness, `--max-per-file 10`) killed 163/220 mutants (74.1%), 57 survivors. It sampled only the first 10 mutants of each file (220 of ~813 possible), so later code is unaudited.
 - **Reactive profile resolution:** Prioritizes profiles with bindings over empty ones in canonical resolution (`_resolve_target_profile_for_app`), prevents fuzzy substring hijacking, and ranks games ahead of background utilities (`ActiveApplication.is_game`).
 - **Non-Steam & Wine/Proton Game Support (Milestones 1, 2, and 3):**
   - Pure binary Valve `shortcuts.vdf` decoding in `steam_discovery.py` with path quote sanitization.
