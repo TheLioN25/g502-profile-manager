@@ -2,6 +2,7 @@
 Unit tests for desktop environment integration (CLI install/uninstall desktop).
 """
 
+import argparse
 import configparser
 from pathlib import Path
 import sys
@@ -14,9 +15,11 @@ if str(src_path) not in sys.path:
     sys.path.insert(0, str(src_path))
 
 from cli import (
+    COMMAND_HANDLERS,
     cmd_install_bin,
     cmd_install_desktop,
     cmd_install_service,
+    cmd_service_status,
     cmd_uninstall_bin,
     cmd_uninstall_desktop,
     cmd_uninstall_service,
@@ -45,6 +48,22 @@ class TestCliDesktopIntegration(unittest.TestCase):
 
         args_svc_un = parser.parse_args(["uninstall-service"])
         self.assertEqual(args_svc_un.command, "uninstall-service")
+
+        args_svc_status = parser.parse_args(["service-status"])
+        self.assertEqual(args_svc_status.command, "service-status")
+
+    def test_every_parser_command_has_a_handler_and_vice_versa(self):
+        parser = create_parser()
+        subparsers = next(a for a in parser._actions if isinstance(a, argparse._SubParsersAction))
+        self.assertEqual(set(subparsers.choices), set(COMMAND_HANDLERS))
+
+    @patch("subprocess.run")
+    def test_cmd_service_status_returns_systemctl_exit_code(self, mock_subprocess):
+        mock_subprocess.return_value.returncode = 3
+        self.assertEqual(cmd_service_status(None), 3)
+        mock_subprocess.assert_called_once_with(
+            ["systemctl", "--user", "status", "g502-profile-manager.service"]
+        )
 
     @patch("subprocess.run")
     def test_cmd_install_and_uninstall_desktop(self, mock_subprocess):

@@ -391,6 +391,7 @@ def create_parser():
     # systemd user service integration
     subparsers.add_parser("install-service", help="Install and enable the daemon as a systemd user service (--user).")
     subparsers.add_parser("uninstall-service", help="Stop and uninstall the systemd user service.")
+    subparsers.add_parser("service-status", help="Show the status of the systemd user service.")
     # bin path integration
     subparsers.add_parser("install-bin", help="Install the 'g502' and 'g502-gui' executables into ~/.local/bin.")
     subparsers.add_parser("uninstall-bin", help="Uninstall the 'g502' and 'g502-gui' executables from ~/.local/bin.")
@@ -678,7 +679,7 @@ def cmd_uninstall_service(args):
 def cmd_service_status(args):
     import subprocess
 
-    subprocess.run(["systemctl", "--user", "status", "g502-profile-manager.service"])
+    return subprocess.run(["systemctl", "--user", "status", "g502-profile-manager.service"]).returncode
 
 
 def cmd_install_bin(args):
@@ -697,37 +698,38 @@ def cmd_uninstall_bin(args):
         subprocess.run([str(script)], check=False)
 
 
+COMMAND_HANDLERS = {
+    "list": cmd_list,
+    "profiles": cmd_profiles,
+    "create": cmd_create,
+    "presets": cmd_presets,
+    "catalog": cmd_presets,
+    "add-action": cmd_add_action,
+    "assign": cmd_assign,
+    "reset": cmd_reset,
+    "run": cmd_run,
+    "engine": cmd_run,
+    "status": cmd_status,
+    "gui": cmd_gui,
+    "export": cmd_export,
+    "import": cmd_import,
+    "install-desktop": cmd_install_desktop,
+    "uninstall-desktop": cmd_uninstall_desktop,
+    "install-service": cmd_install_service,
+    "uninstall-service": cmd_uninstall_service,
+    "service-status": cmd_service_status,
+    "install-bin": cmd_install_bin,
+    "uninstall-bin": cmd_uninstall_bin,
+}
+
+
 def main():
     parser = create_parser()
     args = parser.parse_args()
     if getattr(args, "lang", None):
         set_language(args.lang, persist=False)
 
-    handlers = {
-        "list": cmd_list,
-        "profiles": cmd_profiles,
-        "create": cmd_create,
-        "presets": cmd_presets,
-        "catalog": cmd_presets,
-        "add-action": cmd_add_action,
-        "assign": cmd_assign,
-        "reset": cmd_reset,
-        "run": cmd_run,
-        "engine": cmd_run,
-        "status": cmd_status,
-        "gui": cmd_gui,
-        "export": cmd_export,
-        "import": cmd_import,
-        "install-desktop": cmd_install_desktop,
-        "uninstall-desktop": cmd_uninstall_desktop,
-        "install-service": cmd_install_service,
-        "uninstall-service": cmd_uninstall_service,
-        "service-status": cmd_service_status,
-        "install-bin": cmd_install_bin,
-        "uninstall-bin": cmd_uninstall_bin,
-    }
-
-    handler = handlers.get(args.command)
+    handler = COMMAND_HANDLERS.get(args.command)
     if not handler:
         parser.print_help()
         return 1
