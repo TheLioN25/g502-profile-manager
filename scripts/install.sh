@@ -8,6 +8,11 @@ set -e
 SCRIPTS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 BIN_DIR="${HOME}/.local/bin"
 
+# Same package lists as "System requirements" in README.md and README.es.md
+APT_CMD="sudo apt install libratbag-tools ratbagd python3-gi gir1.2-gtk-4.0 gir1.2-adw-1 python3-cairo"
+PACMAN_CMD="sudo pacman -S libratbag python-gobject gtk4 libadwaita python-cairo"
+DNF_CMD="sudo dnf install libratbag-ratbagd python3-gobject gtk4 libadwaita python3-cairo"
+
 print_dependency_hint() {
     local id=""
     if [ -r /etc/os-release ]; then
@@ -15,23 +20,22 @@ print_dependency_hint() {
     fi
     echo "Install the dependencies for your distribution, then run this script again:"
     case "${id}" in
-        *debian*|*ubuntu*)
-            echo "  sudo apt install libratbag-tools ratbagd python3-gi gir1.2-gtk-4.0 gir1.2-adw-1 python3-cairo" ;;
-        *arch*)
-            echo "  sudo pacman -S libratbag python-gobject gtk4 libadwaita python-cairo" ;;
-        *fedora*)
-            echo "  sudo dnf install libratbag-ratbagd python3-gobject gtk4 libadwaita python3-cairo" ;;
+        *debian*|*ubuntu*) echo "  ${APT_CMD}" ;;
+        *arch*) echo "  ${PACMAN_CMD}" ;;
+        *fedora*) echo "  ${DNF_CMD}" ;;
         *)
-            echo "  Debian, Ubuntu: sudo apt install libratbag-tools ratbagd python3-gi gir1.2-gtk-4.0 gir1.2-adw-1 python3-cairo"
-            echo "  Arch, Manjaro:  sudo pacman -S libratbag python-gobject gtk4 libadwaita python-cairo"
-            echo "  Fedora:         sudo dnf install libratbag-ratbagd python3-gobject gtk4 libadwaita python3-cairo" ;;
+            echo "  Debian, Ubuntu: ${APT_CMD}"
+            echo "  Arch, Manjaro:  ${PACMAN_CMD}"
+            echo "  Fedora:         ${DNF_CMD}" ;;
     esac
 }
 
 # 1. Requirements
 missing=""
 command -v ratbagctl >/dev/null 2>&1 || missing="${missing} ratbagctl (libratbag)"
-if ! python3 -c "import gi, cairo; gi.require_version('Gtk', '4.0'); gi.require_version('Adw', '1'); from gi.repository import Gtk, Adw" >/dev/null 2>&1; then
+if ! python3 -c "import sys; sys.exit(sys.version_info < (3, 10))" >/dev/null 2>&1; then
+    missing="${missing} python3 (3.10+)"
+elif ! python3 -c "import gi, cairo; gi.require_version('Gtk', '4.0'); gi.require_version('Adw', '1'); from gi.repository import Gtk, Adw" >/dev/null 2>&1; then
     missing="${missing} GTK4/Libadwaita/PyGObject/pycairo"
 fi
 if [ -n "${missing}" ]; then
@@ -72,7 +76,7 @@ esac
 
 # ratbagctl exits with 0 and prints errors on stdout ("Unable to connect to
 # ratbagd: ..."), so keep only device lines such as "warbling-mara:  Logitech ..."
-devices="$(ratbagctl list 2>/dev/null | grep -E '^[^[:space:]:]+:' || true)"
+devices="$(ratbagctl list 2>/dev/null | grep -E '^[^[:space:]:]+:' | grep -Ev '^(Error|Warning|Unable)' || true)"
 if [ -n "${devices}" ]; then
     echo "✓ Mouse found:"
     echo "${devices}"
