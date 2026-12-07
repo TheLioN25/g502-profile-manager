@@ -35,7 +35,7 @@
   <releases>
     <release version="1.0.7" date="2026-12-07">
       <description>
-        <p>A cloned copy now installs with a single script that checks the requirements first, and the Arch package shows the next steps when it is installed, upgraded or removed. The "g502 service-status" command works and reports whether the service is running. Only the G502 HERO has been tested on real hardware.</p>
+        <p>A cloned copy now installs with a single script that checks the requirements first, and the Arch package shows the next steps when it is installed, upgraded or removed. The "g502 service-status" command works, and its exit code tells scripts whether the service is running. Only the G502 HERO has been tested on real hardware.</p>
       </description>
     </release>
     <release version="1.0.6" date="2026-12-06">
