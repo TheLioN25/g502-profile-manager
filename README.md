@@ -23,7 +23,7 @@ You set up buttons, macros, DPI levels and LIGHTSYNC RGB lighting in a graphical
 
 The official software doesn't run on Linux. To set up this alternative instead:
 
-1. Install the [dependencies and enable the mouse service](#system-requirements) (`ratbagd`), then check that `ratbagctl list` shows your mouse.
+1. Install the [dependencies](#system-requirements) (the Arch package installs them for you), then check that `ratbagctl list` shows your mouse.
 2. [Install the application](#installation).
 
 *This project is not affiliated with or endorsed by Logitech. Logitech and G HUB are trademarks of Logitech.*
@@ -176,6 +176,10 @@ Download the `.pkg.tar.zst` file from the [latest release](https://github.com/Th
 ```bash
 sudo pacman -U ~/Downloads/g502-profile-manager-*-any.pkg.tar.zst
 ```
+Check that the system sees your mouse:
+```bash
+ratbagctl list
+```
 For automatic profile switching in the background, enable the service:
 ```bash
 systemctl --user enable --now g502-profile-manager.service
@@ -192,6 +196,7 @@ makepkg -si
 ```
 
 ### Option B: any Linux distribution
+First install the [dependencies](#system-requirements) for your distribution. Then:
 ```bash
 git clone https://github.com/TheLioN25/g502-profile-manager.git
 cd g502-profile-manager
@@ -229,20 +234,24 @@ cd g502-profile-manager
   sudo dnf install libratbag-ratbagd python3-gobject gtk4 libadwaita python3-cairo
   ```
 
-### Enabling the mouse service
-Start `ratbagd` and check that it sees your G502:
+### Checking the mouse service
+Check that the system sees your G502:
+```bash
+ratbagctl list
+```
+`ratbagd`, the service behind `ratbagctl`, starts on its own when something calls it. If your mouse doesn't show up, start it by hand and try again:
 ```bash
 sudo systemctl enable --now ratbagd
-ratbagctl list
 ```
 
 ## Usage
 
 ### 1. Graphical interface (recommended)
-Open the window with the mouse diagram:
+Open the window from your application menu, or with:
 ```bash
-python3 src/gui/app.py
+g502-gui
 ```
+In a cloned copy without the commands installed, use `python3 src/gui/app.py` instead.
 * Switch between English and Spanish from the header bar menu at any time.
 * Configured titles are listed at the top. To set up a new one, find it with the search bar in the catalog below.
 * The ⚡ switch turns on background detection, which changes the mouse profile when you open or close a game without freezing the window.
@@ -266,7 +275,7 @@ To run automatic detection in the background every time you log in:
 ./scripts/install-service.sh
 
 # Check service status:
-python3 src/cli.py service-status
+g502 service-status
 
 # View live logs via journalctl:
 journalctl --user -u g502-profile-manager.service -f

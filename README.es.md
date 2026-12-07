@@ -23,7 +23,7 @@ Configuras los botones, las macros, los niveles de DPI y las zonas de iluminaci�
 
 El software oficial no funciona en Linux. Para usar esta alternativa:
 
-1. Instala las [dependencias y habilita el servicio del ratón](#requisitos-del-sistema) (`ratbagd`), y comprueba que `ratbagctl list` muestra tu ratón.
+1. Instala las [dependencias](#requisitos-del-sistema) (el paquete de Arch las instala por ti) y comprueba que `ratbagctl list` muestra tu ratón.
 2. [Instala la aplicación](#instalación).
 
 *Este proyecto no está afiliado a Logitech ni cuenta con su respaldo. Logitech y G HUB son marcas de Logitech.*
@@ -176,6 +176,10 @@ Descarga el archivo `.pkg.tar.zst` de la [última versión publicada](https://gi
 ```bash
 sudo pacman -U ~/Descargas/g502-profile-manager-*-any.pkg.tar.zst
 ```
+Comprueba que el sistema ve tu ratón:
+```bash
+ratbagctl list
+```
 Si quieres que el perfil cambie solo en segundo plano, activa el servicio:
 ```bash
 systemctl --user enable --now g502-profile-manager.service
@@ -192,6 +196,7 @@ makepkg -si
 ```
 
 ### Opción B: cualquier distribución Linux
+Primero instala las [dependencias](#requisitos-del-sistema) de tu distribución. Después:
 ```bash
 git clone https://github.com/TheLioN25/g502-profile-manager.git
 cd g502-profile-manager
@@ -229,20 +234,24 @@ cd g502-profile-manager
   sudo dnf install libratbag-ratbagd python3-gobject gtk4 libadwaita python3-cairo
   ```
 
-### Habilitar el servicio del ratón
-Inicia `ratbagd` y comprueba que reconoce tu G502:
+### Comprobar el servicio del ratón
+Comprueba que el sistema ve tu G502:
+```bash
+ratbagctl list
+```
+`ratbagd`, el servicio que usa `ratbagctl`, arranca solo cuando algo lo llama. Si tu ratón no aparece, arráncalo a mano y vuelve a probar:
 ```bash
 sudo systemctl enable --now ratbagd
-ratbagctl list
 ```
 
 ## Uso
 
 ### 1. Interfaz gráfica (recomendada)
-Abre la ventana con el esquema del ratón:
+Abre la ventana desde el menú de aplicaciones, o con:
 ```bash
-python3 src/gui/app.py
+g502-gui
 ```
+En una copia clonada sin los comandos instalados, usa `python3 src/gui/app.py`.
 * Cambia entre español e inglés en cualquier momento desde el icono de idioma de la cabecera.
 * Las aplicaciones ya configuradas aparecen arriba. Para configurar un título nuevo, búscalo en el catálogo de abajo.
 * El interruptor ⚡ de la barra superior activa la vigilancia en segundo plano: al entrar o salir de un juego, aplica o restaura su perfil sin congelar la ventana.
@@ -266,7 +275,7 @@ Para que la detección automática arranque sola cada vez que inicias sesión:
 ./scripts/install-service.sh
 
 # Consultar el estado del servicio:
-python3 src/cli.py service-status
+g502 service-status
 
 # Inspeccionar logs en vivo con journalctl:
 journalctl --user -u g502-profile-manager.service -f
