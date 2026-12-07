@@ -166,6 +166,19 @@ class TestJsonProfileRepository(unittest.TestCase):
         new_repo = JsonProfileRepository(self.file_path)
         self.assertEqual(new_repo.get_default_profile_id(self.app_id), "p-1234")
 
+    def test_unsaved_edit_is_not_written_by_another_save(self):
+        self.repo.save(self.profile)
+
+        # The caller edits the profile it read but never saves it
+        edited = self.repo.get_by_id("p-1234")
+        edited.set_dpi(DpiConfiguration(9400, shift_dpi=400))
+
+        # An unrelated write flushes the repository to disk
+        self.repo.set_default_profile_id(self.app_id, "p-1234")
+
+        stored = JsonProfileRepository(self.file_path).get_by_id("p-1234")
+        self.assertEqual(stored.dpi.dpi, 1600)
+
     def test_set_default_profile_non_existent_fails(self):
         with self.assertRaises(ValueError):
             self.repo.set_default_profile_id(self.app_id, "inexistente")

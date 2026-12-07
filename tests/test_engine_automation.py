@@ -110,7 +110,7 @@ class TestAutomationEngine(unittest.TestCase):
             led_color="#00E5FF",
         )
         self.engine.restore_desktop()
-        self.assertIn(desk_prof, self.adapter.applied_profiles)
+        self.assertIn(desk_prof.id, [p.id for p in self.adapter.applied_profiles])
 
     def test_stop_engine_sets_event_and_restores_desktop(self):
         self.engine.initialize()
@@ -522,8 +522,8 @@ class TestAutomationEngine(unittest.TestCase):
 
             # Engine MUST apply the populated profile (populated_prof.id) and not the empty one
             self.assertEqual(self.engine._current_profile_id, populated_prof.id)
-            self.assertIn(populated_prof, self.adapter.applied_profiles)
-            self.assertNotIn(empty_prof, self.adapter.applied_profiles)
+            self.assertIn(populated_prof.id, [p.id for p in self.adapter.applied_profiles])
+            self.assertNotIn(empty_prof.id, [p.id for p in self.adapter.applied_profiles])
 
     def test_direct_profile_not_hijacked_by_fuzzy_substring_alias(self) -> None:
         """
@@ -574,8 +574,8 @@ class TestAutomationEngine(unittest.TestCase):
 
             # Engine MUST apply the direct soulframe2 profile and NOT the unrelated one
             self.assertEqual(self.engine._current_profile_id, direct_prof.id)
-            self.assertIn(direct_prof, self.adapter.applied_profiles)
-            self.assertNotIn(sf_populated, self.adapter.applied_profiles)
+            self.assertIn(direct_prof.id, [p.id for p in self.adapter.applied_profiles])
+            self.assertNotIn(sf_populated.id, [p.id for p in self.adapter.applied_profiles])
 
     def test_default_notification_adapter_enabled_by_default(self) -> None:
         """Verify that the default notification adapter is enabled (True)."""

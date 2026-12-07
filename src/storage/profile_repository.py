@@ -5,6 +5,7 @@ Storage and persistence module for profiles.
 from __future__ import annotations
 
 from contextlib import contextmanager
+from copy import deepcopy
 from datetime import datetime, timezone
 import fcntl
 import json
@@ -222,7 +223,8 @@ class JsonProfileRepository:
                     )
                     raise CorruptedProfileRepositoryError(msg)
                 previous_profile = self._profiles.get(profile.id)
-                self._profiles[profile.id] = profile
+                # Store and hand out copies: an edit only reaches disk through save()
+                self._profiles[profile.id] = deepcopy(profile)
                 try:
                     self._flush()
                 except Exception:
@@ -240,7 +242,7 @@ class JsonProfileRepository:
             return None
         with self._lock:
             self._reload_if_needed()
-            return self._profiles.get(profile_id.strip())
+            return deepcopy(self._profiles.get(profile_id.strip()))
 
     def get_by_application(self, application_id: str) -> tuple[Profile, ...]:
         """
@@ -253,7 +255,7 @@ class JsonProfileRepository:
             self._reload_if_needed()
             app_id = application_id.strip().casefold()
             return tuple(
-                p
+                deepcopy(p)
                 for p in self._profiles.values()
                 if p.application_id.casefold() == app_id
             )
@@ -264,7 +266,7 @@ class JsonProfileRepository:
         """
         with self._lock:
             self._reload_if_needed()
-            return tuple(self._profiles.values())
+            return tuple(deepcopy(p) for p in self._profiles.values())
 
     def get_default_profile_id(self, application_id: str) -> str | None:
         """

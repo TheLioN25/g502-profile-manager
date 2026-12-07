@@ -195,11 +195,10 @@ class ProfileManager:
         self._repository.save(profile)
         return profile
 
-    def duplicate_profile(self, source_profile_id: str, new_name: str) -> Profile:
+    def duplicate_profile(self, source: Profile, new_name: str) -> Profile:
         """
-        Create an identical copy of the specified profile with a new name.
+        Create an identical copy of the given profile, unsaved edits included, with a new name.
         """
-        source = self._get_required_profile(source_profile_id)
         clone = Profile(
             name=new_name,
             application_id=source.application_id,

@@ -219,7 +219,8 @@ class TestGuiLogic(unittest.TestCase):
         window = self._window_with_warframe()
         window._dpi_adjustment.set_value(9400)
         window._on_duplicate_profile_clicked(None)
-        self.assertEqual([p.dpi.dpi for p in self.repo.list_all()], [9500, 9500])
+        # The copy takes the edited DPI; the unsaved original stays as stored
+        self.assertEqual([p.dpi.dpi for p in self.repo.list_all()], [8000, 9500])
 
     def test_disconnected_mouse_clears_dpi_hint(self):
         window = self._window_with_warframe(dpi=21126)

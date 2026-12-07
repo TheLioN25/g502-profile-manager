@@ -137,7 +137,7 @@ class TestProfileManager(unittest.TestCase):
         )
         self.manager.assign_button(original.id, self.btn_g5, self.action_1)
 
-        cloned = self.manager.duplicate_profile(original.id, "Copia de Original")
+        cloned = self.manager.duplicate_profile(self.manager.get_profile(original.id), "Copia de Original")
 
         self.assertNotEqual(cloned.id, original.id)
         self.assertEqual(cloned.name, "Copia de Original")
