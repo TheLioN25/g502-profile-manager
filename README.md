@@ -5,7 +5,7 @@
 </p>
 
 [![CI Pipeline](https://github.com/TheLioN25/g502-profile-manager/actions/workflows/ci.yml/badge.svg)](https://github.com/TheLioN25/g502-profile-manager/actions/workflows/ci.yml)
-[![Unit Tests](https://img.shields.io/badge/tests-329%20passed-brightgreen.svg)](tests/)
+[![Unit Tests](https://img.shields.io/badge/tests-331%20passed-brightgreen.svg)](tests/)
 [![Python](https://img.shields.io/badge/python-%3E%3D3.10-blue.svg)](https://www.python.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](pyproject.toml)
 
@@ -93,7 +93,7 @@ The official software doesn't run on Linux. To set up this alternative instead:
 
 ### Tests
 
-* 329 unit tests, all passing (`python3 -m unittest discover -s tests`). They cover the domain logic, atomic file storage, the hardware adapters, the binary VDF parser, launcher resolution, the grace period during game startup, the window logic, the tray over D-Bus, translations, packaging in both languages, the desktop entry, and the systemd service.
+* 331 unit tests, all passing (`python3 -m unittest discover -s tests`). They cover the domain logic, atomic file storage, the hardware adapters, the binary VDF parser, launcher resolution, the grace period during game startup, the window logic, the tray over D-Bus, translations, packaging in both languages, the desktop entry, and the systemd service.
 
 ## Project architecture
 
@@ -324,7 +324,7 @@ For Windows games played through Steam Play / Proton:
 
 ## Running the tests
 
-To run all 329 unit tests:
+To run all 331 unit tests:
 ```bash
 python3 -m unittest discover -s tests -v
 ```

@@ -5,7 +5,7 @@
 </p>
 
 [![CI Pipeline](https://github.com/TheLioN25/g502-profile-manager/actions/workflows/ci.yml/badge.svg)](https://github.com/TheLioN25/g502-profile-manager/actions/workflows/ci.yml)
-[![Pruebas Unitarias](https://img.shields.io/badge/tests-329%20pasadas-brightgreen.svg)](tests/)
+[![Pruebas Unitarias](https://img.shields.io/badge/tests-331%20pasadas-brightgreen.svg)](tests/)
 [![Python](https://img.shields.io/badge/python-%3E%3D3.10-blue.svg)](https://www.python.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](pyproject.toml)
 
@@ -94,7 +94,7 @@ El software oficial no funciona en Linux. Para usar esta alternativa:
 
 ### Pruebas
 
-* 329 pruebas unitarias, todas en `OK` (`python3 -m unittest discover -s tests`). Cubren las reglas del dominio, el guardado atómico en disco, los adaptadores de hardware, el lector binario de VDF, la resolución de lanzadores de Wine, el margen de arranque de los juegos, la lógica de la ventana, la bandeja por D-Bus, los dos idiomas, el acceso directo de escritorio y el servicio systemd.
+* 331 pruebas unitarias, todas en `OK` (`python3 -m unittest discover -s tests`). Cubren las reglas del dominio, el guardado atómico en disco, los adaptadores de hardware, el lector binario de VDF, la resolución de lanzadores de Wine, el margen de arranque de los juegos, la lógica de la ventana, la bandeja por D-Bus, los dos idiomas, el acceso directo de escritorio y el servicio systemd.
 
 ## Arquitectura del proyecto
 
@@ -324,7 +324,7 @@ Si juegas títulos de Windows mediante Steam Play / Proton:
 
 ## Pruebas
 
-Para ejecutar las 329 pruebas unitarias:
+Para ejecutar las 331 pruebas unitarias:
 ```bash
 python3 -m unittest discover -s tests -v
 ```
