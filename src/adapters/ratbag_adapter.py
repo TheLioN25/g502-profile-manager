@@ -202,14 +202,25 @@ def normalize_key_to_input_code(key: str) -> str:
     )
 
 
+# ratbagctl gives each ratbagd call 2 s (25 s to load the D-Bus proxy), so a
+# command still running at 30 s is hung, not slow
+RATBAGCTL_TIMEOUT_SEC: float = 30.0
+TIMEOUT_RETURNCODE: int = 124  # Same code as coreutils timeout(1)
+
+
 def default_command_runner(command: list[str]) -> subprocess.CompletedProcess:
-    """Default system command runner."""
-    return subprocess.run(
-        command,
-        capture_output=True,
-        text=True,
-        check=False,
-    )
+    """Default system command runner; a hung command becomes a failed result."""
+    try:
+        return subprocess.run(
+            command,
+            capture_output=True,
+            text=True,
+            check=False,
+            timeout=RATBAGCTL_TIMEOUT_SEC,
+        )
+    except subprocess.TimeoutExpired:
+        logger.warning("Command timed out after %.0f s: %s", RATBAGCTL_TIMEOUT_SEC, " ".join(command))
+        return subprocess.CompletedProcess(command, TIMEOUT_RETURNCODE, stdout="", stderr="timed out")
 
 
 G502_DEVICE_REGEXES: tuple[re.Pattern, ...] = (
@@ -860,6 +871,7 @@ class RatbagDeviceAdapter:
             return True
 
         all_success = True
+        timed_out = False
         total = len(commands)
 
         for i, cmd in enumerate(commands):
@@ -873,11 +885,17 @@ class RatbagDeviceAdapter:
             res = self._runner(actual_cmd)
             if res.returncode != 0:
                 all_success = False
+                if res.returncode == TIMEOUT_RETURNCODE:
+                    # ratbagd is hung: each remaining command would wait the full timeout
+                    timed_out = True
+                    break
 
-        # 4. Ensure the hardware slot is physically active
+        # 4. Ensure the hardware slot is physically active (not worth trying if ratbagd hung)
         # If diff_only=True and the slot is already active per cache,
         # skip 'profile active set' to save ~1.5s and avoid flash reloads
-        if needs_slot_switch:
+        if timed_out:
+            pass
+        elif needs_slot_switch:
             if not self.switch_profile_slot(device, target_slot):
                 all_success = False
             else:
