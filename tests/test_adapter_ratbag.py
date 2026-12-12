@@ -703,6 +703,39 @@ number of leds: 2
         res_fail = default_command_runner(["sh", "-c", "exit 42"])
         self.assertEqual(res_fail.returncode, 42)
 
+    def test_variant_guessed_from_failed_reads_is_not_cached(self) -> None:
+        responses = {"ok": False}
+        def runner(cmd, **_kwargs):
+            if not responses["ok"]:
+                return subprocess.CompletedProcess(cmd, 124, "", "timed out")  # ratbagd hung
+            if cmd[1:] == ["list"]:
+                return subprocess.CompletedProcess(cmd, 0, "0: Logitech G502 X\n", "")
+            if len(cmd) >= 3 and cmd[2] == "info":
+                return subprocess.CompletedProcess(cmd, 0, "number of leds: 0\n", "")
+            return subprocess.CompletedProcess(cmd, 0, "", "")
+
+        adapter = RatbagDeviceAdapter(state_cache_file=None, command_runner=runner)
+        self.assertEqual(adapter.detect_device_variant("0"), DEFAULT_VARIANT)  # A guess
+        self.assertNotIn("0", adapter._variant_cache)
+
+        responses["ok"] = True  # ratbagd recovers: the real model is detected
+        self.assertEqual(adapter.detect_device_variant("0").short_name, G502_VARIANTS["g502_x"].short_name)
+        self.assertIn("0", adapter._variant_cache)
+
+    def test_variant_is_not_cached_when_only_one_read_fails(self) -> None:
+        generic = "0: Logitech Gaming Mouse G502\n"  # Generic name: 'info' decides the model
+        for failing in ("list", "info"):
+            def runner(cmd, failing=failing, **_kwargs):
+                step = "list" if cmd[1:] == ["list"] else "info"
+                if step == failing:
+                    return subprocess.CompletedProcess(cmd, 124, "", "timed out")
+                stdout = generic if step == "list" else "number of leds: 1\n"
+                return subprocess.CompletedProcess(cmd, 0, stdout, "")
+
+            adapter = RatbagDeviceAdapter(state_cache_file=None, command_runner=runner)
+            adapter.detect_device_variant("0")
+            self.assertNotIn("0", adapter._variant_cache, f"cached although '{failing}' failed")
+
     def test_default_command_runner_turns_a_hang_into_a_failure(self) -> None:
         with patch("adapters.ratbag_adapter.RATBAGCTL_TIMEOUT_SEC", 0.2), self.assertLogs(
             "g502.ratbag", level="WARNING"

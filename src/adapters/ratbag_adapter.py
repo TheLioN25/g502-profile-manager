@@ -362,6 +362,7 @@ class RatbagDeviceAdapter:
 
         matched_name = ""
         leds_known = True
+        info_failed = False
 
         # 1. Fetch descriptive name via 'ratbagctl list'
         list_res = self._runner(["ratbagctl", "list"])
@@ -407,6 +408,7 @@ class RatbagDeviceAdapter:
         else:
             # 2. Disambiguation step for generic names (e.g. 'Logitech Gaming Mouse G502')
             info_res = self._runner(["ratbagctl", device_clean, "info"])
+            info_failed = info_res.returncode != 0
             if info_res.returncode == 0 and info_res.stdout:
                 stdout_lower = info_res.stdout.casefold()
                 # If battery or wireless capabilities are reported -> G502 Lightspeed
@@ -430,7 +432,9 @@ class RatbagDeviceAdapter:
             elif "g502" in matched_name_lower:
                 variant = DEFAULT_VARIANT
 
-        if leds_known:
+        # Cache only what the mouse answered: a guess made while ratbagctl failed
+        # (or hung) would otherwise stick for the life of the process
+        if leds_known and list_res.returncode == 0 and not info_failed:
             self._variant_cache[device_clean] = variant
         return variant
 
