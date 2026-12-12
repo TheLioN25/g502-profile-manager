@@ -345,7 +345,232 @@ class TestGuiLogic(unittest.TestCase):
             window._on_apply_to_mouse_clicked(None)
 
         self.mock_ratbag.find_device.assert_called()
-        self.mock_ratbag.apply_profile.assert_called_once_with("warbling-mara", window._current_profile)
+        self.mock_ratbag.apply_profile.assert_called_once_with(
+            "warbling-mara", window._current_profile, variant=window._current_variant
+        )
+
+    def _window_with_mouse_not_ready(self) -> MainWindow:
+        self.mock_ratbag.find_device.return_value = None
+        self.mock_ratbag.get_supported_dpis.return_value = [1500, 8500, 9000, 9500, 21000]
+        self.profile_manager.create_profile(name="WF", application_id="steam:230410", dpi=21126)
+        window = MainWindow(
+            app=self.app,
+            profile_manager=self.profile_manager,
+            catalog_service=self.catalog_service,
+            discovery_adapter=self.mock_discovery,
+            ratbag_adapter=self.mock_ratbag,
+        )
+        window._select_application(Application(application_id="steam:230410", name="Warframe"))
+        self.assertEqual(window._supported_dpis, [])
+        self.assertEqual(window._mouse_status_label.get_text(), "○ Ratón Desconectado")
+        self.mock_ratbag.find_device.return_value = "warbling-mara"
+        # A wired mouse: a battery level from the adapter must not be shown
+        self.mock_ratbag.get_cached_battery_level.return_value = 80
+        return window
+
+    def _assert_mouse_status_refreshed(self, window: MainWindow) -> None:
+        self.assertEqual(window._mouse_status_label.get_text(), f"● {window._current_variant.short_name} Conectado")
+        self.assertIn("21000", window._dpi_row.get_subtitle())
+        window._dpi_entry.set_text("9094")
+        window._dpi_entry.emit("activate")
+        self.assertEqual(window._dpi_entry.get_text(), "9000")
+
+    def _run_threads_inline(self):
+        """Run worker threads and GLib.idle_add callbacks synchronously."""
+        thread_patch = patch("threading.Thread", side_effect=lambda target, daemon: MagicMock(start=target))
+        idle_patch = patch("gui.window.GLib.idle_add", side_effect=lambda func, *args: func(*args))
+        return thread_patch, idle_patch
+
+    def test_mouse_status_refreshes_when_window_gets_focus(self):
+        window = self._window_with_mouse_not_ready()
+        thread_patch, idle_patch = self._run_threads_inline()
+        with thread_patch, idle_patch:
+            with patch.object(window, "is_active", return_value=False):
+                window.notify("is-active")
+            self.assertEqual(window._supported_dpis, [])
+            with patch.object(window, "is_active", return_value=True):
+                window.notify("is-active")
+        self._assert_mouse_status_refreshed(window)
+        self.assertFalse(window._mouse_status_refreshing)
+
+    def test_focus_refresh_reads_mouse_off_the_main_thread_once(self):
+        window = self._window_with_mouse_not_ready()
+        self.mock_ratbag.find_device.reset_mock()
+        with patch("threading.Thread") as thread_cls, patch("gui.window.GLib.idle_add"):
+            window._refresh_mouse_status_in_background()
+            window._refresh_mouse_status_in_background()  # A second focus while the first read runs
+        thread_cls.assert_called_once()
+        # Daemon, so a hung ratbagctl never keeps the app from exiting
+        self.assertTrue(thread_cls.call_args.kwargs["daemon"])
+        self.mock_ratbag.find_device.assert_not_called()  # Nothing read on the main thread
+
+    def test_focus_refresh_result_is_ignored_while_closing(self):
+        window = self._window_with_mouse_not_ready()
+        window._mouse_status_refreshing = True
+        window._is_closing = True
+        # False removes the GLib idle source, so the callback runs only once
+        ticket = window._new_mouse_status_ticket()
+        self.assertFalse(window._finish_mouse_status_refresh(window._read_mouse_status(), ticket))
+        self.assertEqual(window._supported_dpis, [])
+        self.assertFalse(window._mouse_status_refreshing)
+
+    def test_stale_background_read_does_not_overwrite_newer_status(self):
+        window = self._window_with_mouse_not_ready()
+        self.mock_ratbag.find_device.return_value = None  # The background read sees no mouse yet
+        with patch("threading.Thread") as thread_cls:
+            window._refresh_mouse_status_in_background()
+        worker = thread_cls.call_args.kwargs["target"]
+        # Meanwhile a newer synchronous read (e.g. a language change) finds the mouse
+        self.mock_ratbag.find_device.return_value = "warbling-mara"
+        window._update_mouse_hardware_status()
+        self.mock_ratbag.find_device.return_value = None
+        with patch("gui.window.GLib.idle_add", side_effect=lambda func, *args: func(*args)):
+            worker()
+        self._assert_mouse_status_refreshed(window)
+        self.assertFalse(window._mouse_status_refreshing)
+
+    def test_background_read_error_shows_ratbagd_unavailable(self):
+        window = self._window_with_mouse_not_ready()
+        window._update_mouse_hardware_status()  # Connected first
+        self.mock_ratbag.find_device.side_effect = OSError("ratbagd gone")
+        thread_patch, idle_patch = self._run_threads_inline()
+        with thread_patch, idle_patch, patch.object(window, "is_active", return_value=True):
+            window.notify("is-active")
+        label = window._mouse_status_label
+        self.assertEqual(label.get_text(), "○ ratbagd no disponible")
+        self.assertFalse(label.has_css_class("mouse-status-connected"))
+        self.assertTrue(label.has_css_class("mouse-status-disconnected"))
+        self.assertEqual(window._supported_dpis, [])
+
+    def test_apply_result_is_not_shown_while_closing(self):
+        window = self._window_with_mouse_not_ready()
+        window._is_closing = True
+        returned = []
+        thread_patch, _idle_patch = self._run_threads_inline()
+        idle_patch = patch("gui.window.GLib.idle_add", side_effect=lambda func, *args: returned.append(func(*args)))
+        with thread_patch, idle_patch, patch.object(window, "_show_toast") as toast:
+            window._on_apply_to_mouse_clicked(None)
+        self.assertEqual(returned, [False])  # False removes the idle source: it runs only once
+        self.mock_ratbag.apply_profile.assert_called_once()
+        self.assertEqual(window._supported_dpis, [])
+        toast.assert_not_called()
+        self.assertFalse(window._apply_mouse_btn.get_sensitive())
+
+    def test_focus_during_a_read_gets_one_more_read_afterwards(self):
+        window = self._window_with_mouse_not_ready()
+        self.mock_ratbag.find_device.return_value = None  # The running read misses the mouse
+        with patch("threading.Thread") as thread_cls:
+            window._refresh_mouse_status_in_background()
+            window._refresh_mouse_status_in_background()  # The mouse is plugged in, focus again
+            window._refresh_mouse_status_in_background()  # And again: still a single extra read
+            thread_cls.assert_called_once()
+            first_worker = thread_cls.call_args.kwargs["target"]
+            with patch("gui.window.GLib.idle_add", side_effect=lambda func, *args: func(*args)):
+                first_worker()
+            self.assertEqual(thread_cls.call_count, 2)
+            second_worker = thread_cls.call_args.kwargs["target"]
+            self.mock_ratbag.find_device.return_value = "warbling-mara"
+            with patch("gui.window.GLib.idle_add", side_effect=lambda func, *args: func(*args)):
+                second_worker()
+            self.assertEqual(thread_cls.call_count, 2)  # Nothing pending any more
+        self._assert_mouse_status_refreshed(window)
+        self.assertFalse(window._mouse_status_refreshing)
+
+    def test_no_extra_read_is_started_while_closing(self):
+        window = self._window_with_mouse_not_ready()
+        with patch("threading.Thread") as thread_cls:
+            window._refresh_mouse_status_in_background()
+            window._refresh_mouse_status_in_background()
+            window._is_closing = True
+            with patch("gui.window.GLib.idle_add", side_effect=lambda func, *args: func(*args)):
+                thread_cls.call_args.kwargs["target"]()
+        thread_cls.assert_called_once()
+
+    def test_header_shows_battery_of_wireless_mouse(self):
+        window = self._window_with_mouse_not_ready()
+        variant = G502_VARIANTS["g502_lightspeed"]
+        self.mock_ratbag.detect_device_variant.return_value = variant
+        self.mock_ratbag.get_cached_battery_level.return_value = 0  # 0 % is a level, not "unknown"
+        window._update_mouse_hardware_status()
+        self.assertEqual(window._mouse_status_label.get_text(), f"● {variant.short_name} Conectado (🔋 0%)")
+
+    def test_apply_toast_names_the_mouse_read_by_the_apply(self):
+        window = self._window_with_mouse_not_ready()
+        variant = G502_VARIANTS["g502_x"]
+        self.mock_ratbag.detect_device_variant.return_value = variant
+        thread_patch, idle_patch = self._run_threads_inline()
+        for success, expected in (
+            (True, "¡Perfil aplicado con éxito al ratón {name}!"),
+            (False, "Advertencia: No se pudo aplicar completamente al ratón {name}."),
+        ):
+            self.mock_ratbag.apply_profile.return_value = success
+            window._current_variant = G502_VARIANTS["g502_hero"]  # The header still shows another model
+            with thread_patch, idle_patch, patch.object(window, "_show_toast") as toast:
+                window._on_apply_to_mouse_clicked(None)
+            toast.assert_called_once_with(expected.format(name=variant.short_name))
+            self.assertIs(self.mock_ratbag.apply_profile.call_args.kwargs["variant"], variant)
+
+    def test_stale_apply_result_does_not_overwrite_newer_status(self):
+        window = self._window_with_mouse_not_ready()
+        self.mock_ratbag.find_device.return_value = None  # The apply reads no mouse yet
+        with patch("threading.Thread") as thread_cls:
+            window._on_apply_to_mouse_clicked(None)
+        worker = thread_cls.call_args.kwargs["target"]
+        self.mock_ratbag.find_device.return_value = "warbling-mara"
+        window._update_mouse_hardware_status()  # A newer read finds the mouse
+        self.mock_ratbag.find_device.return_value = None
+        with patch("gui.window.GLib.idle_add", side_effect=lambda func, *args: func(*args)):
+            worker()
+        self._assert_mouse_status_refreshed(window)
+
+    def test_mouse_status_read_error_is_logged(self):
+        window = self._window_with_mouse_not_ready()
+        self.mock_ratbag.find_device.side_effect = OSError("ratbagd gone")
+        with self.assertLogs("g502.gui", level="WARNING") as logs:
+            window._update_mouse_hardware_status()
+            thread_patch, idle_patch = self._run_threads_inline()
+            with thread_patch, idle_patch:
+                window._refresh_mouse_status_in_background()
+            with thread_patch, idle_patch:
+                window._on_apply_to_mouse_clicked(None)
+        self.assertEqual(len(logs.records), 3)
+        self.assertTrue(all("ratbagd gone" in r.getMessage() for r in logs.records))
+
+    def test_later_read_wins_even_if_it_finishes_last(self):
+        window = self._window_with_mouse_not_ready()
+        with patch("threading.Thread") as thread_cls:
+            window._refresh_mouse_status_in_background()  # Focus read starts first
+            window._on_apply_to_mouse_clicked(None)  # Then the apply starts its own read
+        focus_worker, apply_worker = (c.kwargs["target"] for c in thread_cls.call_args_list)
+        with patch("gui.window.GLib.idle_add", side_effect=lambda func, *args: func(*args)):
+            self.mock_ratbag.find_device.return_value = None
+            focus_worker()  # The older read finishes first and is shown
+            self.assertEqual(window._mouse_status_label.get_text(), "○ Ratón Desconectado")
+            self.mock_ratbag.find_device.return_value = "warbling-mara"
+            apply_worker()  # The newer read finishes last and still wins
+        self._assert_mouse_status_refreshed(window)
+
+    def test_apply_read_error_restores_button_and_reports_it(self):
+        window = self._window_with_mouse_not_ready()
+        window._update_mouse_hardware_status()  # Connected first
+        self.mock_ratbag.find_device.side_effect = OSError("ratbagd gone")
+        thread_patch, idle_patch = self._run_threads_inline()
+        with thread_patch, idle_patch, patch.object(window, "_show_toast") as toast:
+            window._on_apply_to_mouse_clicked(None)
+        toast.assert_called_once_with("Error al comunicar con ratbagctl: ratbagd gone")
+        self.assertTrue(window._apply_mouse_btn.get_sensitive())
+        self.assertEqual(window._apply_mouse_btn.get_label(), "Aplicar al Ratón")
+        self.assertEqual(window._mouse_status_label.get_text(), "○ ratbagd no disponible")
+        self.mock_ratbag.apply_profile.assert_not_called()
+
+    def test_mouse_status_refreshes_after_apply(self):
+        window = self._window_with_mouse_not_ready()
+        self.mock_ratbag.find_device.reset_mock()
+        thread_patch, idle_patch = self._run_threads_inline()
+        with thread_patch, idle_patch:
+            window._on_apply_to_mouse_clicked(None)
+        self.mock_ratbag.find_device.assert_called_once()  # The apply reuses its own read
+        self._assert_mouse_status_refreshed(window)
 
     def test_action_picker_dialog(self):
         parent_window = Gtk.Window()

@@ -14,7 +14,7 @@ import gi
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Adw, Gdk, GLib, Gtk, Pango
+from gi.repository import Adw, Gdk, GLib, GObject, Gtk, Pango
 
 from adapters.application_discovery_adapter import ApplicationDiscoveryAdapter
 from adapters.notification_adapter import DesktopNotificationAdapter
@@ -34,6 +34,8 @@ from services.action_catalog import ActionCatalogService
 from services.profile_manager import ProfileManager
 from storage import CorruptedProfileRepositoryError, ProfileConflictError, ProfileLockError
 
+# Device, variant, supported DPIs and battery level, as read from the adapter
+MouseStatus = tuple[str | None, DeviceVariant, list[int], int | None]
 
 BUTTON_DEFINITIONS = [
     ("Side Buttons", [
@@ -121,7 +123,15 @@ class MainWindow(Adw.ApplicationWindow):
         self._current_variant: DeviceVariant = DEFAULT_VARIANT
         self._automation_engine: AutomationEngine | None = automation_engine
         self._auto_thread: threading.Thread | None = None
+        self._mouse_status_refreshing: bool = False
+        self._mouse_status_refresh_again: bool = False  # A focus arrived while a read was running
+        # Every mouse read gets a ticket when it starts; only a newer ticket than the
+        # one on screen is shown, so a slow read never overwrites a later one
+        self._mouse_status_requested: int = 0
+        self._mouse_status_shown: int = 0
         self.connect("close-request", self._on_close_request)
+        # The mouse may not be ready at startup: check again when the user comes back
+        self.connect("notify::is-active", self._on_active_changed)
 
         self._selected_app: Application | None = None
         self._current_profile: Profile | None = None
@@ -1572,70 +1582,141 @@ class MainWindow(Adw.ApplicationWindow):
         self._finish_dpi_edit()
 
         target_profile = self._current_profile
+        ticket = self._new_mouse_status_ticket()
         self._apply_mouse_btn.set_sensitive(False)
         self._apply_mouse_btn.set_label(_('Applying...'))
 
-        def worker():
+        def worker() -> None:
             msg = _('Profile applied successfully to mouse!')
+            status = None
             try:
-                device = self._ratbag_adapter.find_device()
+                status = self._read_mouse_status()
+                device, variant = status[0], status[1]
                 if not device:
                     msg = _('Error: No G502 family mouse detected.')
                 else:
-                    success = self._ratbag_adapter.apply_profile(device, target_profile)
-                    variant_name = getattr(self._current_variant, "short_name", "G502")
+                    # Reuse the model just read instead of detecting it again
+                    success = self._ratbag_adapter.apply_profile(device, target_profile, variant=variant)
                     if not success:
-                        msg = _('Warning: Could not completely apply to mouse {variant_name}.').format(variant_name=variant_name)
+                        msg = _('Warning: Could not completely apply to mouse {variant_name}.').format(variant_name=variant.short_name)
                     else:
-                        msg = _('Profile successfully applied to mouse {variant_name}!').format(variant_name=variant_name)
+                        msg = _('Profile successfully applied to mouse {variant_name}!').format(variant_name=variant.short_name)
             except Exception as e:
+                logger.warning("Could not apply profile to mouse: %s", e)
                 msg = _('Error communicating with ratbagctl: {error}').format(error=e)
 
-            def on_done():
+            def on_done() -> bool:
+                if self._is_closing:
+                    return False
                 self._apply_mouse_btn.set_sensitive(True)
                 self._apply_mouse_btn.set_label(_('Apply to Mouse'))
                 self._show_toast(msg)
+                self._show_mouse_status(status, ticket)
                 return False
 
             GLib.idle_add(on_done)
 
         threading.Thread(target=worker, daemon=True).start()
 
-    def _update_mouse_hardware_status(self):
+    def _on_active_changed(self, _window: Gtk.Window, _param: GObject.ParamSpec) -> None:
+        if self.is_active():
+            self._refresh_mouse_status_in_background()
+
+    def _refresh_mouse_status_in_background(self) -> None:
+        """Query the mouse off the main thread so the window never freezes on ratbagctl."""
+        if self._mouse_status_refreshing:
+            # One read at a time; the latest focus still gets its own read afterwards
+            self._mouse_status_refresh_again = True
+            return
+        self._mouse_status_refreshing = True
+        ticket = self._new_mouse_status_ticket()
+
+        def worker() -> None:
+            try:
+                status = self._read_mouse_status()
+            except Exception as e:
+                logger.warning("Could not read mouse status: %s", e)
+                status = None
+            GLib.idle_add(self._finish_mouse_status_refresh, status, ticket)
+
+        threading.Thread(target=worker, daemon=True).start()
+
+    def _finish_mouse_status_refresh(self, status: MouseStatus | None, ticket: int) -> bool:
+        self._mouse_status_refreshing = False
+        self._show_mouse_status(status, ticket)
+        if self._mouse_status_refresh_again and not self._is_closing:
+            self._mouse_status_refresh_again = False
+            self._refresh_mouse_status_in_background()
+        return False
+
+    def _update_mouse_hardware_status(self) -> None:
+        """Query the mouse and show the result right away (blocks the main thread)."""
+        ticket = self._new_mouse_status_ticket()
         try:
-            device = self._ratbag_adapter.find_device()
-            if device:
-                variant = None
-                if hasattr(self._ratbag_adapter, "detect_device_variant"):
-                    res = self._ratbag_adapter.detect_device_variant(device)
-                    if isinstance(res, DeviceVariant):
-                        variant = res
-                if variant is None:
-                    variant = DEFAULT_VARIANT
+            status = self._read_mouse_status()
+        except Exception as e:
+            logger.warning("Could not read mouse status: %s", e)
+            status = None
+        self._show_mouse_status(status, ticket)
 
-                self._current_variant = variant
-                self._supported_dpis = self._ratbag_adapter.get_supported_dpis(device)
+    def _new_mouse_status_ticket(self) -> int:
+        """Number a mouse read as it starts (main thread only)."""
+        self._mouse_status_requested += 1
+        return self._mouse_status_requested
 
-                bat_text = ""
-                if variant.capabilities.has_battery and hasattr(self._ratbag_adapter, "get_cached_battery_level"):
-                    bat = self._ratbag_adapter.get_cached_battery_level(device, ttl_seconds=30.0)
-                    if isinstance(bat, int):
-                        bat_text = f" (🔋 {bat}%)"
+    def _read_mouse_status(self) -> MouseStatus:
+        """Device, variant, supported DPIs and battery level, read through the adapter.
 
-                self._mouse_status_label.set_text(f"● {variant.short_name} {_('Connected')}{bat_text}")
-                self._mouse_status_label.remove_css_class("mouse-status-disconnected")
-                self._mouse_status_label.add_css_class("mouse-status-connected")
-                self._adapt_ui_to_variant(variant)
-                self._update_dpi_hint()
-            else:
-                self._mouse_status_label.set_text(_('○ Mouse Disconnected'))
-                self._mouse_status_label.remove_css_class("mouse-status-connected")
-                self._mouse_status_label.add_css_class("mouse-status-disconnected")
-                self._forget_supported_dpis()
-        except Exception:
+        Touches no widgets, so it can run on a worker thread.
+        """
+        device = self._ratbag_adapter.find_device()
+        if not device:
+            return None, DEFAULT_VARIANT, [], None
+        variant = None
+        if hasattr(self._ratbag_adapter, "detect_device_variant"):
+            res = self._ratbag_adapter.detect_device_variant(device)
+            if isinstance(res, DeviceVariant):
+                variant = res
+        if variant is None:
+            variant = DEFAULT_VARIANT
+        supported_dpis = self._ratbag_adapter.get_supported_dpis(device)
+        battery = None
+        if variant.capabilities.has_battery and hasattr(self._ratbag_adapter, "get_cached_battery_level"):
+            bat = self._ratbag_adapter.get_cached_battery_level(device, ttl_seconds=30.0)
+            if isinstance(bat, int):
+                battery = bat
+        return device, variant, supported_dpis, battery
+
+    def _show_mouse_status(self, status: MouseStatus | None, ticket: int) -> None:
+        """Update the header and DPI data from _read_mouse_status (None: ratbagd failed).
+
+        Skipped while closing, or if a read that started later is already shown.
+        """
+        if self._is_closing or ticket <= self._mouse_status_shown:
+            return
+        self._mouse_status_shown = ticket
+        if status is None:
             self._mouse_status_label.set_text(_('○ ratbagd not available'))
+            self._mouse_status_label.remove_css_class("mouse-status-connected")
             self._mouse_status_label.add_css_class("mouse-status-disconnected")
             self._forget_supported_dpis()
+            return
+        device, variant, supported_dpis, battery = status
+        if not device:
+            self._mouse_status_label.set_text(_('○ Mouse Disconnected'))
+            self._mouse_status_label.remove_css_class("mouse-status-connected")
+            self._mouse_status_label.add_css_class("mouse-status-disconnected")
+            self._forget_supported_dpis()
+            return
+
+        self._current_variant = variant
+        self._supported_dpis = supported_dpis
+        bat_text = f" (🔋 {battery}%)" if battery is not None else ""
+        self._mouse_status_label.set_text(f"● {variant.short_name} {_('Connected')}{bat_text}")
+        self._mouse_status_label.remove_css_class("mouse-status-disconnected")
+        self._mouse_status_label.add_css_class("mouse-status-connected")
+        self._adapt_ui_to_variant(variant)
+        self._update_dpi_hint()
 
 
     def _update_notif_btn_state(self, active: bool) -> None:
