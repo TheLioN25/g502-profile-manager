@@ -7,7 +7,9 @@ from pathlib import Path
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
+from unittest.mock import patch
 
 src_path = Path(__file__).resolve().parent.parent / "src"
 if str(src_path) not in sys.path:
@@ -614,6 +616,53 @@ number of leds: 2
         self.assertFalse(variant.capabilities.has_lighting)
         self.assertNotIn("0", adapter._variant_cache)
 
+    def test_apply_profile_stops_at_the_first_hung_command(self):
+        executed_commands = []
+        def runner(cmd, **_kwargs):
+            executed_commands.append(cmd)
+            if cmd[1:] == ["list"]:
+                return subprocess.CompletedProcess(cmd, 0, "0: Logitech G502 HERO Gaming Mouse\n", "")
+            if "set" in cmd:
+                return subprocess.CompletedProcess(cmd, 124, "", "timed out")  # ratbagd hung
+            return subprocess.CompletedProcess(cmd, 0, "", "")
+
+        adapter = RatbagDeviceAdapter(state_cache_file=None, command_runner=runner)
+        adapter._device_state_cache["0"] = {"active_slot": 1}  # Slot 0 needs a switch
+        profile = Profile(name="Test", application_id="app", dpi=DpiConfiguration(1600))
+
+        self.assertFalse(adapter.apply_profile("0", profile, slot=0))
+
+        writes = [cmd for cmd in executed_commands if "set" in cmd]
+        self.assertEqual(len(writes), 1)  # No further write waits on the hung daemon
+        self.assertEqual(adapter._device_state_cache["0"], {"active_slot": 1})  # Slot not assumed switched
+
+    def test_apply_profile_keeps_going_after_an_ordinary_error(self):
+        def run(failing_index):
+            executed = []
+            def runner(cmd, **_kwargs):
+                if cmd[1:] == ["list"]:
+                    return subprocess.CompletedProcess(cmd, 0, "0: Logitech G502 HERO Gaming Mouse\n", "")
+                if "set" not in cmd:
+                    return subprocess.CompletedProcess(cmd, 0, "", "")
+                executed.append(cmd)
+                code = 1 if len(executed) - 1 == failing_index else 0  # One rejected write (e.g. EINVAL)
+                return subprocess.CompletedProcess(cmd, code, "", "")
+            adapter = RatbagDeviceAdapter(state_cache_file=None, command_runner=runner)
+            profile = Profile(name="Test", application_id="app", dpi=DpiConfiguration(1600))
+            return adapter.apply_profile("0", profile, slot=0), executed
+
+        ok, all_writes = run(failing_index=None)
+        self.assertTrue(ok)
+        # Index 1 must be mid-batch: count the batch without the slot switch
+        self.assertGreater(len([w for w in all_writes if "active" not in w]), 2)
+        failed, writes = run(failing_index=1)
+        self.assertFalse(failed)
+        # Every write still runs, so the last one of the batch commits the profile to the mouse
+        self.assertEqual(writes, all_writes)
+        batch = [w for w in writes if "active" not in w]  # Leave out the slot switch
+        self.assertNotIn("--nocommit", batch[-1])
+        self.assertTrue(all("--nocommit" in w for w in batch[:-1]))
+
     def test_apply_profile_with_zero_led_zones_emits_no_led_commands(self):
         executed_commands = []
         def runner(cmd, **_kwargs):
@@ -653,6 +702,50 @@ number of leds: 2
         # 2. Non-zero exit code command: validates check=False (does not raise CalledProcessError)
         res_fail = default_command_runner(["sh", "-c", "exit 42"])
         self.assertEqual(res_fail.returncode, 42)
+
+    def test_variant_guessed_from_failed_reads_is_not_cached(self) -> None:
+        responses = {"ok": False}
+        def runner(cmd, **_kwargs):
+            if not responses["ok"]:
+                return subprocess.CompletedProcess(cmd, 124, "", "timed out")  # ratbagd hung
+            if cmd[1:] == ["list"]:
+                return subprocess.CompletedProcess(cmd, 0, "0: Logitech G502 X\n", "")
+            if len(cmd) >= 3 and cmd[2] == "info":
+                return subprocess.CompletedProcess(cmd, 0, "number of leds: 0\n", "")
+            return subprocess.CompletedProcess(cmd, 0, "", "")
+
+        adapter = RatbagDeviceAdapter(state_cache_file=None, command_runner=runner)
+        self.assertEqual(adapter.detect_device_variant("0"), DEFAULT_VARIANT)  # A guess
+        self.assertNotIn("0", adapter._variant_cache)
+
+        responses["ok"] = True  # ratbagd recovers: the real model is detected
+        self.assertEqual(adapter.detect_device_variant("0").short_name, G502_VARIANTS["g502_x"].short_name)
+        self.assertIn("0", adapter._variant_cache)
+
+    def test_variant_is_not_cached_when_only_one_read_fails(self) -> None:
+        generic = "0: Logitech Gaming Mouse G502\n"  # Generic name: 'info' decides the model
+        for failing in ("list", "info"):
+            def runner(cmd, failing=failing, **_kwargs):
+                step = "list" if cmd[1:] == ["list"] else "info"
+                if step == failing:
+                    return subprocess.CompletedProcess(cmd, 124, "", "timed out")
+                stdout = generic if step == "list" else "number of leds: 1\n"
+                return subprocess.CompletedProcess(cmd, 0, stdout, "")
+
+            adapter = RatbagDeviceAdapter(state_cache_file=None, command_runner=runner)
+            adapter.detect_device_variant("0")
+            self.assertNotIn("0", adapter._variant_cache, f"cached although '{failing}' failed")
+
+    def test_default_command_runner_turns_a_hang_into_a_failure(self) -> None:
+        with patch("adapters.ratbag_adapter.RATBAGCTL_TIMEOUT_SEC", 0.2), self.assertLogs(
+            "g502.ratbag", level="WARNING"
+        ) as logs:
+            started = time.monotonic()
+            res = default_command_runner(["sleep", "5"])
+        self.assertLess(time.monotonic() - started, 2.0)
+        self.assertEqual(res.returncode, 124)
+        self.assertEqual(res.stdout, "")
+        self.assertIn("sleep 5", logs.output[0])
 
     def test_load_state_cache_with_none_file(self) -> None:
         """
