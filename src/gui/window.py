@@ -32,7 +32,7 @@ from gui.mouse_diagram import G502MouseDiagram
 from gui.tray import TrayIndicator
 from services.action_catalog import ActionCatalogService
 from services.profile_manager import ProfileManager
-from storage import CorruptedProfileRepositoryError, ProfileLockError
+from storage import CorruptedProfileRepositoryError, ProfileConflictError, ProfileLockError
 
 
 BUTTON_DEFINITIONS = [
@@ -131,6 +131,7 @@ class MainWindow(Adw.ApplicationWindow):
         self._updating_lighting_ui: bool = False
         self._supported_dpis: list[int] = []
         self._dpi_before_edit: dict[str, int] = {}  # By profile id, until saved
+        self._loaded_updated_at: dict[str, str] = {}  # By profile id, as read from storage
         self._app_rows: list[tuple[Gtk.ListBoxRow, Application]] = []
         self._configured_rows: list[tuple[Gtk.ListBoxRow, Application]] = []
         self._unconfigured_rows: list[tuple[Gtk.ListBoxRow, Application]] = []
@@ -1018,6 +1019,7 @@ class MainWindow(Adw.ApplicationWindow):
                 profiles = [new_p]
 
             self._current_app_profiles = profiles
+            self._loaded_updated_at = {p.id: p.updated_at for p in profiles}
             default_p = self._profile_manager.get_default_profile(application_id)
             default_id = default_p.id if default_p else profiles[0].id
 
@@ -1490,16 +1492,48 @@ class MainWindow(Adw.ApplicationWindow):
             return
 
         self._finish_dpi_edit()
+        profile = self._current_profile
+        self._save_profile(profile, self._loaded_updated_at.get(profile.id))
 
-        # Save to repository
+    def _save_profile(self, profile: Profile, expected_updated_at: str | None) -> None:
+        """Save the profile; if it changed outside the window, ask before overwriting."""
         try:
-            saved_profile = self._profile_manager.save_profile(self._current_profile)
+            saved_profile = self._profile_manager.save_profile(profile, expected_updated_at=expected_updated_at)
             self._dpi_before_edit.pop(saved_profile.id, None)
             self._populate_profiles_dropdown(self._selected_app.application_id, select_profile_id=saved_profile.id)
             self._show_toast(_("Profile '{name}' saved.").format(name=saved_profile.name))
             self._load_applications(select_app_id=self._selected_app.application_id)
+        except ProfileConflictError:
+            self._confirm_overwrite(profile)
         except (CorruptedProfileRepositoryError, ProfileLockError) as e:
             self._show_toast(str(e))
+
+    def _confirm_overwrite(self, profile: Profile) -> None:
+        """Ask whether to overwrite a profile that changed outside the window."""
+        dialog = Adw.MessageDialog(
+            transient_for=self,
+            heading=_('Profile changed outside the app'),
+            body=_(
+                "'{name}' was changed or deleted elsewhere (for example, from the terminal or the tray) after you opened it. Overwrite it with what you see here?"
+            ).format(name=profile.name),
+        )
+        dialog.add_response("cancel", _('Cancel'))
+        dialog.add_response("overwrite", _('Overwrite'))
+        dialog.set_response_appearance("overwrite", Adw.ResponseAppearance.DESTRUCTIVE)
+        dialog.set_default_response("cancel")
+        dialog.set_close_response("cancel")
+
+        def on_response(_d, response_id):
+            if response_id != "overwrite":
+                return
+            # The window may have loaded another profile meanwhile (e.g. auto-switch)
+            if self._current_profile is not profile:
+                self._show_toast(_("'{name}' was not saved: another profile is now open.").format(name=profile.name))
+                return
+            self._save_profile(profile, None)
+
+        dialog.connect("response", on_response)
+        dialog.present()
 
     def _on_report_community_issue(self, _banner):
         variant_name = getattr(self._current_variant, "short_name", "G502")

@@ -30,6 +30,11 @@ class ProfileLockError(RuntimeError):
     """Error acquiring or releasing the profile repository file lock."""
     pass
 
+
+class ProfileConflictError(RuntimeError):
+    """The stored profile changed (or was deleted) after the caller read it."""
+    pass
+
 from domain import Action, Button, DpiConfiguration, Profile
 
 
@@ -38,8 +43,8 @@ class ProfileRepository(Protocol):
     Base contract for profile repositories.
     """
 
-    def save(self, profile: Profile) -> None:
-        """Save or update a profile."""
+    def save(self, profile: Profile, expected_updated_at: str | None = None) -> None:
+        """Save or update a profile; with expected_updated_at, refuse if the stored one changed."""
         ...
 
     def get_by_id(self, profile_id: str) -> Profile | None:
@@ -204,9 +209,12 @@ class JsonProfileRepository:
         except OSError:
             pass
 
-    def save(self, profile: Profile) -> None:
+    def save(self, profile: Profile, expected_updated_at: str | None = None) -> None:
         """
         Save or update the profile in memory and atomically sync to disk.
+
+        With expected_updated_at, raise ProfileConflictError if the stored profile
+        no longer has that timestamp (changed or deleted by someone else).
         """
         if not isinstance(profile, Profile):
             raise TypeError("profile must be an instance of Profile.")
@@ -223,6 +231,12 @@ class JsonProfileRepository:
                     )
                     raise CorruptedProfileRepositoryError(msg)
                 previous_profile = self._profiles.get(profile.id)
+                if expected_updated_at is not None and (
+                    previous_profile is None or previous_profile.updated_at != expected_updated_at
+                ):
+                    raise ProfileConflictError(
+                        f"Profile '{profile.id}' changed on disk after it was read."
+                    )
                 # Store and hand out copies: an edit only reaches disk through save()
                 self._profiles[profile.id] = deepcopy(profile)
                 try:

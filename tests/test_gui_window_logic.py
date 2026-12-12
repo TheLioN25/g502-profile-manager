@@ -145,6 +145,56 @@ class TestGuiLogic(unittest.TestCase):
         window._on_save_profile_clicked(None)
         self.assertEqual(self._saved_dpi(), 21126)
 
+    def _rename_from_another_process(self, new_name: str) -> None:
+        other = ProfileManager(JsonProfileRepository(self.profiles_path))
+        profile_id = other.get_active_profile_for_application("steam:230410").id
+        other.rename_profile(profile_id, new_name)
+
+    def _save_with_conflict(self, window: MainWindow):
+        """Click Save on a profile renamed outside; return the dialog's response handler."""
+        self._rename_from_another_process("Renamed outside")
+        window._dpi_adjustment.set_value(9000)
+        with patch("gui.window.Adw.MessageDialog") as dialog_cls:
+            window._on_save_profile_clicked(None)
+        dialog_cls.return_value.present.assert_called_once()
+        return dialog_cls.return_value.connect.call_args.args[1]
+
+    def _stored_warframe(self) -> Profile:
+        return self.profile_manager.get_active_profile_for_application("steam:230410")
+
+    def test_cancelled_overwrite_keeps_external_change(self):
+        window = self._window_with_warframe()
+        on_response = self._save_with_conflict(window)
+        on_response(None, "cancel")
+        self.assertEqual(self._stored_warframe().name, "Renamed outside")
+        self.assertEqual(self._stored_warframe().dpi.dpi, 8000)
+        # The edit stays on screen
+        self.assertEqual(window._current_profile.dpi.dpi, 9000)
+
+    def test_confirmed_overwrite_saves_window_profile(self):
+        window = self._window_with_warframe()
+        on_response = self._save_with_conflict(window)
+        on_response(None, "overwrite")
+        self.assertEqual(self._stored_warframe().name, "WF")
+        self.assertEqual(self._stored_warframe().dpi.dpi, 9000)
+        # The overwrite becomes the new base: a second save needs no confirmation
+        window._dpi_adjustment.set_value(1500)
+        with patch.object(window, "_confirm_overwrite") as confirm:
+            window._on_save_profile_clicked(None)
+        confirm.assert_not_called()
+        self.assertEqual(self._saved_dpi(), 1500)
+
+    def test_overwrite_is_skipped_if_another_profile_was_loaded(self):
+        window = self._window_with_warframe()
+        on_response = self._save_with_conflict(window)
+        # An auto-switch loads another game's profile while the dialog is open
+        window._select_application(Application(application_id="steam:1284210", name="Guild Wars 2"))
+        other_profile = window._current_profile
+        on_response(None, "overwrite")
+        self.assertEqual(self._stored_warframe().name, "Renamed outside")
+        self.assertEqual(self._stored_warframe().dpi.dpi, 8000)
+        self.assertIs(window._current_profile, other_profile)
+
     def test_loading_profile_does_not_modify_it(self):
         self.mock_ratbag.detect_device_variant.return_value = next(
             v for v in G502_VARIANTS.values() if v.capabilities.max_dpi == 12000

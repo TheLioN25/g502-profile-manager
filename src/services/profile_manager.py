@@ -85,12 +85,15 @@ class ProfileManager:
 
         return profile
 
-    def save_profile(self, profile: Profile) -> Profile:
+    def save_profile(self, profile: Profile, expected_updated_at: str | None = None) -> Profile:
         """
         Persist a profile (new or modified) in the repository and set it
         as default if none was configured previously.
+
+        With expected_updated_at, raise ProfileConflictError if the stored
+        profile changed since it was read.
         """
-        self._repository.save(profile)
+        self._repository.save(profile, expected_updated_at=expected_updated_at)
         current_default = self._repository.get_default_profile_id(profile.application_id)
         if current_default is None:
             self._repository.set_default_profile_id(profile.application_id, profile.id)

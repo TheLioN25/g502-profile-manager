@@ -13,7 +13,7 @@ if str(src_path) not in sys.path:
     sys.path.insert(0, str(src_path))
 
 from domain import Action, Button, DpiConfiguration, Profile
-from storage import JsonProfileRepository
+from storage import JsonProfileRepository, ProfileConflictError
 
 
 
@@ -178,6 +178,44 @@ class TestJsonProfileRepository(unittest.TestCase):
 
         stored = JsonProfileRepository(self.file_path).get_by_id("p-1234")
         self.assertEqual(stored.dpi.dpi, 1600)
+
+    def test_save_refuses_stale_profile(self):
+        self.repo.save(self.profile)
+        stale = self.repo.get_by_id("p-1234")
+        read_at = stale.updated_at
+
+        # Another process renames the profile after it was read
+        other = JsonProfileRepository(self.file_path)
+        renamed = other.get_by_id("p-1234")
+        renamed.change_name("Renamed outside")
+        other.save(renamed)
+
+        stale.set_dpi(DpiConfiguration(9400, shift_dpi=400))
+        with self.assertRaises(ProfileConflictError):
+            self.repo.save(stale, expected_updated_at=read_at)
+
+        stored = JsonProfileRepository(self.file_path).get_by_id("p-1234")
+        self.assertEqual(stored.name, "Renamed outside")
+        self.assertEqual(stored.dpi.dpi, 1600)
+
+    def test_save_accepts_profile_unchanged_since_read(self):
+        self.repo.save(self.profile)
+        current = self.repo.get_by_id("p-1234")
+        read_at = current.updated_at
+        current.set_dpi(DpiConfiguration(9400, shift_dpi=400))
+
+        self.repo.save(current, expected_updated_at=read_at)
+
+        self.assertEqual(JsonProfileRepository(self.file_path).get_by_id("p-1234").dpi.dpi, 9400)
+
+    def test_save_refuses_profile_deleted_since_read(self):
+        self.repo.save(self.profile)
+        current = self.repo.get_by_id("p-1234")
+        JsonProfileRepository(self.file_path).delete("p-1234")
+
+        with self.assertRaises(ProfileConflictError):
+            self.repo.save(current, expected_updated_at=current.updated_at)
+        self.assertIsNone(JsonProfileRepository(self.file_path).get_by_id("p-1234"))
 
     def test_set_default_profile_non_existent_fails(self):
         with self.assertRaises(ValueError):
