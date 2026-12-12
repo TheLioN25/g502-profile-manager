@@ -1928,8 +1928,8 @@ class MainWindow(Adw.ApplicationWindow):
         # Refresh sidebar (for Configured / Configurado badges)
         self._load_applications()
 
-        # Update hardware status indicator in the header
-        self._update_mouse_hardware_status()
+        # Re-read the mouse off the main thread so a hung ratbagd can't freeze the language switch
+        self._refresh_mouse_status_in_background()
 
     def _on_app_search_changed(self, entry: Gtk.SearchEntry):
         query = entry.get_text().strip().casefold()

@@ -954,7 +954,13 @@ class TestGuiLogic(unittest.TestCase):
         self.assertEqual(get_language(), "es")
 
         # 1. Switch to English via _on_change_language
-        window._on_change_language("en")
+        self.mock_ratbag.reset_mock()
+        thread_patch, idle_patch = self._run_threads_inline()
+        with thread_patch as threads, idle_patch:
+            window._on_change_language("en")
+        threads.assert_called_once()  # The mouse is re-read off the main thread
+        self.mock_ratbag.find_device.assert_called_once()
+        self.assertEqual(window._mouse_status_label.get_text(), "● G502 HERO Connected")  # Translated
         self.assertEqual(get_language(), "en")
         self.assertEqual(window._apply_mouse_btn.get_label(), "Apply to Mouse")
         self.assertEqual(window._save_btn.get_label(), "Save")
@@ -962,7 +968,9 @@ class TestGuiLogic(unittest.TestCase):
         self.assertIn("My Games & Apps", window._sidebar_title.get_title())
 
         # 2. Switch back to Spanish
-        window._on_change_language("es")
+        with thread_patch, idle_patch:
+            window._on_change_language("es")
+        self.assertEqual(window._mouse_status_label.get_text(), "● G502 HERO Conectado")
         self.assertEqual(get_language(), "es")
         self.assertEqual(window._apply_mouse_btn.get_label(), "Aplicar al Ratón")
         self.assertEqual(window._save_btn.get_label(), "Guardar")
