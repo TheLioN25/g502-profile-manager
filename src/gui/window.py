@@ -129,6 +129,7 @@ class MainWindow(Adw.ApplicationWindow):
         # one on screen is shown, so a slow read never overwrites a later one
         self._mouse_status_requested: int = 0
         self._mouse_status_shown: int = 0
+        self._battery_level: int | None = None  # From the last mouse read shown; the tray reuses it
         self.connect("close-request", self._on_close_request)
         # The mouse may not be ready at startup: check again when the user comes back
         self.connect("notify::is-active", self._on_active_changed)
@@ -1695,6 +1696,8 @@ class MainWindow(Adw.ApplicationWindow):
         if self._is_closing or ticket <= self._mouse_status_shown:
             return
         self._mouse_status_shown = ticket
+        self._battery_level = status[3] if status is not None else None  # None without a mouse
+        self._sync_tray()
         if status is None:
             self._mouse_status_label.set_text(_('○ ratbagd not available'))
             self._mouse_status_label.remove_css_class("mouse-status-connected")
@@ -2014,6 +2017,7 @@ class MainWindow(Adw.ApplicationWindow):
         self.select_application_by_id(profile.application_id, profile.id)
         self._window_title.set_subtitle(f"⚡ Auto: {app_name} ({profile.name} · {profile.dpi.dpi} DPI)")
         self._sync_tray()
+        self._refresh_mouse_status_in_background()  # Re-read off the main thread so the tray battery updates on each switch
         return False
 
     def _on_auto_desktop_restored(self):
@@ -2025,6 +2029,7 @@ class MainWindow(Adw.ApplicationWindow):
         else:
             self._window_title.set_subtitle(_('⚡ Desktop Mode (Default profile)'))
         self._sync_tray()
+        self._refresh_mouse_status_in_background()
         return False
 
     def _on_tray_activate(self):
@@ -2041,20 +2046,13 @@ class MainWindow(Adw.ApplicationWindow):
         app_name = _(self._selected_app.name) if self._selected_app and self._selected_app.application_id == "desktop:general" else (self._selected_app.name if self._selected_app else _('System'))
         dpi = self._current_profile.dpi.dpi if self._current_profile else 1200
         auto_active = self._auto_switch.get_active() if hasattr(self, "_auto_switch") else False
-        battery_level = None
-        if hasattr(self, "_current_variant") and self._current_variant.capabilities.has_battery:
-            if hasattr(self, "_ratbag_adapter") and hasattr(self._ratbag_adapter, "get_cached_battery_level"):
-                dev = self._ratbag_adapter.find_device()
-                if dev:
-                    bat = self._ratbag_adapter.get_cached_battery_level(dev)
-                    if isinstance(bat, int):
-                        battery_level = bat
+        # No mouse query here: this runs on the main thread, so it reuses the last read
         self._tray.update_status(
             profile_name=prof_name,
             app_name=app_name,
             dpi=dpi,
             auto_active=auto_active,
-            battery_level=battery_level,
+            battery_level=self._battery_level,
         )
 
     def _on_close_request(self, _window) -> bool:

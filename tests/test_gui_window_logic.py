@@ -764,18 +764,21 @@ class TestGuiLogic(unittest.TestCase):
 
         # Test applied profile callback
         test_prof = Profile(name="Saryn Test", application_id="steam:230410", dpi=1600, profile_id="p1")
-        window._on_auto_profile_applied("Warframe", test_prof)
-        self.assertIn("Warframe", window._window_title.get_subtitle())
-        self.assertIn("1600 DPI", window._window_title.get_subtitle())
+        with patch.object(window, "_refresh_mouse_status_in_background") as refresh:
+            window._on_auto_profile_applied("Warframe", test_prof)
+            self.assertIn("Warframe", window._window_title.get_subtitle())
+            self.assertIn("1600 DPI", window._window_title.get_subtitle())
 
-        # Test desktop restored callback
-        window._on_auto_desktop_restored()
-        self.assertIn("steam:230410", window._window_title.get_subtitle())
+            # Test desktop restored callback
+            window._on_auto_desktop_restored()
+            self.assertIn("steam:230410", window._window_title.get_subtitle())
 
-        # 2. Disable switch
-        window._auto_switch.set_active(False)
-        self.assertFalse(window._auto_switch.get_active())
-        mock_engine.stop.assert_called()
+            # 2. Disable switch
+            window._auto_switch.set_active(False)
+            self.assertFalse(window._auto_switch.get_active())
+            mock_engine.stop.assert_called()
+        # Each engine switch, and turning auto off, re-reads the mouse off the main thread (tray battery)
+        self.assertEqual(refresh.call_count, 3)
 
         # 3. Test _on_close_request when it was active
         mock_engine.reset_mock()
@@ -864,6 +867,32 @@ class TestGuiLogic(unittest.TestCase):
         self.assertEqual(saved.led_color, "#5500DD")
         self.assertEqual(saved.led_mode, "on")
 
+
+    def test_tray_shows_last_read_battery_without_querying_the_mouse(self):
+        window = self._window_with_mouse_not_ready()
+        window._tray = MagicMock()
+        self.mock_ratbag.detect_device_variant.return_value = G502_VARIANTS["g502_lightspeed"]
+        self.mock_ratbag.get_cached_battery_level.return_value = 92
+        window._update_mouse_hardware_status()
+        self.assertEqual(window._tray.update_status.call_args.kwargs["battery_level"], 92)
+
+        self.mock_ratbag.reset_mock()
+        window._sync_tray()  # e.g. after a profile switch
+        self.mock_ratbag.find_device.assert_not_called()
+        self.mock_ratbag.get_cached_battery_level.assert_not_called()
+        self.assertEqual(window._tray.update_status.call_args.kwargs["battery_level"], 92)
+
+        self.mock_ratbag.find_device.side_effect = RuntimeError("ratbagd down")  # No stale level either
+        with self.assertLogs("g502.gui", level="WARNING"):
+            window._update_mouse_hardware_status()
+        self.assertIsNone(window._tray.update_status.call_args.kwargs["battery_level"])
+
+        self.mock_ratbag.find_device.side_effect = None
+        window._update_mouse_hardware_status()
+        self.assertEqual(window._tray.update_status.call_args.kwargs["battery_level"], 92)
+        self.mock_ratbag.find_device.return_value = None  # Unplugged: no stale level
+        window._update_mouse_hardware_status()
+        self.assertIsNone(window._tray.update_status.call_args.kwargs["battery_level"])
 
     def test_main_window_variant_adaptation_multi_models(self):
         window = MainWindow(
