@@ -123,6 +123,9 @@ class MainWindow(Adw.ApplicationWindow):
         self._current_variant: DeviceVariant = DEFAULT_VARIANT
         self._automation_engine: AutomationEngine | None = automation_engine
         self._auto_thread: threading.Thread | None = None
+        # Apply and the desktop restore write to the mouse from their own threads: one at a time
+        self._mouse_write_lock = threading.Lock()
+        self._apply_running: bool = False  # Main thread only: an apply hasn't reported back yet
         self._mouse_status_refreshing: bool = False
         self._mouse_status_refresh_again: bool = False  # A focus arrived while a read was running
         # Every mouse read gets a ticket when it starts; only a newer ticket than the
@@ -190,7 +193,7 @@ class MainWindow(Adw.ApplicationWindow):
 
         # Load initial data
         self._load_applications()
-        self._update_mouse_hardware_status()
+        self._refresh_mouse_status_in_background()  # The header says "Searching for mouse..." until it ends
         self._check_systemd_service_status()
         if start_auto and not self._auto_switch.get_active():
             self._auto_switch.set_active(True)
@@ -1584,6 +1587,7 @@ class MainWindow(Adw.ApplicationWindow):
 
         target_profile = self._current_profile
         ticket = self._new_mouse_status_ticket()
+        self._apply_running = True
         self._apply_mouse_btn.set_sensitive(False)
         self._apply_mouse_btn.set_label(_('Applying...'))
 
@@ -1597,7 +1601,8 @@ class MainWindow(Adw.ApplicationWindow):
                     msg = _('Error: No G502 family mouse detected.')
                 else:
                     # Reuse the model just read instead of detecting it again
-                    success = self._ratbag_adapter.apply_profile(device, target_profile, variant=variant)
+                    with self._mouse_write_lock:
+                        success = self._ratbag_adapter.apply_profile(device, target_profile, variant=variant)
                     if not success:
                         msg = _('Warning: Could not completely apply to mouse {variant_name}.').format(variant_name=variant.short_name)
                     else:
@@ -1609,7 +1614,9 @@ class MainWindow(Adw.ApplicationWindow):
             def on_done() -> bool:
                 if self._is_closing:
                     return False
-                self._apply_mouse_btn.set_sensitive(True)
+                self._apply_running = False
+                # An insensitive auto switch means the desktop profile is still being restored
+                self._apply_mouse_btn.set_sensitive(self._auto_switch.get_sensitive())
                 self._apply_mouse_btn.set_label(_('Apply to Mouse'))
                 self._show_toast(msg)
                 self._show_mouse_status(status, ticket)
@@ -1649,16 +1656,6 @@ class MainWindow(Adw.ApplicationWindow):
             self._mouse_status_refresh_again = False
             self._refresh_mouse_status_in_background()
         return False
-
-    def _update_mouse_hardware_status(self) -> None:
-        """Query the mouse and show the result right away (blocks the main thread)."""
-        ticket = self._new_mouse_status_ticket()
-        try:
-            status = self._read_mouse_status()
-        except Exception as e:
-            logger.warning("Could not read mouse status: %s", e)
-            status = None
-        self._show_mouse_status(status, ticket)
 
     def _new_mouse_status_ticket(self) -> int:
         """Number a mouse read as it starts (main thread only)."""
@@ -1999,21 +1996,58 @@ class MainWindow(Adw.ApplicationWindow):
             if self._automation_engine:
                 self._automation_engine.run()
 
+        self._automation_engine.reset_stop()  # Before the thread, so a quick switch-off still counts
         self._auto_thread = threading.Thread(target=run_worker, daemon=True)
         self._auto_thread.start()
         self._show_toast(_('⚡ Auto-detection enabled: monitoring processes...'))
 
     def _stop_automation(self):
         self._auto_box.remove_css_class("auto-switch-active")
-        if self._automation_engine:
-            restore = not self._is_closing
-            self._automation_engine.stop(restore_desktop_profile=restore)
+        engine, engine_thread = self._automation_engine, self._auto_thread
         self._auto_thread = None
-        if not self._is_closing:
-            self._on_auto_desktop_restored()
-            self._show_toast(_('Auto-detection disabled: desktop mode restored.'))
+        if engine is None:
+            return  # Never started: nothing to stop or restore
+        engine.stop(restore_desktop_profile=False)  # Only ends the loop; the mouse is restored below
+        if self._is_closing:
+            return
+        self._sync_tray()  # Shows auto-detection off right away, whatever the restore does
+        # Restoring writes to the mouse, so it runs off the main thread. The switch and Apply
+        # stay off until it ends, so neither a restart nor an apply can race with the restore.
+        self._auto_switch.set_sensitive(False)
+        self._apply_mouse_btn.set_sensitive(False)
+
+        def worker() -> None:
+            restored = False
+            try:
+                if engine_thread is not None:
+                    engine_thread.join()  # A profile being applied finishes before the desktop one
+                with self._mouse_write_lock:
+                    restored = bool(engine.restore_desktop(force=True))
+                if not restored:
+                    logger.warning("Could not restore the desktop profile when stopping auto-detection")
+            except Exception as e:
+                logger.warning("Could not restore the desktop profile when stopping auto-detection: %s", e)
+            GLib.idle_add(on_done, restored)  # Always, or the switch would stay locked
+
+        def on_done(restored: bool) -> bool:
+            if self._is_closing:
+                return False
+            self._auto_switch.set_sensitive(True)
+            self._apply_mouse_btn.set_sensitive(not self._apply_running)  # An apply may still be writing
+            if restored:
+                # The engine already updated the view through its on_desktop_restored callback
+                self._show_toast(_('Auto-detection disabled: desktop mode restored.'))
+            else:
+                self._show_toast(_('Auto-detection disabled, but the desktop profile could not be restored.'))
+                self._refresh_mouse_status_in_background()  # The header and tray battery may be stale
+            return False
+
+        # Not a daemon: closing the app right after must not cut the restore halfway
+        threading.Thread(target=worker, daemon=False).start()
 
     def _on_auto_profile_applied(self, app_name: str, profile: Profile):
+        if self._is_closing:
+            return False
         self.select_application_by_id(profile.application_id, profile.id)
         self._window_title.set_subtitle(f"⚡ Auto: {app_name} ({profile.name} · {profile.dpi.dpi} DPI)")
         self._sync_tray()
@@ -2021,6 +2055,8 @@ class MainWindow(Adw.ApplicationWindow):
         return False
 
     def _on_auto_desktop_restored(self):
+        if self._is_closing:
+            return False
         if not self.select_application_by_id("desktop:general"):
             if self._selected_app:
                 self._window_title.set_subtitle(f"ID: {self._selected_app.application_id}")
@@ -2036,7 +2072,8 @@ class MainWindow(Adw.ApplicationWindow):
         self.present()
 
     def _on_tray_toggle_auto(self):
-        if hasattr(self, "_auto_switch"):
+        # An insensitive switch means the desktop profile is still being restored
+        if hasattr(self, "_auto_switch") and self._auto_switch.get_sensitive():
             self._auto_switch.set_active(not self._auto_switch.get_active())
 
     def _sync_tray(self):

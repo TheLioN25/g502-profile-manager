@@ -413,14 +413,23 @@ class AutomationEngine:
                 self._log("       WARNING: could not restore desktop profile when stopping the engine.")
         self._log("Engine stopped cleanly.")
 
+    def reset_stop(self) -> None:
+        """Clear the stop request of a previous run, before starting run() again.
+
+        Call it before the thread that runs the engine starts: clearing it inside
+        run() would erase a stop() made while initialize() was still running.
+        """
+        self._stop_event.clear()
+
     def run(self) -> None:
         """
         Continuous monitoring loop.
         """
         if not self.initialize():
             return
+        if self._stop_event.is_set():
+            return  # stop() came while initializing and already decided whether to restore
 
-        self._stop_event.clear()
         self._log(f"Engine started with {self._check_interval}s interval.")
         self._log("Press Ctrl+C or call stop() to stop and restore the desktop profile.\n")
 

@@ -355,6 +355,7 @@ TRANSLATIONS_ES: dict[str, str] = {
     "Applying...": "Aplicando...",
     "⚡ Auto-detection enabled: monitoring processes...": "⚡ Auto-detección activada: supervisando procesos...",
     "Auto-detection disabled: desktop mode restored.": "Auto-detección desactivada: modo escritorio restaurado.",
+    "Auto-detection disabled, but the desktop profile could not be restored.": "Auto-detección desactivada, pero no se pudo restaurar el perfil de escritorio.",
     "Auto-detection active with real-time sync": "Auto-detección activa con sincronización en tiempo real",
     "Profile": "Perfil",
     "Game": "Juego",

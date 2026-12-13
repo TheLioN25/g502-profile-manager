@@ -8,7 +8,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
-from unittest.mock import MagicMock, patch
+from unittest.mock import MagicMock, call, patch
 
 src_path = Path(__file__).resolve().parent.parent / "src"
 if str(src_path) not in sys.path:
@@ -21,6 +21,7 @@ gi.require_version("Adw", "1")
 from gi.repository import Adw, Gtk
 
 from domain import Action, Application, Button, DpiConfiguration, Profile, G502_VARIANTS
+from engine import AutomationEngine
 from gui.app import G502Application
 from gui.dialogs import ActionPickerDialog, NewProfileDialog
 from gui.window import MainWindow, BUTTON_DEFINITIONS, QUICK_DPIS
@@ -66,6 +67,14 @@ class TestGuiLogic(unittest.TestCase):
         self.mock_subp = self._subp_patcher.start()
         self.mock_subp.return_value.returncode = 0
         self.mock_subp.return_value.stdout = 'inactive'
+
+        # Worker threads and GLib.idle_add run inline, so a new window shows its first mouse
+        # read right away. Tests about the background read patch them again on their own.
+        # A test that turns auto-detection on must inject a fake engine: inline, a real
+        # engine's run() would loop forever.
+        for inline_patch in self._run_threads_inline():
+            inline_patch.start()
+            self.addCleanup(inline_patch.stop)
 
     def tearDown(self):
         from i18n import get_default_preferences_file, set_preferences_file, set_language
@@ -212,7 +221,7 @@ class TestGuiLogic(unittest.TestCase):
         )
         window = self._window_with_warframe(dpi=16000)
         self.mock_ratbag.get_supported_dpis.return_value = [1500, 9000, 12000]
-        window._update_mouse_hardware_status()
+        window._refresh_mouse_status_in_background()
         return window
 
     def test_typing_mouse_maximum_replaces_higher_saved_dpi(self):
@@ -275,13 +284,13 @@ class TestGuiLogic(unittest.TestCase):
     def test_disconnected_mouse_clears_dpi_hint(self):
         window = self._window_with_warframe(dpi=21126)
         self.mock_ratbag.find_device.return_value = None
-        window._update_mouse_hardware_status()
+        window._refresh_mouse_status_in_background()
         self.assertEqual(window._dpi_row.get_subtitle(), "")
 
     def test_unavailable_ratbag_clears_dpi_hint(self):
         window = self._window_with_warframe(dpi=21126)
         self.mock_ratbag.find_device.side_effect = OSError("ratbagd down")
-        window._update_mouse_hardware_status()
+        window._refresh_mouse_status_in_background()
         self.assertEqual(window._dpi_row.get_subtitle(), "")
 
     def test_quick_dpi_presets(self):
@@ -383,13 +392,11 @@ class TestGuiLogic(unittest.TestCase):
 
     def test_mouse_status_refreshes_when_window_gets_focus(self):
         window = self._window_with_mouse_not_ready()
-        thread_patch, idle_patch = self._run_threads_inline()
-        with thread_patch, idle_patch:
-            with patch.object(window, "is_active", return_value=False):
-                window.notify("is-active")
-            self.assertEqual(window._supported_dpis, [])
-            with patch.object(window, "is_active", return_value=True):
-                window.notify("is-active")
+        with patch.object(window, "is_active", return_value=False):
+            window.notify("is-active")
+        self.assertEqual(window._supported_dpis, [])
+        with patch.object(window, "is_active", return_value=True):
+            window.notify("is-active")
         self._assert_mouse_status_refreshed(window)
         self.assertFalse(window._mouse_status_refreshing)
 
@@ -420,9 +427,9 @@ class TestGuiLogic(unittest.TestCase):
         with patch("threading.Thread") as thread_cls:
             window._refresh_mouse_status_in_background()
         worker = thread_cls.call_args.kwargs["target"]
-        # Meanwhile a newer synchronous read (e.g. a language change) finds the mouse
+        # Meanwhile a newer read (e.g. the apply's) finds the mouse
         self.mock_ratbag.find_device.return_value = "warbling-mara"
-        window._update_mouse_hardware_status()
+        window._show_mouse_status(window._read_mouse_status(), window._new_mouse_status_ticket())
         self.mock_ratbag.find_device.return_value = None
         with patch("gui.window.GLib.idle_add", side_effect=lambda func, *args: func(*args)):
             worker()
@@ -431,10 +438,9 @@ class TestGuiLogic(unittest.TestCase):
 
     def test_background_read_error_shows_ratbagd_unavailable(self):
         window = self._window_with_mouse_not_ready()
-        window._update_mouse_hardware_status()  # Connected first
+        window._refresh_mouse_status_in_background()  # Connected first
         self.mock_ratbag.find_device.side_effect = OSError("ratbagd gone")
-        thread_patch, idle_patch = self._run_threads_inline()
-        with thread_patch, idle_patch, patch.object(window, "is_active", return_value=True):
+        with patch.object(window, "is_active", return_value=True):
             window.notify("is-active")
         label = window._mouse_status_label
         self.assertEqual(label.get_text(), "○ ratbagd no disponible")
@@ -446,9 +452,8 @@ class TestGuiLogic(unittest.TestCase):
         window = self._window_with_mouse_not_ready()
         window._is_closing = True
         returned = []
-        thread_patch, _idle_patch = self._run_threads_inline()
         idle_patch = patch("gui.window.GLib.idle_add", side_effect=lambda func, *args: returned.append(func(*args)))
-        with thread_patch, idle_patch, patch.object(window, "_show_toast") as toast:
+        with idle_patch, patch.object(window, "_show_toast") as toast:
             window._on_apply_to_mouse_clicked(None)
         self.assertEqual(returned, [False])  # False removes the idle source: it runs only once
         self.mock_ratbag.apply_profile.assert_called_once()
@@ -491,21 +496,20 @@ class TestGuiLogic(unittest.TestCase):
         variant = G502_VARIANTS["g502_lightspeed"]
         self.mock_ratbag.detect_device_variant.return_value = variant
         self.mock_ratbag.get_cached_battery_level.return_value = 0  # 0 % is a level, not "unknown"
-        window._update_mouse_hardware_status()
+        window._refresh_mouse_status_in_background()
         self.assertEqual(window._mouse_status_label.get_text(), f"● {variant.short_name} Conectado (🔋 0%)")
 
     def test_apply_toast_names_the_mouse_read_by_the_apply(self):
         window = self._window_with_mouse_not_ready()
         variant = G502_VARIANTS["g502_x"]
         self.mock_ratbag.detect_device_variant.return_value = variant
-        thread_patch, idle_patch = self._run_threads_inline()
         for success, expected in (
             (True, "¡Perfil aplicado con éxito al ratón {name}!"),
             (False, "Advertencia: No se pudo aplicar completamente al ratón {name}."),
         ):
             self.mock_ratbag.apply_profile.return_value = success
             window._current_variant = G502_VARIANTS["g502_hero"]  # The header still shows another model
-            with thread_patch, idle_patch, patch.object(window, "_show_toast") as toast:
+            with patch.object(window, "_show_toast") as toast:
                 window._on_apply_to_mouse_clicked(None)
             toast.assert_called_once_with(expected.format(name=variant.short_name))
             self.assertIs(self.mock_ratbag.apply_profile.call_args.kwargs["variant"], variant)
@@ -517,7 +521,7 @@ class TestGuiLogic(unittest.TestCase):
             window._on_apply_to_mouse_clicked(None)
         worker = thread_cls.call_args.kwargs["target"]
         self.mock_ratbag.find_device.return_value = "warbling-mara"
-        window._update_mouse_hardware_status()  # A newer read finds the mouse
+        window._show_mouse_status(window._read_mouse_status(), window._new_mouse_status_ticket())  # A newer read finds the mouse
         self.mock_ratbag.find_device.return_value = None
         with patch("gui.window.GLib.idle_add", side_effect=lambda func, *args: func(*args)):
             worker()
@@ -527,13 +531,9 @@ class TestGuiLogic(unittest.TestCase):
         window = self._window_with_mouse_not_ready()
         self.mock_ratbag.find_device.side_effect = OSError("ratbagd gone")
         with self.assertLogs("g502.gui", level="WARNING") as logs:
-            window._update_mouse_hardware_status()
-            thread_patch, idle_patch = self._run_threads_inline()
-            with thread_patch, idle_patch:
-                window._refresh_mouse_status_in_background()
-            with thread_patch, idle_patch:
-                window._on_apply_to_mouse_clicked(None)
-        self.assertEqual(len(logs.records), 3)
+            window._refresh_mouse_status_in_background()  # The focus read
+            window._on_apply_to_mouse_clicked(None)  # The apply's own read
+        self.assertEqual(len(logs.records), 2)
         self.assertTrue(all("ratbagd gone" in r.getMessage() for r in logs.records))
 
     def test_later_read_wins_even_if_it_finishes_last(self):
@@ -552,10 +552,9 @@ class TestGuiLogic(unittest.TestCase):
 
     def test_apply_read_error_restores_button_and_reports_it(self):
         window = self._window_with_mouse_not_ready()
-        window._update_mouse_hardware_status()  # Connected first
+        window._refresh_mouse_status_in_background()  # Connected first
         self.mock_ratbag.find_device.side_effect = OSError("ratbagd gone")
-        thread_patch, idle_patch = self._run_threads_inline()
-        with thread_patch, idle_patch, patch.object(window, "_show_toast") as toast:
+        with patch.object(window, "_show_toast") as toast:
             window._on_apply_to_mouse_clicked(None)
         toast.assert_called_once_with("Error al comunicar con ratbagctl: ratbagd gone")
         self.assertTrue(window._apply_mouse_btn.get_sensitive())
@@ -566,9 +565,7 @@ class TestGuiLogic(unittest.TestCase):
     def test_mouse_status_refreshes_after_apply(self):
         window = self._window_with_mouse_not_ready()
         self.mock_ratbag.find_device.reset_mock()
-        thread_patch, idle_patch = self._run_threads_inline()
-        with thread_patch, idle_patch:
-            window._on_apply_to_mouse_clicked(None)
+        window._on_apply_to_mouse_clicked(None)
         self.mock_ratbag.find_device.assert_called_once()  # The apply reuses its own read
         self._assert_mouse_status_refreshed(window)
 
@@ -777,15 +774,237 @@ class TestGuiLogic(unittest.TestCase):
             window._auto_switch.set_active(False)
             self.assertFalse(window._auto_switch.get_active())
             mock_engine.stop.assert_called()
-        # Each engine switch, and turning auto off, re-reads the mouse off the main thread (tray battery)
-        self.assertEqual(refresh.call_count, 3)
+        # Each engine switch re-reads the mouse off the main thread (tray battery). Turning auto
+        # off adds no read of its own: the view updates through the engine's restore callback.
+        self.assertEqual(refresh.call_count, 2)
 
         # 3. Test _on_close_request when it was active
         mock_engine.reset_mock()
         window._auto_switch.set_active(True)
         window._on_close_request(window)
         self.assertFalse(window._auto_switch.get_active())
-        mock_engine.stop.assert_called()
+        mock_engine.stop.assert_called_once_with(restore_desktop_profile=False)
+        mock_engine.restore_desktop.assert_not_called()  # Closing leaves the mouse as it is
+
+    def _window_with_auto_on(self, engine: MagicMock) -> MainWindow:
+        window = MainWindow(
+            app=self.app,
+            profile_manager=self.profile_manager,
+            catalog_service=self.catalog_service,
+            discovery_adapter=self.mock_discovery,
+            ratbag_adapter=self.mock_ratbag,
+            automation_engine=engine,
+        )
+        window._auto_switch.set_active(True)
+        # A stop left by a previous run is cleared before run()
+        self.assertEqual([name for name, *_ in engine.method_calls], ["reset_stop", "run"])
+        return window
+
+    def test_engine_is_reset_before_its_thread_starts(self):
+        engine = MagicMock()
+        window = MainWindow(
+            app=self.app,
+            profile_manager=self.profile_manager,
+            catalog_service=self.catalog_service,
+            discovery_adapter=self.mock_discovery,
+            ratbag_adapter=self.mock_ratbag,
+            automation_engine=engine,
+        )
+        reset_before_start = []
+        with patch("threading.Thread") as thread_cls:
+            thread_cls.return_value.start.side_effect = (
+                lambda: reset_before_start.append(engine.reset_stop.called)
+            )
+            window._auto_switch.set_active(True)
+        # Inside the thread, the reset could erase a switch-off made right after switching on
+        self.assertEqual(reset_before_start, [True])
+
+    def test_turning_auto_off_restores_desktop_off_the_main_thread(self):
+        engine = MagicMock()
+        window = self._window_with_auto_on(engine)
+        order = MagicMock()
+        window._auto_thread.join.side_effect = order.join_engine_thread
+        lock_held = []
+
+        def restore_desktop(force: bool) -> bool:
+            order.restore_desktop(force=force)
+            lock_held.append(window._mouse_write_lock.locked())
+            return True
+
+        engine.restore_desktop.side_effect = restore_desktop
+        window._tray = MagicMock()
+        with patch("threading.Thread") as thread_cls:
+            window._auto_switch.set_active(False)
+        # The tray shows auto-detection off before the restore ends
+        self.assertFalse(window._tray.update_status.call_args.kwargs["auto_active"])
+        engine.stop.assert_called_once_with(restore_desktop_profile=False)
+        engine.restore_desktop.assert_not_called()  # Not on the main thread
+        self.assertFalse(thread_cls.call_args.kwargs["daemon"])
+        self.assertFalse(window._auto_switch.get_sensitive())
+        self.assertFalse(window._apply_mouse_btn.get_sensitive())  # No apply during the restore either
+        window._on_tray_toggle_auto()  # No restart while the desktop profile is being restored
+        self.assertFalse(window._auto_switch.get_active())
+
+        with patch.object(window, "_show_toast") as toast, \
+                patch.object(window, "_on_auto_desktop_restored") as desktop_view, \
+                patch.object(window, "_refresh_mouse_status_in_background") as refresh:
+            thread_cls.call_args.kwargs["target"]()
+        # The engine finishes the profile it was applying before the desktop one goes on
+        self.assertEqual(order.mock_calls, [call.join_engine_thread(), call.restore_desktop(force=True)])
+        self.assertEqual(lock_held, [True])  # An apply from the window can't mix with it
+        self.assertFalse(window._mouse_write_lock.locked())
+        self.assertTrue(window._auto_switch.get_sensitive())
+        self.assertTrue(window._apply_mouse_btn.get_sensitive())
+        toast.assert_called_once_with("Auto-detección desactivada: modo escritorio restaurado.")
+        desktop_view.assert_not_called()  # The engine's own callback updates the view, only once
+        refresh.assert_not_called()  # That callback also re-reads the mouse
+        window._on_tray_toggle_auto()
+        self.assertTrue(window._auto_switch.get_active())
+
+    def test_failed_desktop_restore_is_reported_and_unlocks_the_switch(self):
+        for failure in (False, OSError("ratbagctl missing")):
+            with self.subTest(failure=failure):
+                engine = MagicMock()
+                if isinstance(failure, Exception):
+                    engine.restore_desktop.side_effect = failure
+                else:
+                    engine.restore_desktop.return_value = failure
+                window = self._window_with_auto_on(engine)
+                window._tray = MagicMock()
+                with self.assertLogs("g502.gui", level="WARNING") as logs, \
+                        patch.object(window, "_show_toast") as toast, \
+                        patch.object(window, "_on_auto_desktop_restored") as desktop_view, \
+                        patch.object(window, "_refresh_mouse_status_in_background") as refresh:
+                    window._auto_switch.set_active(False)
+                self.assertIn("Could not restore the desktop profile", logs.output[0])
+                if isinstance(failure, Exception):
+                    self.assertIn("ratbagctl missing", logs.output[0])
+                self.assertTrue(window._auto_switch.get_sensitive())  # Never left locked
+                self.assertTrue(window._apply_mouse_btn.get_sensitive())
+                self.assertFalse(window._tray.update_status.call_args.kwargs["auto_active"])
+                self.assertFalse(window._mouse_write_lock.locked())
+                toast.assert_called_once_with(
+                    "Auto-detección desactivada, pero no se pudo restaurar el perfil de escritorio."
+                )
+                desktop_view.assert_not_called()  # The view doesn't claim desktop mode
+                refresh.assert_called_once()  # The header and tray battery show the mouse as it is now
+
+    def test_apply_finishing_during_the_restore_leaves_apply_off(self):
+        window = self._window_with_auto_on(MagicMock())
+        self.assertIsNotNone(window._current_profile)
+        with patch("threading.Thread") as thread_cls:
+            window._on_apply_to_mouse_clicked(None)  # An apply is running...
+            window._auto_switch.set_active(False)  # ...when auto-detection is turned off
+        self.assertEqual(thread_cls.call_count, 2)
+        apply_worker, restore_worker = (c.kwargs["target"] for c in thread_cls.call_args_list)
+        apply_worker()
+        self.assertFalse(window._apply_mouse_btn.get_sensitive())  # The restore is still running
+        self.assertEqual(window._apply_mouse_btn.get_label(), "Aplicar al Ratón")
+        restore_worker()
+        self.assertTrue(window._apply_mouse_btn.get_sensitive())
+
+    def test_restore_finishing_during_an_apply_leaves_apply_off(self):
+        window = self._window_with_auto_on(MagicMock())
+        with patch("threading.Thread") as thread_cls:
+            window._on_apply_to_mouse_clicked(None)  # An apply is running...
+            window._auto_switch.set_active(False)  # ...when auto-detection is turned off
+        self.assertEqual(thread_cls.call_count, 2)
+        apply_worker, restore_worker = (c.kwargs["target"] for c in thread_cls.call_args_list)
+        restore_worker()  # The restore finishes first
+        self.assertTrue(window._auto_switch.get_sensitive())
+        self.assertFalse(window._apply_mouse_btn.get_sensitive())  # The apply is still writing
+        apply_worker()
+        self.assertTrue(window._apply_mouse_btn.get_sensitive())
+        self.assertEqual(window._apply_mouse_btn.get_label(), "Aplicar al Ratón")
+
+    def test_turning_auto_off_updates_the_view_once_with_a_real_engine(self):
+        from test_engine_automation import DummyDeviceAdapter, EmptyDiscoveryAdapter
+        adapter = DummyDeviceAdapter()
+        engine = AutomationEngine(
+            profile_manager=self.profile_manager,
+            device_adapter=adapter,
+            catalog_service=self.catalog_service,
+            discovery_adapter=EmptyDiscoveryAdapter(),
+            logger=lambda msg: None,
+        )
+        window = MainWindow(
+            app=self.app,
+            profile_manager=self.profile_manager,
+            catalog_service=self.catalog_service,
+            discovery_adapter=self.mock_discovery,
+            ratbag_adapter=self.mock_ratbag,
+            automation_engine=engine,
+        )
+        with patch("threading.Thread"):  # Inline, the engine loop would never end
+            window._auto_switch.set_active(True)
+        self.assertTrue(engine.initialize())  # What the engine thread does first
+        with patch.object(window, "_on_auto_desktop_restored", return_value=False) as desktop_view, \
+                patch.object(window, "_show_toast") as toast:
+            window._auto_switch.set_active(False)
+        self.assertTrue(adapter.switched_slots or adapter.applied_profiles)  # The desktop profile went on
+        desktop_view.assert_called_once()  # Through the engine's callback only
+        toast.assert_called_once_with("Auto-detección desactivada: modo escritorio restaurado.")
+
+    def test_apply_writes_to_the_mouse_under_the_write_lock(self):
+        window = self._window_with_mouse_not_ready()
+        lock_held = []
+        self.mock_ratbag.apply_profile.side_effect = (
+            lambda *args, **kwargs: lock_held.append(window._mouse_write_lock.locked()) or True
+        )
+        window._on_apply_to_mouse_clicked(None)
+        self.assertEqual(lock_held, [True])  # The desktop restore can't mix with it
+        self.assertFalse(window._mouse_write_lock.locked())
+
+    def test_engine_callbacks_do_nothing_while_closing(self):
+        window = MainWindow(
+            app=self.app,
+            profile_manager=self.profile_manager,
+            catalog_service=self.catalog_service,
+            discovery_adapter=self.mock_discovery,
+            ratbag_adapter=self.mock_ratbag,
+        )
+        subtitle = window._window_title.get_subtitle()
+        window._is_closing = True
+        profile = Profile(name="Saryn Test", application_id="steam:230410", dpi=1600, profile_id="p1")
+        with patch.object(window, "_refresh_mouse_status_in_background") as refresh:
+            self.assertFalse(window._on_auto_profile_applied("Warframe", profile))
+            self.assertFalse(window._on_auto_desktop_restored())
+        refresh.assert_not_called()
+        self.assertEqual(window._window_title.get_subtitle(), subtitle)
+
+    def test_desktop_restore_result_is_not_shown_while_closing(self):
+        engine = MagicMock()
+        engine.restore_desktop.return_value = False  # The failure path is the one that re-reads the mouse
+        window = self._window_with_auto_on(engine)
+        with patch("threading.Thread") as thread_cls:
+            window._auto_switch.set_active(False)
+        window._is_closing = True
+        returned = []
+        with patch("gui.window.GLib.idle_add", side_effect=lambda func, *args: returned.append(func(*args))), \
+                patch.object(window, "_show_toast") as toast, \
+                patch.object(window, "_refresh_mouse_status_in_background") as refresh, \
+                self.assertLogs("g502.gui", level="WARNING"):
+            thread_cls.call_args.kwargs["target"]()
+        engine.restore_desktop.assert_called_once_with(force=True)  # The restore itself still runs
+        self.assertEqual(returned, [False])
+        toast.assert_not_called()
+        refresh.assert_not_called()  # Not while closing, and never from the worker thread
+
+    def test_new_window_reads_the_mouse_off_the_main_thread(self):
+        with patch("threading.Thread") as thread_cls:
+            window = MainWindow(
+                app=self.app,
+                profile_manager=self.profile_manager,
+                catalog_service=self.catalog_service,
+                discovery_adapter=self.mock_discovery,
+                ratbag_adapter=self.mock_ratbag,
+            )
+        self.mock_ratbag.find_device.assert_not_called()
+        self.assertEqual(window._mouse_status_label.get_text(), "Buscando mouse...")
+        thread_cls.assert_called_once()
+        self.assertTrue(thread_cls.call_args.kwargs["daemon"])
+        thread_cls.call_args.kwargs["target"]()
+        self.assertEqual(window._mouse_status_label.get_text(), "● G502 HERO Conectado")
 
     def test_main_window_select_application_by_id(self):
         p_wf = self.profile_manager.create_profile("Warframe Main", "steam:230410", 1200)
@@ -873,7 +1092,7 @@ class TestGuiLogic(unittest.TestCase):
         window._tray = MagicMock()
         self.mock_ratbag.detect_device_variant.return_value = G502_VARIANTS["g502_lightspeed"]
         self.mock_ratbag.get_cached_battery_level.return_value = 92
-        window._update_mouse_hardware_status()
+        window._refresh_mouse_status_in_background()
         self.assertEqual(window._tray.update_status.call_args.kwargs["battery_level"], 92)
 
         self.mock_ratbag.reset_mock()
@@ -884,14 +1103,14 @@ class TestGuiLogic(unittest.TestCase):
 
         self.mock_ratbag.find_device.side_effect = RuntimeError("ratbagd down")  # No stale level either
         with self.assertLogs("g502.gui", level="WARNING"):
-            window._update_mouse_hardware_status()
+            window._refresh_mouse_status_in_background()
         self.assertIsNone(window._tray.update_status.call_args.kwargs["battery_level"])
 
         self.mock_ratbag.find_device.side_effect = None
-        window._update_mouse_hardware_status()
+        window._refresh_mouse_status_in_background()
         self.assertEqual(window._tray.update_status.call_args.kwargs["battery_level"], 92)
         self.mock_ratbag.find_device.return_value = None  # Unplugged: no stale level
-        window._update_mouse_hardware_status()
+        window._refresh_mouse_status_in_background()
         self.assertIsNone(window._tray.update_status.call_args.kwargs["battery_level"])
 
     def test_main_window_variant_adaptation_multi_models(self):
@@ -906,7 +1125,7 @@ class TestGuiLogic(unittest.TestCase):
         # 1. Proteus Core variant (12,000 DPI max, monochrome blue)
         self.mock_ratbag.detect_device_variant.return_value = G502_VARIANTS["g502_proteus_core"]
         self.mock_ratbag.get_cached_battery_level.return_value = None
-        window._update_mouse_hardware_status()
+        window._refresh_mouse_status_in_background()
 
         self.assertIn("G502 Proteus Core Conectado", window._mouse_status_label.get_text())
         self.assertEqual(window._dpi_adjustment.get_upper(), 12000)
@@ -916,7 +1135,7 @@ class TestGuiLogic(unittest.TestCase):
         # 2. LIGHTSPEED variant with battery
         self.mock_ratbag.detect_device_variant.return_value = G502_VARIANTS["g502_lightspeed"]
         self.mock_ratbag.get_cached_battery_level.return_value = 92
-        window._update_mouse_hardware_status()
+        window._refresh_mouse_status_in_background()
 
         self.assertIn("G502 LIGHTSPEED Conectado (🔋 92%)", window._mouse_status_label.get_text())
         self.assertEqual(window._dpi_adjustment.get_upper(), 25600)
@@ -924,7 +1143,7 @@ class TestGuiLogic(unittest.TestCase):
         # 3. G502 X variant (no lighting)
         self.mock_ratbag.detect_device_variant.return_value = G502_VARIANTS["g502_x"]
         self.mock_ratbag.get_cached_battery_level.return_value = None
-        window._update_mouse_hardware_status()
+        window._refresh_mouse_status_in_background()
 
         self.assertIn("G502 X Conectado", window._mouse_status_label.get_text())
         self.assertFalse(window._led_mode_row.get_sensitive())
@@ -933,7 +1152,7 @@ class TestGuiLogic(unittest.TestCase):
 
         # 4. G502 HERO variant (primary hardware, banner must stay hidden)
         self.mock_ratbag.detect_device_variant.return_value = G502_VARIANTS["g502_hero"]
-        window._update_mouse_hardware_status()
+        window._refresh_mouse_status_in_background()
         self.assertIn("G502 HERO Conectado", window._mouse_status_label.get_text())
         self.assertFalse(window._community_banner.get_revealed())
 
