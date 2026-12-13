@@ -33,6 +33,7 @@ Cross-session technical project memory (~45 lines). Consolidated state and archi
 - **Double concurrency lock:** In-memory `RLock` for engine/threads and file `flock` for concurrent CLI commands.
 - **Direct StatusNotifierItem over D-Bus (`Gio.DBusConnection`):** Native D-Bus without `AppIndicator3` (GTK3 crashes inside GTK4).
 - **Flash wear protection:** On driver error, backoff throttles continuous rewrites down to 1 attempt/min.
+- **Mouse writes from the GUI:** never on the main thread (ratbagctl can hang up to 30 s), and only under `MainWindow._mouse_write_lock`, so Apply and the desktop restore after turning auto-detection off never interleave. `AutomationEngine.run()` does not clear its stop flag: a caller that reuses an engine calls `reset_stop()` before starting its thread, or a `stop()` during `initialize()` would be lost.
 - **Hybrid `key` vs `macro` syntax in `ratbag_adapter`:**
   - Modifiers (`Shift`, `Ctrl`, `Alt`, `Meta`): `action set key <KEY>` due to HID++ 2.0 (`-22 EINVAL` in macros) and hold support.
   - Alphanumerics & symbols: `action set macro <KEY>` (`↕KEY`) for Wine/Proton/UE5. Strict `ValueError` rejection for unsupported symbols.
