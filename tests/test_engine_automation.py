@@ -142,7 +142,11 @@ class TestAutomationEngine(unittest.TestCase):
         self.engine.stop(restore_desktop_profile=False)
         self.engine.reset_stop()
         with patch.object(self.engine, "step", side_effect=lambda: self.engine.stop(restore_desktop_profile=False)) as step:
-            self.engine.run()
+            # In a thread: on the main thread run() would leave its SIGTERM handler in the test process
+            thread = threading.Thread(target=self.engine.run, daemon=True)
+            thread.start()
+            thread.join(timeout=5)
+        self.assertFalse(thread.is_alive())
         step.assert_called_once()
 
     def test_callbacks_on_profile_applied_and_desktop_restored(self):

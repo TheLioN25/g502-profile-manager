@@ -796,9 +796,28 @@ class TestGuiLogic(unittest.TestCase):
             automation_engine=engine,
         )
         window._auto_switch.set_active(True)
-        # A stop left by a previous run is cleared before the engine thread starts
+        # A stop left by a previous run is cleared before run()
         self.assertEqual([name for name, *_ in engine.method_calls], ["reset_stop", "run"])
         return window
+
+    def test_engine_is_reset_before_its_thread_starts(self):
+        engine = MagicMock()
+        window = MainWindow(
+            app=self.app,
+            profile_manager=self.profile_manager,
+            catalog_service=self.catalog_service,
+            discovery_adapter=self.mock_discovery,
+            ratbag_adapter=self.mock_ratbag,
+            automation_engine=engine,
+        )
+        reset_before_start = []
+        with patch("threading.Thread") as thread_cls:
+            thread_cls.return_value.start.side_effect = (
+                lambda: reset_before_start.append(engine.reset_stop.called)
+            )
+            window._auto_switch.set_active(True)
+        # Inside the thread, the reset could erase a switch-off made right after switching on
+        self.assertEqual(reset_before_start, [True])
 
     def test_turning_auto_off_restores_desktop_off_the_main_thread(self):
         engine = MagicMock()
@@ -827,7 +846,8 @@ class TestGuiLogic(unittest.TestCase):
         self.assertFalse(window._auto_switch.get_active())
 
         with patch.object(window, "_show_toast") as toast, \
-                patch.object(window, "_on_auto_desktop_restored") as desktop_view:
+                patch.object(window, "_on_auto_desktop_restored") as desktop_view, \
+                patch.object(window, "_refresh_mouse_status_in_background") as refresh:
             thread_cls.call_args.kwargs["target"]()
         # The engine finishes the profile it was applying before the desktop one goes on
         self.assertEqual(order.mock_calls, [call.join_engine_thread(), call.restore_desktop(force=True)])
@@ -837,6 +857,7 @@ class TestGuiLogic(unittest.TestCase):
         self.assertTrue(window._apply_mouse_btn.get_sensitive())
         toast.assert_called_once_with("Auto-detección desactivada: modo escritorio restaurado.")
         desktop_view.assert_not_called()  # The engine's own callback updates the view, only once
+        refresh.assert_not_called()  # That callback also re-reads the mouse
         window._on_tray_toggle_auto()
         self.assertTrue(window._auto_switch.get_active())
 
@@ -852,18 +873,21 @@ class TestGuiLogic(unittest.TestCase):
                 window._tray = MagicMock()
                 with self.assertLogs("g502.gui", level="WARNING") as logs, \
                         patch.object(window, "_show_toast") as toast, \
-                        patch.object(window, "_on_auto_desktop_restored") as desktop_view:
+                        patch.object(window, "_on_auto_desktop_restored") as desktop_view, \
+                        patch.object(window, "_refresh_mouse_status_in_background") as refresh:
                     window._auto_switch.set_active(False)
                 self.assertIn("Could not restore the desktop profile", logs.output[0])
                 if isinstance(failure, Exception):
                     self.assertIn("ratbagctl missing", logs.output[0])
                 self.assertTrue(window._auto_switch.get_sensitive())  # Never left locked
+                self.assertTrue(window._apply_mouse_btn.get_sensitive())
                 self.assertFalse(window._tray.update_status.call_args.kwargs["auto_active"])
                 self.assertFalse(window._mouse_write_lock.locked())
                 toast.assert_called_once_with(
                     "Auto-detección desactivada, pero no se pudo restaurar el perfil de escritorio."
                 )
                 desktop_view.assert_not_called()  # The view doesn't claim desktop mode
+                refresh.assert_called_once()  # The header and tray battery show the mouse as it is now
 
     def test_apply_finishing_during_the_restore_leaves_apply_off(self):
         window = self._window_with_auto_on(MagicMock())
@@ -950,17 +974,21 @@ class TestGuiLogic(unittest.TestCase):
 
     def test_desktop_restore_result_is_not_shown_while_closing(self):
         engine = MagicMock()
+        engine.restore_desktop.return_value = False  # The failure path is the one that re-reads the mouse
         window = self._window_with_auto_on(engine)
         with patch("threading.Thread") as thread_cls:
             window._auto_switch.set_active(False)
         window._is_closing = True
         returned = []
         with patch("gui.window.GLib.idle_add", side_effect=lambda func, *args: returned.append(func(*args))), \
-                patch.object(window, "_show_toast") as toast:
+                patch.object(window, "_show_toast") as toast, \
+                patch.object(window, "_refresh_mouse_status_in_background") as refresh, \
+                self.assertLogs("g502.gui", level="WARNING"):
             thread_cls.call_args.kwargs["target"]()
         engine.restore_desktop.assert_called_once_with(force=True)  # The restore itself still runs
         self.assertEqual(returned, [False])
         toast.assert_not_called()
+        refresh.assert_not_called()  # Not while closing, and never from the worker thread
 
     def test_new_window_reads_the_mouse_off_the_main_thread(self):
         with patch("threading.Thread") as thread_cls:

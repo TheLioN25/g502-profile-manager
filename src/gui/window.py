@@ -2039,6 +2039,7 @@ class MainWindow(Adw.ApplicationWindow):
                 self._show_toast(_('Auto-detection disabled: desktop mode restored.'))
             else:
                 self._show_toast(_('Auto-detection disabled, but the desktop profile could not be restored.'))
+                self._refresh_mouse_status_in_background()  # The header and tray battery may be stale
             return False
 
         # Not a daemon: closing the app right after must not cut the restore halfway
