@@ -7,6 +7,7 @@ import os
 from pathlib import Path
 import sys
 import tempfile
+import threading
 import unittest
 from unittest.mock import MagicMock, patch
 
@@ -118,6 +119,31 @@ class TestAutomationEngine(unittest.TestCase):
         self.engine.stop()
         self.assertTrue(self.engine._stop_event.is_set())
         self.assertIn(0, self.adapter.switched_slots)
+
+    def test_stop_while_initializing_ends_run(self):
+        initialize = self.engine.initialize
+
+        def initialize_then_get_stopped() -> bool:
+            ok = initialize()
+            self.engine.stop(restore_desktop_profile=False)  # The window turns auto off meanwhile
+            return ok
+
+        with patch.object(self.engine, "initialize", side_effect=initialize_then_get_stopped), \
+                patch.object(self.engine, "step") as step, \
+                patch.object(self.engine, "restore_desktop") as restore:
+            thread = threading.Thread(target=self.engine.run, daemon=True)
+            thread.start()
+            thread.join(timeout=5)
+        self.assertFalse(thread.is_alive())
+        step.assert_not_called()
+        restore.assert_not_called()  # The stop() call already chose not to restore
+
+    def test_run_after_reset_stop_monitors_again(self):
+        self.engine.stop(restore_desktop_profile=False)
+        self.engine.reset_stop()
+        with patch.object(self.engine, "step", side_effect=lambda: self.engine.stop(restore_desktop_profile=False)) as step:
+            self.engine.run()
+        step.assert_called_once()
 
     def test_callbacks_on_profile_applied_and_desktop_restored(self):
         applied_events = []

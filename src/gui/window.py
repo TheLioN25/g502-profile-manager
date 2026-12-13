@@ -1999,6 +1999,7 @@ class MainWindow(Adw.ApplicationWindow):
             if self._automation_engine:
                 self._automation_engine.run()
 
+        self._automation_engine.reset_stop()  # Before the thread, so a quick switch-off still counts
         self._auto_thread = threading.Thread(target=run_worker, daemon=True)
         self._auto_thread.start()
         self._show_toast(_('⚡ Auto-detection enabled: monitoring processes...'))
