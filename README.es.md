@@ -108,8 +108,7 @@ g502-profile-manager/
 │   └── ARCHITECTURE.md          # Diagramas C4, Clean Architecture y registros ADR
 ├── data/                        # Recursos del sistema y accesos directos
 │   ├── icons/                   # Iconos vectoriales (sincronizados con la fuente canónica src/gui/icons/)
-│   ├── io.github.thelion.G502ProfileManager.desktop # Entrada .desktop estándar XDG
-│   └── g502-profile-manager.service # Unidad de servicio systemd --user
+│   └── io.github.thelion.G502ProfileManager.desktop # Entrada .desktop estándar XDG
 ├── presets/                     # Presets de desarrollo (sincronizados con la fuente canónica src/services/presets/)
 │   ├── desktop_general.json
 │   ├── steam_1284210_guildwars2.json
