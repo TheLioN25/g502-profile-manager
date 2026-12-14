@@ -105,10 +105,9 @@ The code follows Domain-Driven Design (DDD) and Clean Architecture: business log
 g502-profile-manager/
 ├── docs/                        # Architecture and technical documentation
 │   └── ARCHITECTURE.md          # C4 diagrams, Clean Architecture, and ADRs
-├── data/                        # Desktop assets and system units
+├── data/                        # Desktop entry and icons
 │   ├── icons/                   # High-resolution icons (synced with canonical src/gui/icons/)
-│   ├── io.github.thelion.G502ProfileManager.desktop # Standard XDG desktop entry
-│   └── g502-profile-manager.service # systemd --user service unit
+│   └── io.github.thelion.G502ProfileManager.desktop # Standard XDG desktop entry
 ├── presets/                     # Development presets (synced with canonical src/services/presets/)
 │   ├── desktop_general.json
 │   ├── steam_1284210_guildwars2.json
