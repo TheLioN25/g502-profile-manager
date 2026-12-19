@@ -1495,6 +1495,12 @@ class MainWindow(Adw.ApplicationWindow):
             self._show_toast(_("'{name}' marked as default ⭐").format(name=self._current_profile.name))
         except (CorruptedProfileRepositoryError, ProfileLockError) as e:
             self._show_toast(str(e))
+        except ValueError:  # The stored profile is gone; the one on screen can still be saved
+            self._show_toast(
+                _("'{name}' was deleted outside the app. Save it before marking it as default.").format(
+                    name=self._current_profile.name
+                )
+            )
 
     def _on_duplicate_profile_clicked(self, _btn):
         if not self._selected_app or not self._current_profile:

@@ -333,6 +333,15 @@ class TestGuiLogic(unittest.TestCase):
         self.assertEqual(window._dpi_entry.get_text(), "9000")
         self.assertEqual(self._tray_dpi(window), 8500)
 
+    def test_set_default_warns_if_the_profile_was_deleted_outside(self):
+        window = self._window_with_warframe()
+        other = ProfileManager(JsonProfileRepository(self.profiles_path))
+        other.delete_profile(window._current_profile.id)
+        with patch.object(window, "_show_toast") as toast:
+            window._on_set_default_profile_clicked(None)
+        self.assertIn("WF", toast.call_args.args[0])
+        self.assertEqual(window._current_profile.name, "WF")  # Still open, so it can be saved again
+
     def _select_in_dropdown(self, window: MainWindow, profile_id: str) -> None:
         ids = [p.id for p in window._current_app_profiles]
         window._profile_dropdown.set_selected(ids.index(profile_id))
