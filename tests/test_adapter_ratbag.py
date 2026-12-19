@@ -845,6 +845,19 @@ class TestSupportedDpi(unittest.TestCase):
         self.adapter.apply_profile("mouse", Profile(name="P", application_id="steam:1", dpi=9094))
         self.assertEqual(self._sent_dpi(), ["9094"])
 
+    def test_applied_dpi_is_the_one_sent(self):
+        self.assertIsNone(self.adapter.get_applied_dpi("mouse"))
+        self.adapter.apply_profile("mouse", Profile(name="P", application_id="steam:1", dpi=12100))
+        self.commands.clear()
+        self.assertEqual(self.adapter.get_applied_dpi("mouse"), 12000)
+        self.assertEqual(self.commands, [])  # It doesn't query the mouse
+
+    def test_applied_dpi_stays_true_after_a_failed_list_read(self):
+        self.list_returncode = 1
+        self.adapter.apply_profile("mouse", Profile(name="P", application_id="steam:1", dpi=9094))
+        self.list_returncode = 0  # The list works again, but the mouse was sent 9094
+        self.assertEqual(self.adapter.get_applied_dpi("mouse"), 9094)
+
 
 if __name__ == "__main__":
     unittest.main()

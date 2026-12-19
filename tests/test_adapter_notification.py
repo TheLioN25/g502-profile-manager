@@ -293,6 +293,9 @@ class DummyDeviceAdapter:
         self.device_id = "test-g502"
         self.applied_profiles: list[Profile] = []
 
+    def get_applied_dpi(self, device: str) -> int | None:
+        return self.applied_profiles[-1].dpi.dpi
+
     def find_device(self, target_name: str = "Logitech G502 HERO Gaming Mouse") -> str | None:
         return self.device_id
 

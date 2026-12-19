@@ -526,6 +526,10 @@ class RatbagDeviceAdapter:
             self._supported_dpi_cache[device] = sorted(int(t) for t in tokens) if readable else []
         return self._supported_dpi_cache[device]
 
+    def get_applied_dpi(self, device: str) -> int | None:
+        """DPI last sent to the mouse by apply_profile, or None if unknown. Doesn't query the mouse."""
+        return self._device_state_cache.get(device, {}).get(0, {}).get("dpi")
+
     def build_dpi_command(
         self, device: str, dpi: int, slot: int | None = None
     ) -> list[str]:

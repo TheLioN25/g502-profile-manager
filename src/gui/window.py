@@ -83,7 +83,7 @@ QUICK_DPIS = [1500, 2500, 3800, 5000, 7000, 8500, 9000, 15000]
 
 class MainWindow(Adw.ApplicationWindow):
     """
-    Main profile configuration window for the Logitech G502 HERO mouse.
+    Main profile configuration window for the Logitech G502 mouse family.
     """
 
     def __init__(
@@ -1008,8 +1008,14 @@ class MainWindow(Adw.ApplicationWindow):
         self._pending_profile_id_to_select = None
         return True
 
-    def _populate_profiles_dropdown(self, application_id: str, select_profile_id: str | None = None):
-        """Populates the profiles dropdown associated with the application."""
+    def _populate_profiles_dropdown(
+        self, application_id: str, select_profile_id: str | None = None, keep_edits: bool = False
+    ):
+        """Populates the profiles dropdown associated with the application.
+
+        With keep_edits, profiles edited in the window stay as they are instead of
+        being replaced by the stored ones.
+        """
         self._updating_profile_dropdown = True
         try:
             profiles = list(self._profile_manager.get_profiles_for_application(application_id))
@@ -1032,8 +1038,19 @@ class MainWindow(Adw.ApplicationWindow):
                 )
                 profiles = [new_p]
 
+            loaded_updated_at = {p.id: p.updated_at for p in profiles}
+            if keep_edits:
+                edited = {
+                    p.id: p
+                    for p in self._current_app_profiles
+                    if p.id in loaded_updated_at and p.updated_at != self._loaded_updated_at[p.id]
+                }
+                profiles = [edited.get(p.id, p) for p in profiles]
+                # Keep the timestamp they were read with, so saving still detects outside changes
+                loaded_updated_at.update({pid: self._loaded_updated_at[pid] for pid in edited})
+
             self._current_app_profiles = profiles
-            self._loaded_updated_at = {p.id: p.updated_at for p in profiles}
+            self._loaded_updated_at = loaded_updated_at
             default_p = self._profile_manager.get_default_profile(application_id)
             default_id = default_p.id if default_p else profiles[0].id
 
@@ -1156,6 +1173,14 @@ class MainWindow(Adw.ApplicationWindow):
     def _usable_dpis(self) -> list[int]:
         upper = self._dpi_adjustment.get_upper()
         return [dpi for dpi in self._supported_dpis if dpi <= upper]
+
+    def _dpi_on_mouse(self, profile: Profile) -> int:
+        """DPI the engine sent for this profile in auto mode, or the one the mouse would use."""
+        if self._automation_engine and self._auto_switch.get_active():
+            sent_dpi = self._automation_engine.sent_dpi(profile.id)
+            if sent_dpi is not None:
+                return sent_dpi
+        return nearest_supported_dpi(min(profile.dpi.dpi, int(self._dpi_adjustment.get_upper())), self._usable_dpis())
 
     def _set_supported_dpi(self, requested: int) -> None:
         """Sets the closest DPI the connected mouse accepts, telling the user if it differs."""
@@ -1442,7 +1467,9 @@ class MainWindow(Adw.ApplicationWindow):
                     led_mode=self._current_profile.led_mode if self._current_profile else "on",
                     led_duration=self._current_profile.led_duration if self._current_profile else None,
                 )
-                self._populate_profiles_dropdown(self._selected_app.application_id, select_profile_id=new_p.id)
+                self._populate_profiles_dropdown(
+                    self._selected_app.application_id, select_profile_id=new_p.id, keep_edits=True
+                )
                 self._show_toast(_("Profile '{name}' created.").format(name=name))
             except (CorruptedProfileRepositoryError, ProfileLockError) as e:
                 self._show_toast(str(e))
@@ -1459,12 +1486,21 @@ class MainWindow(Adw.ApplicationWindow):
             return
 
         self._profile_popover.popdown()
+        self._finish_dpi_edit()  # Reloading the dropdown would discard a typed DPI
         try:
             self._profile_manager.set_default_profile(self._selected_app.application_id, self._current_profile.id)
-            self._populate_profiles_dropdown(self._selected_app.application_id, select_profile_id=self._current_profile.id)
+            self._populate_profiles_dropdown(
+                self._selected_app.application_id, select_profile_id=self._current_profile.id, keep_edits=True
+            )
             self._show_toast(_("'{name}' marked as default ⭐").format(name=self._current_profile.name))
         except (CorruptedProfileRepositoryError, ProfileLockError) as e:
             self._show_toast(str(e))
+        except ValueError:  # The stored profile is gone; the one on screen can still be saved
+            self._show_toast(
+                _("'{name}' was deleted outside the app. Save it before marking it as default.").format(
+                    name=self._current_profile.name
+                )
+            )
 
     def _on_duplicate_profile_clicked(self, _btn):
         if not self._selected_app or not self._current_profile:
@@ -1477,7 +1513,9 @@ class MainWindow(Adw.ApplicationWindow):
                 self._current_profile,
                 f"{self._current_profile.name} (Copia)",
             )
-            self._populate_profiles_dropdown(self._selected_app.application_id, select_profile_id=cloned.id)
+            self._populate_profiles_dropdown(
+                self._selected_app.application_id, select_profile_id=cloned.id, keep_edits=True
+            )
             self._show_toast(_("Duplicated profile: '{name}'").format(name=cloned.name))
         except (CorruptedProfileRepositoryError, ProfileLockError) as e:
             self._show_toast(str(e))
@@ -1694,7 +1732,10 @@ class MainWindow(Adw.ApplicationWindow):
             return
         self._mouse_status_shown = ticket
         self._battery_level = status[3] if status is not None else None  # None without a mouse
-        self._sync_tray()
+        self._update_mouse_view(status)
+        self._sync_tray()  # Last: its DPI depends on the model and the DPI list just read
+
+    def _update_mouse_view(self, status: MouseStatus | None) -> None:
         if status is None:
             self._mouse_status_label.set_text(_('○ ratbagd not available'))
             self._mouse_status_label.remove_css_class("mouse-status-connected")
@@ -2049,7 +2090,7 @@ class MainWindow(Adw.ApplicationWindow):
         if self._is_closing:
             return False
         self.select_application_by_id(profile.application_id, profile.id)
-        self._window_title.set_subtitle(f"⚡ Auto: {app_name} ({profile.name} · {profile.dpi.dpi} DPI)")
+        self._window_title.set_subtitle(f"⚡ Auto: {app_name} ({profile.name} · {self._dpi_on_mouse(profile)} DPI)")
         self._sync_tray()
         self._refresh_mouse_status_in_background()  # Re-read off the main thread so the tray battery updates on each switch
         return False
@@ -2081,7 +2122,7 @@ class MainWindow(Adw.ApplicationWindow):
             return
         prof_name = self._current_profile.name if self._current_profile else _('Desktop')
         app_name = _(self._selected_app.name) if self._selected_app and self._selected_app.application_id == "desktop:general" else (self._selected_app.name if self._selected_app else _('System'))
-        dpi = self._current_profile.dpi.dpi if self._current_profile else 1200
+        dpi = self._dpi_on_mouse(self._current_profile) if self._current_profile else 1200
         auto_active = self._auto_switch.get_active() if hasattr(self, "_auto_switch") else False
         # No mouse query here: this runs on the main thread, so it reuses the last read
         self._tray.update_status(

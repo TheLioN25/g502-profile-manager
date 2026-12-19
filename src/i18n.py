@@ -339,6 +339,7 @@ TRANSLATIONS_ES: dict[str, str] = {
     "Active profile: {name}": "Perfil activo: {name}",
     "Profile '{name}' created.": "Perfil '{name}' creado.",
     "'{name}' marked as default ⭐": "'{name}' marcado como predeterminado ⭐",
+    "'{name}' was deleted outside the app. Save it before marking it as default.": "'{name}' se eliminó fuera de la app. Guárdalo antes de marcarlo como predeterminado.",
     "Duplicated profile: '{name}'": "Perfil duplicado: '{name}'",
     "You cannot delete the only profile for this game.": "No puedes eliminar el único perfil de este juego.",
     "Profile '{name}' deleted.": "Perfil '{name}' eliminado.",

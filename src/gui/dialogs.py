@@ -19,7 +19,7 @@ from i18n import _
 class ActionPickerDialog(Adw.Window):
     """
     Modal dialog to pick a catalog action or assign a custom key
-    to a specific Logitech G502 HERO mouse button.
+    to a specific Logitech G502 mouse button.
     """
 
     def __init__(

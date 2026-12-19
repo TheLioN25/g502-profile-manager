@@ -281,6 +281,118 @@ class TestGuiLogic(unittest.TestCase):
         # The copy takes the edited DPI; the unsaved original stays as stored
         self.assertEqual([p.dpi.dpi for p in self.repo.list_all()], [8000, 9500])
 
+    def test_auto_subtitle_and_tray_show_the_dpi_sent_to_the_mouse(self):
+        window = self._window_with_warframe(dpi=21126)
+        window._tray = MagicMock()
+        window._on_auto_profile_applied("Warframe", window._current_profile)
+        self.assertIn("21000 DPI", window._window_title.get_subtitle())
+        self.assertEqual(window._tray.update_status.call_args.kwargs["dpi"], 21000)
+
+    def _tray_dpi(self, window: MainWindow) -> int:
+        return window._tray.update_status.call_args.kwargs["dpi"]
+
+    def test_tray_uses_the_dpi_list_just_read(self):
+        window = self._window_with_warframe(dpi=21126)
+        window._tray = MagicMock()
+        self.mock_ratbag.find_device.return_value = None
+        window._refresh_mouse_status_in_background()
+        self.assertEqual(self._tray_dpi(window), 21126)  # No mouse: only the saved DPI is known
+        self.mock_ratbag.find_device.return_value = "warbling-mara"
+        window._refresh_mouse_status_in_background()
+        self.assertEqual(self._tray_dpi(window), 21000)
+
+    def test_tray_is_limited_by_the_mouse_model_without_a_dpi_list(self):
+        window = self._window_above_mouse_max()
+        window._tray = MagicMock()
+        self.mock_ratbag.get_supported_dpis.return_value = []
+        window._refresh_mouse_status_in_background()
+        self.assertEqual(self._tray_dpi(window), 12000)
+
+    def _window_in_auto_mode(self, dpi: int, sent_dpi: int) -> MainWindow:
+        """Window whose fake engine has just sent the open profile to the mouse."""
+        window = self._window_with_warframe(dpi=dpi)
+        window._tray = MagicMock()
+        applied_id = window._current_profile.id
+        engine = MagicMock()
+        engine.sent_dpi.side_effect = lambda profile_id: sent_dpi if profile_id == applied_id else None
+        window._automation_engine = engine
+        with patch.object(window, "_start_automation"):
+            window._auto_switch.set_active(True)
+        return window
+
+    def test_auto_subtitle_shows_the_dpi_sent_even_without_a_dpi_list(self):
+        window = self._window_in_auto_mode(dpi=21126, sent_dpi=21000)
+        window._supported_dpis = []  # The window last saw the mouse disconnected
+        window._on_auto_profile_applied("Warframe", window._current_profile)
+        self.assertIn("21000 DPI", window._window_title.get_subtitle())
+
+    def test_tray_in_auto_mode_ignores_an_unsaved_dpi(self):
+        window = self._window_in_auto_mode(dpi=8000, sent_dpi=8500)
+        window._dpi_adjustment.set_value(9000)
+        window._on_set_default_profile_clicked(None)
+        self.assertEqual(window._dpi_entry.get_text(), "9000")
+        self.assertEqual(self._tray_dpi(window), 8500)
+
+    def test_set_default_warns_if_the_profile_was_deleted_outside(self):
+        window = self._window_with_warframe()
+        other = ProfileManager(JsonProfileRepository(self.profiles_path))
+        other.delete_profile(window._current_profile.id)
+        with patch.object(window, "_show_toast") as toast:
+            window._on_set_default_profile_clicked(None)
+        self.assertIn("WF", toast.call_args.args[0])
+        self.assertEqual(window._current_profile.name, "WF")  # Still open, so it can be saved again
+
+    def _select_in_dropdown(self, window: MainWindow, profile_id: str) -> None:
+        ids = [p.id for p in window._current_app_profiles]
+        window._profile_dropdown.set_selected(ids.index(profile_id))
+
+    def test_set_default_keeps_unsaved_dpi(self):
+        window = self._window_with_warframe()
+        window._dpi_entry.set_text("9400")  # Typed, not confirmed with Enter
+        window._on_set_default_profile_clicked(None)
+        self.assertEqual(window._dpi_entry.get_text(), "9500")
+        self.assertEqual(self._saved_dpi(), 8000)
+        with patch.object(window, "_confirm_overwrite") as confirm:
+            window._on_save_profile_clicked(None)
+        confirm.assert_not_called()
+        self.assertEqual(self._saved_dpi(), 9500)
+
+    def test_new_profile_keeps_unsaved_dpi_of_the_original(self):
+        window = self._window_with_warframe()
+        original_id = window._current_profile.id
+        window._dpi_adjustment.set_value(9000)
+        with patch("gui.window.NewProfileDialog") as dialog:
+            window._on_new_profile_clicked(None)
+        dialog.call_args.kwargs["on_profile_created"]("Copy")
+        self.assertEqual(window._current_profile.name, "Copy")
+        self._select_in_dropdown(window, original_id)
+        self.assertEqual(window._dpi_entry.get_text(), "9000")
+
+    def test_duplicate_keeps_unsaved_dpi_of_the_original(self):
+        window = self._window_with_warframe()
+        original_id = window._current_profile.id
+        window._dpi_adjustment.set_value(9000)
+        window._on_duplicate_profile_clicked(None)
+        self.assertNotEqual(window._current_profile.id, original_id)
+        self._select_in_dropdown(window, original_id)
+        self.assertEqual(window._dpi_entry.get_text(), "9000")
+
+    def test_kept_edit_still_asks_before_overwriting_external_change(self):
+        window = self._window_with_warframe()
+        window._dpi_adjustment.set_value(9000)
+        self._rename_from_another_process("Renamed outside")
+        window._on_set_default_profile_clicked(None)
+        with patch.object(window, "_confirm_overwrite") as confirm:
+            window._on_save_profile_clicked(None)
+        confirm.assert_called_once()
+        self.assertEqual(self._stored_warframe().name, "Renamed outside")
+
+    def test_set_default_reloads_a_profile_without_edits(self):
+        window = self._window_with_warframe()
+        self._rename_from_another_process("Renamed outside")
+        window._on_set_default_profile_clicked(None)
+        self.assertEqual(window._current_profile.name, "Renamed outside")
+
     def test_disconnected_mouse_clears_dpi_hint(self):
         window = self._window_with_warframe(dpi=21126)
         self.mock_ratbag.find_device.return_value = None
@@ -741,6 +853,7 @@ class TestGuiLogic(unittest.TestCase):
 
     def test_main_window_auto_detection_switch_and_lifecycle(self):
         mock_engine = MagicMock()
+        mock_engine.sent_dpi.return_value = 1600
 
         window = MainWindow(
             app=self.app,
