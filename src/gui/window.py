@@ -1008,8 +1008,14 @@ class MainWindow(Adw.ApplicationWindow):
         self._pending_profile_id_to_select = None
         return True
 
-    def _populate_profiles_dropdown(self, application_id: str, select_profile_id: str | None = None):
-        """Populates the profiles dropdown associated with the application."""
+    def _populate_profiles_dropdown(
+        self, application_id: str, select_profile_id: str | None = None, keep_edits: bool = False
+    ):
+        """Populates the profiles dropdown associated with the application.
+
+        With keep_edits, profiles edited in the window stay as they are instead of
+        being replaced by the stored ones.
+        """
         self._updating_profile_dropdown = True
         try:
             profiles = list(self._profile_manager.get_profiles_for_application(application_id))
@@ -1032,8 +1038,19 @@ class MainWindow(Adw.ApplicationWindow):
                 )
                 profiles = [new_p]
 
+            loaded_updated_at = {p.id: p.updated_at for p in profiles}
+            if keep_edits:
+                edited = {
+                    p.id: p
+                    for p in self._current_app_profiles
+                    if p.id in loaded_updated_at and p.updated_at != self._loaded_updated_at[p.id]
+                }
+                profiles = [edited.get(p.id, p) for p in profiles]
+                # Keep the timestamp they were read with, so saving still detects outside changes
+                loaded_updated_at.update({pid: self._loaded_updated_at[pid] for pid in edited})
+
             self._current_app_profiles = profiles
-            self._loaded_updated_at = {p.id: p.updated_at for p in profiles}
+            self._loaded_updated_at = loaded_updated_at
             default_p = self._profile_manager.get_default_profile(application_id)
             default_id = default_p.id if default_p else profiles[0].id
 
@@ -1442,7 +1459,9 @@ class MainWindow(Adw.ApplicationWindow):
                     led_mode=self._current_profile.led_mode if self._current_profile else "on",
                     led_duration=self._current_profile.led_duration if self._current_profile else None,
                 )
-                self._populate_profiles_dropdown(self._selected_app.application_id, select_profile_id=new_p.id)
+                self._populate_profiles_dropdown(
+                    self._selected_app.application_id, select_profile_id=new_p.id, keep_edits=True
+                )
                 self._show_toast(_("Profile '{name}' created.").format(name=name))
             except (CorruptedProfileRepositoryError, ProfileLockError) as e:
                 self._show_toast(str(e))
@@ -1459,9 +1478,12 @@ class MainWindow(Adw.ApplicationWindow):
             return
 
         self._profile_popover.popdown()
+        self._finish_dpi_edit()  # Reloading the dropdown would discard a typed DPI
         try:
             self._profile_manager.set_default_profile(self._selected_app.application_id, self._current_profile.id)
-            self._populate_profiles_dropdown(self._selected_app.application_id, select_profile_id=self._current_profile.id)
+            self._populate_profiles_dropdown(
+                self._selected_app.application_id, select_profile_id=self._current_profile.id, keep_edits=True
+            )
             self._show_toast(_("'{name}' marked as default ⭐").format(name=self._current_profile.name))
         except (CorruptedProfileRepositoryError, ProfileLockError) as e:
             self._show_toast(str(e))
@@ -1477,7 +1499,9 @@ class MainWindow(Adw.ApplicationWindow):
                 self._current_profile,
                 f"{self._current_profile.name} (Copia)",
             )
-            self._populate_profiles_dropdown(self._selected_app.application_id, select_profile_id=cloned.id)
+            self._populate_profiles_dropdown(
+                self._selected_app.application_id, select_profile_id=cloned.id, keep_edits=True
+            )
             self._show_toast(_("Duplicated profile: '{name}'").format(name=cloned.name))
         except (CorruptedProfileRepositoryError, ProfileLockError) as e:
             self._show_toast(str(e))
