@@ -308,7 +308,7 @@ def create_parser():
     parser.add_argument(
         "--version",
         action="version",
-        version="g502 1.0.8",
+        version="g502 1.0.9",
     )
     parser.add_argument(
         "--lang",
