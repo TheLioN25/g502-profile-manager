@@ -362,12 +362,12 @@ TRANSLATIONS_ES: dict[str, str] = {
     "Game": "Juego",
     "System": "Sistema",
 
-    # Selector de Acento Stark Tech, Colores Rápidos y Errores de Repositorio
+    # Selector de Acento Neon Armor, Colores Rápidos y Errores de Repositorio
     "Interface / Energy Accent": "Acento de Interfaz / Energía",
-    "🔴 Iron Man Crimson": "🔴 Carmesí Iron Man",
-    "🌐 J.A.R.V.I.S. Cyan": "🌐 Cian J.A.R.V.I.S.",
-    "Energy accent: Iron Man Crimson": "Acento de energía: Carmesí Iron Man",
-    "Energy accent: J.A.R.V.I.S. Cyan": "Acento de energía: Cian J.A.R.V.I.S.",
+    "🔴 Crimson": "🔴 Carmesí",
+    "🌐 Cyan": "🌐 Cian",
+    "Energy accent: Crimson": "Acento de energía: Carmesí",
+    "Energy accent: Cyan": "Acento de energía: Cian",
     "Profiles file corrupted. Read-only mode enabled.": "Archivo de perfiles corrupto. Modo de solo lectura activado.",
     "Profiles file corrupted. Read-only mode enabled. Backup at: {path}": "Archivo de perfiles corrupto. Modo de solo lectura activado. Respaldo en: {path}",
     "Could not save notification preference.": "No se pudo guardar la preferencia de notificaciones.",

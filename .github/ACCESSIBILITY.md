@@ -6,7 +6,7 @@
 
 - **Keyboard Navigation:** Standard GTK4/Libadwaita focus order, `Tab` navigation, and dialog shortcuts (`Esc` to close, `Enter` to confirm) are supported across the main window and action/profile dialogs.
 - **Descriptive Labels & Tooltips:** Interactive buttons, hardware status indicators, and color swatches include descriptive labels or `tooltip_text`.
-- **Visual Contrast:** Both Stark Tech accent themes (Crimson and Cyan) are designed over high-contrast dark surfaces (`Adwaita` dark).
+- **Visual Contrast:** Both Neon Armor accent themes (Crimson and Cyan) are designed over high-contrast dark surfaces (`Adwaita` dark).
 
 ## Known Limitations
 

@@ -16,7 +16,7 @@ Un administrador de perfiles para ratones Logitech G502 en Linux que cambia la c
 Configuras los botones, las macros, los niveles de DPI y las zonas de iluminación LED en un editor gráfico, y la aplicación los graba en el ratón mediante [`ratbagctl`](https://github.com/libratbag/libratbag) (`libratbag`). Cuando se inicia un juego o una aplicación, carga el perfil que creaste para él.
 
 <p align="center">
-  <img src="docs/images/01_main_window.png?v=1.0.0" alt="Logitech G502 Family Profile Manager - Interfaz GTK4 Stark Tech" width="850" />
+  <img src="docs/images/01_main_window.png?v=1.0.0" alt="Logitech G502 Family Profile Manager - Interfaz GTK4 Neon Armor" width="850" />
 </p>
 
 ## ¿Cómo instalo el software de Logitech en Linux?
@@ -34,16 +34,16 @@ El software oficial no funciona en Linux. Para usar esta alternativa:
 | :---: | :---: |
 | <img src="docs/images/02_multi_profiles.png?v=1.0.0" alt="Soporte Multi-Perfil" width="400" /> | <img src="docs/images/03_profile_options.png?v=1.0.0" alt="Gestión de Perfiles" width="400" /> |
 | *Un perfil para cada especialización, rol o personaje.* | *Marca un perfil con ⭐ para que sea el que se carga al abrir el juego.* |
-| Selector de acciones y teclas libres | Selector de color de acento (tema Stark Tech) |
+| Selector de acciones y teclas libres | Selector de color de acento (tema Neon Armor) |
 | <img src="docs/images/04_action_assignment.png?v=1.0.0" alt="Selector de Acciones y Mapeo de Teclas" width="400" /> | <img src="docs/images/05_energy_accents.png?v=1.0.0" alt="Selector de Acento de Energía Dual" width="400" /> |
-| *Elige una acción por categoría (Combate, Habilidades, Macros) o asigna una tecla directamente.* | *Cambia el color de acento entre Carmesí Iron Man y Cian J.A.R.V.I.S.* |
+| *Elige una acción por categoría (Combate, Habilidades, Macros) o asigna una tecla directamente.* | *Cambia el color de acento entre Carmesí y Cian.* |
 
 ## Características
 
 ### Interfaz (GTK4 + Libadwaita)
 
-* Un tema oscuro "Stark Tech" con paneles metálicos azul zafiro, bordes luminosos, paneles de acciones en 3D y un brillo suave al pasar el ratón.
-* Dos colores de acento, Carmesí Iron Man y Cian J.A.R.V.I.S. Tu elección se guarda en disco (`settings.theme_accent`).
+* Un tema oscuro "Neon Armor" con paneles metálicos azul zafiro, bordes luminosos, paneles de acciones en 3D y un brillo suave al pasar el ratón.
+* Dos colores de acento, Carmesí y Cian. Tu elección se guarda en disco (`settings.theme_accent`).
 * La fuente Plus Jakarta Sans, con la del sistema como alternativa, y títulos alineados con sus iconos.
 * Una barra lateral con un divisor que puedes arrastrar (`Gtk.Paned`) para repartir el espacio entre los perfiles configurados y el catálogo de aplicaciones.
 * Un icono con borde carmesí, en todas las resoluciones XDG y pixmap.

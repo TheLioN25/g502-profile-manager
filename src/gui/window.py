@@ -153,7 +153,7 @@ class MainWindow(Adw.ApplicationWindow):
         self._button_pref_groups: list[tuple[Adw.PreferencesGroup, str]] = []
         self._button_row_widgets: dict[str, tuple[Adw.ActionRow, Gtk.Label, Gtk.Button, str]] = {}
 
-        # Initialize UI accent (Iron Man Crimson / J.A.R.V.I.S. Cyan)
+        # Initialize UI accent (Crimson / Cyan)
         self._current_theme_accent: str = "crimson"
         if hasattr(self._profile_manager, "get_theme_accent"):
             self._current_theme_accent = self._profile_manager.get_theme_accent()
@@ -401,7 +401,7 @@ class MainWindow(Adw.ApplicationWindow):
         self._lang_popover.set_child(lang_box)
         self._lang_menu_btn.set_popover(self._lang_popover)
 
-        # Theme / UI Accent selector (Iron Man Crimson / J.A.R.V.I.S. Cyan)
+        # Theme / UI Accent selector (Crimson / Cyan)
         self._theme_menu_btn = Gtk.MenuButton(
             icon_name="color-select-symbolic",
             tooltip_text=_('Interface / Energy Accent'),
@@ -413,12 +413,12 @@ class MainWindow(Adw.ApplicationWindow):
         theme_box.set_margin_start(6)
         theme_box.set_margin_end(6)
 
-        crimson_btn = Gtk.Button(label=_('🔴 Iron Man Crimson'))
+        crimson_btn = Gtk.Button(label=_('🔴 Crimson'))
         crimson_btn.add_css_class("flat")
         crimson_btn.connect("clicked", lambda _: self._on_change_theme_accent("crimson"))
         theme_box.append(crimson_btn)
 
-        cyan_btn = Gtk.Button(label=_('🌐 J.A.R.V.I.S. Cyan'))
+        cyan_btn = Gtk.Button(label=_('🌐 Cyan'))
         cyan_btn.add_css_class("flat")
         cyan_btn.connect("clicked", lambda _: self._on_change_theme_accent("cyan"))
         theme_box.append(cyan_btn)
@@ -1817,11 +1817,11 @@ class MainWindow(Adw.ApplicationWindow):
         if clean_accent == "cyan":
             self.remove_css_class("theme-crimson")
             self.add_css_class("theme-cyan")
-            self._show_toast(_('Energy accent: J.A.R.V.I.S. Cyan'))
+            self._show_toast(_('Energy accent: Cyan'))
         else:
             self.remove_css_class("theme-cyan")
             self.add_css_class("theme-crimson")
-            self._show_toast(_('Energy accent: Iron Man Crimson'))
+            self._show_toast(_('Energy accent: Crimson'))
 
         if hasattr(self._profile_manager, "set_theme_accent"):
             try:
