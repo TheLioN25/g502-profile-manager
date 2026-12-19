@@ -83,7 +83,7 @@ QUICK_DPIS = [1500, 2500, 3800, 5000, 7000, 8500, 9000, 15000]
 
 class MainWindow(Adw.ApplicationWindow):
     """
-    Main profile configuration window for the Logitech G502 HERO mouse.
+    Main profile configuration window for the Logitech G502 mouse family.
     """
 
     def __init__(

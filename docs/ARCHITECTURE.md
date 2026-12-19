@@ -259,7 +259,7 @@ The solution strictly enforces the Clean Architecture dependency rule: **source 
   Selected **`systemd --user`** with unit `g502-profile-manager.service`.
 * **Rationale:**  
   - Zero superuser (`sudo`) privileges required for daily installation or execution.
-  - Automatic restart on failure (`Restart=on-failure`, `RestartSec=3s`).
+  - Automatic restart on failure (`Restart=on-failure`, `RestartSec=5s`).
   - Native integration with `journalctl --user` for log inspection.
   - GUI and CLI can query and toggle service state via standard `systemctl --user` commands.
 * **Consequences:**  
@@ -350,7 +350,7 @@ The solution strictly enforces the Clean Architecture dependency rule: **source 
   3. **Full Coverage:** Internationalization spans the main window, modal dialogs, feedback banner, Cairo vector diagrams, D-Bus tray indicator (StatusNotifierItem), and CLI commands (`src/cli.py`), with `--lang` to force session language.
 * **Consequences:**  
   - *Positive:* Immediate international accessibility for English-speaking users; full decoupling between hardware/profile data and user preferences; zero extra runtime binary dependencies.
-  - *Negative:* Requires keeping the `TRANSLATIONS_EN` catalog synchronized when adding new UI strings.
+  - *Negative:* Requires keeping the `TRANSLATIONS_ES` catalog synchronized when adding new UI strings.
 
 ---
 
