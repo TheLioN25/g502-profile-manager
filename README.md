@@ -16,7 +16,7 @@ A profile manager for Logitech G502 mice on Linux that switches the mouse config
 You set up buttons, macros, DPI levels and LIGHTSYNC RGB lighting in a graphical editor, and the app writes them to the mouse through [`ratbagctl`](https://github.com/libratbag/libratbag) (`libratbag`). When a game or application starts, the app applies the profile you made for it.
 
 <p align="center">
-  <img src="docs/images/01_main_window.png?v=1.0.0" alt="Logitech G502 Family Profile Manager - GTK4 Stark Tech Interface" width="850" />
+  <img src="docs/images/01_main_window.png?v=1.0.0" alt="Logitech G502 Family Profile Manager - GTK4 Neon Armor Interface" width="850" />
 </p>
 
 ## How do I install Logitech's software on Linux?
@@ -34,16 +34,16 @@ The official software doesn't run on Linux. To set up this alternative instead:
 | :---: | :---: |
 | <img src="docs/images/02_multi_profiles.png?v=1.0.0" alt="Multi-Profile Support" width="400" /> | <img src="docs/images/03_profile_options.png?v=1.0.0" alt="Profile Management" width="400" /> |
 | *One profile for each build, character or role.* | *Mark a profile with ⭐ to make it the one that loads when the game starts.* |
-| Action picker and custom keys | Accent color switcher (Stark Tech theme) |
+| Action picker and custom keys | Accent color switcher (Neon Armor theme) |
 | <img src="docs/images/04_action_assignment.png?v=1.0.0" alt="Action Picker & Key Mapping" width="400" /> | <img src="docs/images/05_energy_accents.png?v=1.0.0" alt="Dual Energy Accent Switcher" width="400" /> |
-| *Pick an action by category (Combat, Skills, Macros) or bind a key directly.* | *Switch the accent color between Iron Man Crimson and J.A.R.V.I.S. Cyan.* |
+| *Pick an action by category (Combat, Skills, Macros) or bind a key directly.* | *Switch the accent color between Crimson and Cyan.* |
 
 ## Features
 
 ### Interface (GTK4 + Libadwaita)
 
-* A dark "Stark Tech" theme with blue metallic panels, glowing edges, 3D action panels and a glow when you hover over them.
-* Two accent colors, Iron Man Crimson and J.A.R.V.I.S. Cyan. Your choice is saved to disk (`settings.theme_accent`).
+* A dark "Neon Armor" theme with blue metallic panels, glowing edges, 3D action panels and a glow when you hover over them.
+* Two accent colors, Crimson and Cyan. Your choice is saved to disk (`settings.theme_accent`).
 * The Plus Jakarta Sans font, with the system font as a fallback, and aligned section headers.
 * A two-part sidebar: configured game profiles on top and installed applications below, with a divider you can drag (`Gtk.Paned`).
 * An app icon with a crimson border, in every standard XDG and pixmap size.

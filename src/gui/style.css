@@ -1,5 +1,5 @@
 /* Modern styles for G502 Profile Manager (GTK4 + Libadwaita) */
-/* Theme: Stark Tech / Iron Man & Sapphire Blue (v1.0.0) */
+/* Theme: Neon Armor / Crimson & Sapphire Blue (v1.0.0) */
 
 :root {
     --accent-cyan: #00e5ff;
@@ -16,14 +16,14 @@
     --header-blue-mid: #0a1f44;
     --header-blue-bot: #050e20;
 
-    /* Energy Accent 1: Iron Man Crimson (Default) */
+    /* Energy Accent 1: Crimson (Default) */
     --energy-laser-core: #ff6b8b;
     --energy-laser: #e11d48;
     --energy-laser-glow: rgba(225, 29, 72, 0.3);
     --energy-laser-hover-glow: rgba(255, 77, 109, 0.75);
 }
 
-/* Energy Accent Palette 1: Iron Man Crimson (Default / Explicit Class) */
+/* Energy Accent Palette 1: Crimson (Default / Explicit Class) */
 window,
 window.theme-crimson {
     font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
@@ -33,7 +33,7 @@ window.theme-crimson {
     --energy-laser-hover-glow: rgba(255, 77, 109, 0.75);
 }
 
-/* Energy Accent Palette 2: J.A.R.V.I.S. Cyan (Cyberpunk Neon) */
+/* Energy Accent Palette 2: Cyan (Cyberpunk Neon) */
 window.theme-cyan {
     font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
     --energy-laser-core: #a5f3fc;
@@ -233,7 +233,7 @@ actionrow button:active,
     font-size: 0.85rem;
 }
 
-/* Assigned Action Chip (Neon Sapphire Reactor) */
+/* Assigned Action Chip (Neon Sapphire) */
 .action-chip {
     background: rgba(0, 200, 255, 0.12);
     color: #00f0ff;
