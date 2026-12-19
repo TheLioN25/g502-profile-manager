@@ -1174,6 +1174,14 @@ class MainWindow(Adw.ApplicationWindow):
         upper = self._dpi_adjustment.get_upper()
         return [dpi for dpi in self._supported_dpis if dpi <= upper]
 
+    def _dpi_on_mouse(self, profile: Profile) -> int:
+        """DPI the engine sent for this profile in auto mode, or the one the mouse would use."""
+        if self._automation_engine and self._auto_switch.get_active():
+            sent_dpi = self._automation_engine.sent_dpi(profile.id)
+            if sent_dpi is not None:
+                return sent_dpi
+        return nearest_supported_dpi(min(profile.dpi.dpi, int(self._dpi_adjustment.get_upper())), self._usable_dpis())
+
     def _set_supported_dpi(self, requested: int) -> None:
         """Sets the closest DPI the connected mouse accepts, telling the user if it differs."""
         lower, upper = self._dpi_adjustment.get_lower(), self._dpi_adjustment.get_upper()
@@ -1718,7 +1726,10 @@ class MainWindow(Adw.ApplicationWindow):
             return
         self._mouse_status_shown = ticket
         self._battery_level = status[3] if status is not None else None  # None without a mouse
-        self._sync_tray()
+        self._update_mouse_view(status)
+        self._sync_tray()  # Last: its DPI depends on the model and the DPI list just read
+
+    def _update_mouse_view(self, status: MouseStatus | None) -> None:
         if status is None:
             self._mouse_status_label.set_text(_('○ ratbagd not available'))
             self._mouse_status_label.remove_css_class("mouse-status-connected")
@@ -2073,7 +2084,7 @@ class MainWindow(Adw.ApplicationWindow):
         if self._is_closing:
             return False
         self.select_application_by_id(profile.application_id, profile.id)
-        self._window_title.set_subtitle(f"⚡ Auto: {app_name} ({profile.name} · {profile.dpi.dpi} DPI)")
+        self._window_title.set_subtitle(f"⚡ Auto: {app_name} ({profile.name} · {self._dpi_on_mouse(profile)} DPI)")
         self._sync_tray()
         self._refresh_mouse_status_in_background()  # Re-read off the main thread so the tray battery updates on each switch
         return False
@@ -2105,7 +2116,7 @@ class MainWindow(Adw.ApplicationWindow):
             return
         prof_name = self._current_profile.name if self._current_profile else _('Desktop')
         app_name = _(self._selected_app.name) if self._selected_app and self._selected_app.application_id == "desktop:general" else (self._selected_app.name if self._selected_app else _('System'))
-        dpi = self._current_profile.dpi.dpi if self._current_profile else 1200
+        dpi = self._dpi_on_mouse(self._current_profile) if self._current_profile else 1200
         auto_active = self._auto_switch.get_active() if hasattr(self, "_auto_switch") else False
         # No mouse query here: this runs on the main thread, so it reuses the last read
         self._tray.update_status(

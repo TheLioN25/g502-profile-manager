@@ -29,6 +29,10 @@ class DummyDeviceAdapter:
         self.device_id = "test-g502"
         self.applied_profiles: list[Profile] = []
         self.switched_slots: list[int] = []
+        self.sent_dpi: int | None = None  # What the sensor accepts, if not the saved DPI
+
+    def get_applied_dpi(self, device: str) -> int | None:
+        return self.sent_dpi or self.applied_profiles[-1].dpi.dpi
 
     def find_device(self, target_name: str = "Logitech G502 HERO Gaming Mouse") -> str | None:
         return self.device_id
@@ -101,6 +105,14 @@ class TestAutomationEngine(unittest.TestCase):
         self.engine.initialize()
         self.engine.restore_desktop()
         self.assertIn(0, self.adapter.switched_slots)
+
+    def test_restoring_only_the_slot_reports_no_dpi(self):
+        notifier = MagicMock(spec=DesktopNotificationAdapter)
+        notifier.enabled = True
+        self.engine._notification_adapter = notifier
+        self.engine.initialize()
+        self.assertTrue(self.engine.restore_desktop())
+        notifier.notify_desktop_restored.assert_called_once_with(dpi=None)
 
     def test_restore_desktop_with_desktop_profile(self):
         self.engine.initialize()
@@ -333,6 +345,44 @@ class TestAutomationEngine(unittest.TestCase):
         self.assertTrue(engine.restore_desktop())
         self.assertEqual(len(notifications), 1)
         self.assertIsNone(engine._current_profile_id)
+
+    def test_log_and_notifications_show_the_dpi_sent_to_the_mouse(self):
+        from adapters.application_resolver import ActiveApplication
+
+        self.adapter.sent_dpi = 21000
+        self.manager.set_profile_dpi(self.wf_profile.id, 21126)
+        desk = self.manager.create_profile(name="Desk", application_id="desktop:general", dpi=21126)
+        notifier = MagicMock(spec=DesktopNotificationAdapter)
+        notifier.enabled = True
+        engine = AutomationEngine(
+            discovery_adapter=EmptyDiscoveryAdapter(),
+            profile_manager=self.manager,
+            device_adapter=self.adapter,
+            notification_adapter=notifier,
+            logger=self.logs.append,
+        )
+        engine.initialize()
+        game = ActiveApplication(
+            name="Warframe",
+            application_id="steam:230410",
+            source="steam",
+            executable="Warframe.x64.exe",
+            desktop_files=(),
+            process_ids=(1234,),
+            ambiguous=False,
+        )
+        with patch("engine.discover_processes", return_value=[]), \
+             patch("engine.combine_active_applications", return_value=[game]):
+            engine.step()
+        self.assertEqual(notifier.notify_profile_switched.call_args.kwargs["dpi"], 21000)
+        self.assertTrue(any("21000 DPI" in log for log in self.logs))
+        self.assertFalse(any("21126" in log for log in self.logs))
+        self.assertEqual(engine.sent_dpi(self.wf_profile.id), 21000)
+
+        self.assertTrue(engine.restore_desktop())
+        notifier.notify_desktop_restored.assert_called_once_with(dpi=21000)
+        self.assertEqual(engine.sent_dpi(desk.id), 21000)
+        self.assertIsNone(engine.sent_dpi(self.wf_profile.id))  # No longer on the mouse
 
     def test_engine_anti_flapping_transition_holds_profile_during_grace_period(self):
         engine = AutomationEngine(

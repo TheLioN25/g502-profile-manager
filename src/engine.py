@@ -105,6 +105,7 @@ class AutomationEngine:
         self._battery_level: int | None = None
         self._current_profile_id: str | None = None
         self._current_profile_signature: tuple | None = None
+        self._sent_profile_id: str | None = None  # Last profile written, desktop included
         self._desktop_entries_cache = None
         self._tick_counter: int = 0
         self._apply_failures: int = 0
@@ -146,6 +147,12 @@ class AutomationEngine:
     def current_profile_id(self) -> str | None:
         """ID of the domain profile currently applied to the mouse, or None when on desktop."""
         return self._current_profile_id
+
+    def sent_dpi(self, profile_id: str) -> int | None:
+        """DPI the mouse received, or None if the profile isn't the last one the engine applied."""
+        if not self._device_id or profile_id != self._sent_profile_id:
+            return None
+        return self._device_adapter.get_applied_dpi(self._device_id)
 
     @property
     def device_variant(self) -> DeviceVariant:
@@ -359,7 +366,7 @@ class AutomationEngine:
             if needs_apply and self._should_attempt(target_profile.id):
                 if is_new_profile:
                     self._log(f"\n[ACTIVE] Detected: {detected_app_name} ({target_profile.application_id})")
-                    self._log(f"         Applying profile: '{target_profile.name}' | DPI: {target_profile.dpi.dpi} | LED: {target_profile.led_color or 'N/A'}")
+                    self._log(f"         Applying profile: '{target_profile.name}' | LED: {target_profile.led_color or 'N/A'}")
                 else:
                     self._log(f"         [DRIFT] Physical slot drifted (slot {current_slot}). Restoring slot 0...")
 
@@ -369,14 +376,16 @@ class AutomationEngine:
                 if success:
                     self._reset_apply_backoff()
                     if is_new_profile:
-                        self._log("         Profile applied to mouse successfully.")
+                        self._sent_profile_id = target_profile.id
+                        sent_dpi = self.sent_dpi(target_profile.id)
+                        self._log(f"         Profile applied to mouse successfully ({sent_dpi} DPI).")
                         self._current_profile_id = target_profile.id
                         self._current_profile_signature = signature
                         if self._notification_adapter and self._notification_adapter.enabled:
                             self._notification_adapter.notify_profile_switched(
                                 app_name=detected_app_name,
                                 profile_name=target_profile.name,
-                                dpi=target_profile.dpi.dpi,
+                                dpi=sent_dpi,
                                 led_color=target_profile.led_color,
                             )
                         if self._on_profile_applied:
@@ -475,11 +484,9 @@ class AutomationEngine:
             return False
 
         desktop_prof = self._profile_manager.get_active_profile_for_application("desktop:general")
-        dpi_val: int | None = None
         if desktop_prof is not None:
             restored = self._apply_profile_to_device(desktop_prof, diff_only=True, force_slot_switch=True)
             label = "'desktop:general'"
-            dpi_val = desktop_prof.dpi.dpi
         else:
             restored = self._device_adapter.switch_profile_slot(self._device_id, self._desktop_profile_slot)
             label = f"slot {self._desktop_profile_slot}"
@@ -492,9 +499,12 @@ class AutomationEngine:
         self._log(f"       Desktop profile ({label}) restored.")
         self._current_profile_id = None
         self._current_profile_signature = None
+        self._sent_profile_id = desktop_prof.id if desktop_prof is not None else None
         self._profile_release_grace_until = 0.0
         if self._notification_adapter and self._notification_adapter.enabled:
-            self._notification_adapter.notify_desktop_restored(dpi=dpi_val)
+            self._notification_adapter.notify_desktop_restored(
+                dpi=self.sent_dpi(desktop_prof.id) if desktop_prof is not None else None
+            )
         if self._on_desktop_restored:
             self._on_desktop_restored()
         return True
