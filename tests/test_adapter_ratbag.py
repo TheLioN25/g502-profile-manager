@@ -949,6 +949,37 @@ class TestSupportedDpi(unittest.TestCase):
                 self.assertTrue(adapter.apply_profile("mouse", profile, slot=0, diff_only=True, force_slot_switch=True))
                 self.assertEqual(mock_save.call_count, 1)
 
+    def test_slot_methods_wait_for_state_lock_before_mutating_cache(self):
+        import threading
+        import time
+
+        runner_called = threading.Event()
+
+        def runner(cmd: list[str]) -> subprocess.CompletedProcess:
+            runner_called.set()
+            return subprocess.CompletedProcess(cmd, returncode=0, stdout="2", stderr="")
+
+        adapter = RatbagDeviceAdapter(state_cache_file=None, command_runner=runner)
+
+        with adapter._state_lock:
+            t_get = threading.Thread(target=adapter.get_active_profile_slot, args=("dev-lock",))
+            t_get.start()
+            self.assertTrue(runner_called.wait(timeout=1.0))
+            time.sleep(0.05)
+            self.assertNotIn("dev-lock", adapter._device_state_cache)
+        t_get.join(timeout=1.0)
+        self.assertEqual(adapter._device_state_cache["dev-lock"]["active_slot"], 2)
+
+        runner_called.clear()
+        with adapter._state_lock:
+            t_set = threading.Thread(target=adapter.switch_profile_slot, args=("dev-lock", 4))
+            t_set.start()
+            self.assertTrue(runner_called.wait(timeout=1.0))
+            time.sleep(0.05)
+            self.assertEqual(adapter._device_state_cache["dev-lock"]["active_slot"], 2)
+        t_set.join(timeout=1.0)
+        self.assertEqual(adapter._device_state_cache["dev-lock"]["active_slot"], 4)
+
 
 if __name__ == "__main__":
     unittest.main()
