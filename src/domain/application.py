@@ -29,7 +29,7 @@ class Action:
     binding_value: str = ""
     category: str = "General"
 
-    def __post_init__(self):
+    def __post_init__(self) -> None:
         if not isinstance(self.action_id, str) or not self.action_id.strip():
             raise ValueError("action_id cannot be empty.")
         if not isinstance(self.name, str) or not self.name.strip():
@@ -76,7 +76,7 @@ class Application:
         name: str,
         actions: Iterable[Action] | None = None,
         is_game: bool = False,
-    ):
+    ) -> None:
         if not isinstance(application_id, str) or not application_id.strip():
             raise ValueError("application_id cannot be empty.")
         if not isinstance(name, str) or not name.strip():

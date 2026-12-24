@@ -209,7 +209,7 @@ class TrayIndicator:
         if self._bus and self._registration_id:
             try:
                 self._bus.unregister_object(self._registration_id)
-            except Exception:
-                pass
+            except Exception as exc:
+                logger.debug("Failed to unregister TrayIndicator D-Bus object: %s", exc)
             self._registration_id = None
             self._is_registered = False

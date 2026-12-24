@@ -241,7 +241,7 @@ class RatbagDeviceAdapter:
         self,
         command_runner: Callable[[list[str]], subprocess.CompletedProcess] = default_command_runner,
         state_cache_file: Path | str | None = DEFAULT_HARDWARE_STATE_FILE,
-    ):
+    ) -> None:
         self._runner = command_runner
         self._battery_cache: dict[str, tuple[float, int | None]] = {}
         self._device_state_cache: dict[str, dict] = {}

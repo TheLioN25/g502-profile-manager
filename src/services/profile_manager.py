@@ -19,7 +19,7 @@ class ProfileManager:
     active/default profile selection for each usage context.
     """
 
-    def __init__(self, repository: ProfileRepository):
+    def __init__(self, repository: ProfileRepository) -> None:
         self._repository = repository
 
     @property

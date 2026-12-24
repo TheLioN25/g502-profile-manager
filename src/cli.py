@@ -6,8 +6,11 @@ Unified command-line interface (CLI) for G502 Profile Manager.
 from __future__ import annotations
 
 import argparse
+import logging
 from pathlib import Path
 import sys
+
+logger = logging.getLogger("g502.cli")
 
 # Ensure relative imports resolve correctly
 current_dir = Path(__file__).resolve().parent
@@ -18,16 +21,21 @@ from adapters import (
     ApplicationDiscoveryAdapter,
     RatbagDeviceAdapter,
     normalize_key_to_input_code,
-    populate_application_actions,
 )
 from domain import Action, Button, DpiConfiguration
 from engine import AutomationEngine
 from services import ActionCatalogService, ProfileManager
 from storage import CorruptedProfileRepositoryError, JsonProfileRepository, ProfileLockError
-from i18n import _, get_language, set_language
+from i18n import _, set_language
 
 
-def get_services():
+def get_services() -> tuple[
+    JsonProfileRepository,
+    ProfileManager,
+    ApplicationDiscoveryAdapter,
+    RatbagDeviceAdapter,
+    ActionCatalogService,
+]:
     repo = JsonProfileRepository()
     manager = ProfileManager(repo)
     discovery = ApplicationDiscoveryAdapter()
@@ -36,7 +44,7 @@ def get_services():
     return repo, manager, discovery, adapter, catalog
 
 
-def cmd_list(args):
+def cmd_list(args: argparse.Namespace) -> int:
     _repo, manager, discovery, _ad, catalog = get_services()
 
     print("\nDiscovering installed applications...")
@@ -51,7 +59,7 @@ def cmd_list(args):
         print()
 
 
-def cmd_profiles(args):
+def cmd_profiles(args: argparse.Namespace) -> int:
     repo, _mgr, _disc, _ad, _cat = get_services()
     profiles = repo.list_all()
 
@@ -76,7 +84,7 @@ def cmd_profiles(args):
         print()
 
 
-def cmd_create(args):
+def cmd_create(args: argparse.Namespace) -> int:
     _repo, manager, _disc, _ad, catalog = get_services()
 
     dpi_config = DpiConfiguration(dpi=args.dpi, shift_dpi=args.shift_dpi)
@@ -103,7 +111,7 @@ def cmd_create(args):
     return 0
 
 
-def cmd_presets(args):
+def cmd_presets(args: argparse.Namespace) -> int:
     _repo, _mgr, discovery, _ad, catalog = get_services()
 
     # Sync catalog on the fly with installed Steam and Epic Games apps
@@ -143,7 +151,7 @@ def cmd_presets(args):
     print()
 
 
-def cmd_add_action(args):
+def cmd_add_action(args: argparse.Namespace) -> int:
     _repo, _mgr, _disc, _ad, catalog = get_services()
 
     if getattr(args, 'type', None) == 'key':
@@ -179,7 +187,7 @@ def cmd_add_action(args):
         return 1
 
 
-def cmd_assign(args):
+def cmd_assign(args: argparse.Namespace) -> int:
     repo, manager, _disc, _ad, catalog = get_services()
     profile = manager.get_profile(args.profile_id)
     if not profile:
@@ -221,7 +229,7 @@ def cmd_assign(args):
     return 0
 
 
-def cmd_reset(args):
+def cmd_reset(args: argparse.Namespace) -> int:
     repo, manager, *_rest = get_services()
     profile = manager.get_profile(args.profile_id)
     if not profile:
@@ -237,7 +245,7 @@ def cmd_reset(args):
     return 0
 
 
-def cmd_run(args):
+def cmd_run(args: argparse.Namespace) -> int:
     import logging
     log_level = logging.DEBUG if getattr(args, "verbose", False) else logging.INFO
     logging.basicConfig(
@@ -256,7 +264,7 @@ def cmd_run(args):
     engine.run()
 
 
-def cmd_export(args):
+def cmd_export(args: argparse.Namespace) -> int:
     _repo, manager, *_rest = get_services()
     from datetime import datetime
 
@@ -276,7 +284,7 @@ def cmd_export(args):
         return 1
 
 
-def cmd_import(args):
+def cmd_import(args: argparse.Namespace) -> int:
     _repo, manager, *_rest = get_services()
     src_path = Path(args.file)
 
@@ -299,7 +307,7 @@ def cmd_import(args):
         return 1
 
 
-def create_parser():
+def create_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="g502",
         description="Automatic and manual profile manager for Logitech G502 family mice.",
@@ -398,8 +406,8 @@ def create_parser():
     return parser
 
 
-def cmd_status(args):
-    repo, manager, discovery, adapter, _cat = get_services()
+def cmd_status(args: argparse.Namespace) -> int:
+    repo, _manager, _discovery, adapter, _cat = get_services()
     device = adapter.find_device()
     print("\n=========================================")
     print(f"      G502 Profile Manager - {_('Status')}      ")
@@ -422,13 +430,13 @@ def cmd_status(args):
     print("=========================================\n")
 
 
-def cmd_gui(args):
+def cmd_gui(args: argparse.Namespace) -> int:
     try:
         from gi.repository import GLib
         GLib.set_prgname("io.github.thelion.G502ProfileManager")
         GLib.set_application_name("G502 Profile Manager")
-    except Exception:
-        pass
+    except Exception as exc:
+        logger.debug("Could not set GLib prgname/application_name: %s", exc)
     try:
         from gui.app import G502Application
         app = G502Application()
@@ -439,7 +447,7 @@ def cmd_gui(args):
         return 1
 
 
-def cmd_install_desktop(args):
+def cmd_install_desktop(args: argparse.Namespace) -> int:
     import shutil
     import subprocess
 
@@ -501,8 +509,8 @@ def cmd_install_desktop(args):
                 rect.x, rect.y, rect.width, rect.height = 0, 0, sz, sz
                 handle.render_document(ctx, rect)
                 surf.write_to_png(str(sz_dest))
-            except Exception:
-                pass
+            except Exception as exc:
+                logger.debug("Could not rasterize %sx%s SVG icon: %s", sz, sz, exc)
 
     desktop_content = f"""[Desktop Entry]
 Name=G502 Profile Manager
@@ -537,7 +545,7 @@ StartupWMClass=io.github.thelion.G502ProfileManager
     print("  You can now search for 'G502 Profile Manager' in the KDE Plasma menu or KRunner.\n")
 
 
-def cmd_uninstall_desktop(args):
+def cmd_uninstall_desktop(args: argparse.Namespace) -> int:
     import subprocess
 
     desktop_file = Path.home() / ".local/share/applications/io.github.thelion.G502ProfileManager.desktop"
@@ -595,7 +603,7 @@ def cmd_uninstall_desktop(args):
         print("\nNo installed desktop entries or icons found.\n")
 
 
-def cmd_install_service(args):
+def cmd_install_service(args: argparse.Namespace) -> int:
     import shutil
     import subprocess
 
@@ -651,7 +659,7 @@ WantedBy=default.target
     print("  - Stop service:   systemctl --user stop g502-profile-manager.service\n")
 
 
-def cmd_uninstall_service(args):
+def cmd_uninstall_service(args: argparse.Namespace) -> int:
     import subprocess
 
     service_file = Path.home() / ".config/systemd/user/g502-profile-manager.service"
@@ -675,13 +683,13 @@ def cmd_uninstall_service(args):
         print("\nNo installed service file found.\n")
 
 
-def cmd_service_status(args):
+def cmd_service_status(args: argparse.Namespace) -> int:
     import subprocess
 
     return subprocess.run(["systemctl", "--user", "status", "g502-profile-manager.service"]).returncode
 
 
-def cmd_install_bin(args):
+def cmd_install_bin(args: argparse.Namespace) -> int:
     import subprocess
     repo_root = Path(__file__).resolve().parent.parent
     script = repo_root / "scripts" / "install-bin.sh"
@@ -689,7 +697,7 @@ def cmd_install_bin(args):
         subprocess.run([str(script)], check=False)
 
 
-def cmd_uninstall_bin(args):
+def cmd_uninstall_bin(args: argparse.Namespace) -> int:
     import subprocess
     repo_root = Path(__file__).resolve().parent.parent
     script = repo_root / "scripts" / "uninstall-bin.sh"
@@ -722,7 +730,7 @@ COMMAND_HANDLERS = {
 }
 
 
-def main():
+def main() -> int:
     parser = create_parser()
     args = parser.parse_args()
     if getattr(args, "lang", None):

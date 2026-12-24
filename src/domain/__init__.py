@@ -1,6 +1,8 @@
 """
-Capa de Dominio de G502 Profile Manager.
+Domain layer for G502 Profile Manager.
 """
+
+from __future__ import annotations
 
 from .application import Action, Application
 from .device import (

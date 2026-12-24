@@ -4,8 +4,11 @@ Adapter for unified application discovery (Steam and .desktop entries).
 
 from __future__ import annotations
 
+import logging
 from pathlib import Path
 from typing import Callable, Iterable
+
+logger = logging.getLogger("g502.discovery")
 
 from domain import Application
 
@@ -83,9 +86,11 @@ class ApplicationDiscoveryAdapter:
         except TypeError:
             try:
                 shortcuts = shortcuts_finder()
-            except Exception:
+            except Exception as exc:
+                logger.debug("Fallback shortcuts discovery failed: %s", exc)
                 shortcuts = []
-        except Exception:
+        except Exception as exc:
+            logger.debug("Steam shortcuts discovery failed: %s", exc)
             shortcuts = []
 
         for shortcut in shortcuts:
