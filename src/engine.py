@@ -296,7 +296,7 @@ class AutomationEngine:
         processes = discover_processes()
 
         # 1. Resolve desktop applications with aliases and child binaries
-        alias_map = self._catalog_service.get_alias_map() if self._catalog_service else None
+        alias_map = self._catalog_service.get_alias_map()
         desktop_apps = resolve_active_applications(
             processes,
             self._desktop_entries_cache or [],
