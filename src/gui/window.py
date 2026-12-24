@@ -928,7 +928,7 @@ class MainWindow(Adw.ApplicationWindow):
             if select_app_id and app.application_id == select_app_id:
                 selected_row_to_activate = (row, is_configured)
 
-        self._pending_profile_id_to_select = select_profile_id
+        self._pending_profile_id_to_select = select_profile_id if selected_row_to_activate else None
         try:
             if selected_row_to_activate:
                 row, is_conf = selected_row_to_activate
@@ -2015,26 +2015,28 @@ class MainWindow(Adw.ApplicationWindow):
     def _check_systemd_service_status(self):
         if self._is_systemd_service_active():
             self._systemd_was_active = True
-            self._get_systemd_adapter().stop_async()
+            self._pending_systemd_stop = True
             self._auto_box.set_tooltip_text(_("Auto-detection active with real-time sync"))
             self._auto_box.add_css_class("auto-switch-active")
             self._auto_switch.set_active(True)
 
     def _on_auto_switch_toggled(self, switch: Gtk.Switch, _pspec):
         systemd_adapter = self._get_systemd_adapter()
-        is_svc_installed = systemd_adapter.is_installed()
+        pending_stop = getattr(self, "_pending_systemd_stop", False)
+        self._pending_systemd_stop = False
 
         if switch.get_active():
-            if is_svc_installed and self._is_systemd_service_active():
-                systemd_adapter.stop_async()
-            self._start_automation()
+            stop_systemd_first = pending_stop or (
+                systemd_adapter.is_installed() and self._is_systemd_service_active()
+            )
+            self._start_automation(stop_systemd_first=stop_systemd_first)
         else:
             self._systemd_was_active = False
             self._stop_automation()
-            if is_svc_installed and self._is_systemd_service_active():
+            if systemd_adapter.is_installed() and self._is_systemd_service_active():
                 systemd_adapter.stop_async()
 
-    def _start_automation(self):
+    def _start_automation(self, stop_systemd_first: bool = False):
         self._auto_box.add_css_class("auto-switch-active")
         if self._automation_engine is None:
             self._automation_engine = AutomationEngine(
@@ -2053,6 +2055,9 @@ class MainWindow(Adw.ApplicationWindow):
             self._automation_engine._on_desktop_restored = lambda: GLib.idle_add(self._on_auto_desktop_restored)
 
         def run_worker():
+            if stop_systemd_first:
+                self._get_systemd_adapter().stop()
+                self._ratbag_adapter.invalidate_cache()
             if self._automation_engine:
                 self._automation_engine.run()
 

@@ -421,13 +421,17 @@ class AutomationEngine:
         """Stop the monitoring loop and optionally restore the desktop profile."""
         self._external_stop_requested = True
         self._stop_event.set()
-        with self._state_lock:
-            if restore_desktop_profile:
+        if restore_desktop_profile:
+            with self._state_lock:
                 if not self.restore_desktop(force=True):
                     self._log("       WARNING: could not restore desktop profile when stopping the engine.")
-            if not self._stopped_logged:
-                self._stopped_logged = True
-                self._log("Engine stopped cleanly.")
+                if not self._stopped_logged:
+                    self._stopped_logged = True
+                    self._log("Engine stopped cleanly.")
+            return
+        if not self._stopped_logged:
+            self._stopped_logged = True
+            self._log("Engine stopped cleanly.")
 
     def reset_stop(self) -> None:
         """Clear the stop request of a previous run, before starting run() again.

@@ -668,6 +668,7 @@ class TestAutomationEngine(unittest.TestCase):
         self.assertTrue(engine._notification_adapter.enabled)
 
     def test_run_restores_desktop_on_stop_event_without_double_stop(self) -> None:
+        import signal
         logs: list[str] = []
         engine = AutomationEngine(
             discovery_adapter=EmptyDiscoveryAdapter(),
@@ -676,26 +677,65 @@ class TestAutomationEngine(unittest.TestCase):
             check_interval=0.01,
             logger=logs.append,
         )
-        # Simulates SIGTERM setting _stop_event externally
-        engine._device_id = "dummy-dev"
-        engine._sent_profile_id = "active-game-profile"
+        prev_sigterm = signal.getsignal(signal.SIGTERM)
+        try:
+            # Simulates SIGTERM setting _stop_event externally
+            engine._device_id = "dummy-dev"
+            engine._sent_profile_id = "active-game-profile"
+            with patch.object(engine, "initialize", return_value=True), patch.object(
+                engine, "step", side_effect=lambda: engine._stop_event.set()
+            ):
+                engine.run()
+
+            self.assertEqual(logs.count("Engine stopped cleanly."), 1)
+            self.assertIn(0, self.adapter.switched_slots)
+
+            # External stop() followed by run() cleanup must not log stop twice
+            logs.clear()
+            engine.reset_stop()
+            with patch.object(engine, "initialize", return_value=True), patch.object(
+                engine, "step", side_effect=lambda: engine.stop(restore_desktop_profile=False)
+            ):
+                engine.run()
+
+            self.assertEqual(logs.count("Engine stopped cleanly."), 1)
+        finally:
+            signal.signal(signal.SIGTERM, prev_sigterm)
+
+    def test_stop_without_restore_does_not_block_on_slow_step(self) -> None:
+        import threading
+        import time as _time
+
+        step_started = threading.Event()
+        release_step = threading.Event()
+        engine = AutomationEngine(
+            discovery_adapter=EmptyDiscoveryAdapter(),
+            profile_manager=self.manager,
+            device_adapter=self.adapter,
+            check_interval=0.01,
+            logger=lambda _m: None,
+        )
+
+        def slow_step() -> bool:
+            step_started.set()
+            release_step.wait(timeout=2.0)
+            return True
+
         with patch.object(engine, "initialize", return_value=True), patch.object(
-            engine, "step", side_effect=lambda: engine._stop_event.set()
+            engine, "step", side_effect=slow_step
         ):
-            engine.run()
+            t = threading.Thread(target=engine.run, daemon=True)
+            t.start()
+            self.assertTrue(step_started.wait(timeout=1.0))
 
-        self.assertEqual(logs.count("Engine stopped cleanly."), 1)
-        self.assertIn(0, self.adapter.switched_slots)
+            t0 = _time.monotonic()
+            engine.stop(restore_desktop_profile=False)
+            elapsed = _time.monotonic() - t0
 
-        # External stop() followed by run() cleanup must not log stop twice
-        logs.clear()
-        engine.reset_stop()
-        with patch.object(engine, "initialize", return_value=True), patch.object(
-            engine, "step", side_effect=lambda: engine.stop(restore_desktop_profile=False)
-        ):
-            engine.run()
+            release_step.set()
+            t.join(timeout=2.0)
 
-        self.assertEqual(logs.count("Engine stopped cleanly."), 1)
+        self.assertLess(elapsed, 0.5)
 
 
 if __name__ == "__main__":

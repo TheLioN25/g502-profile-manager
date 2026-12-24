@@ -1520,6 +1520,54 @@ class TestGuiLogic(unittest.TestCase):
 
         self.assertEqual(events, ["thread_join", "systemd_start"])
 
+    def test_systemd_handoff_stops_synchronously_and_invalidates_cache_before_run(self):
+        events: list[str] = []
+        mock_systemd = MagicMock()
+        mock_systemd.is_active.return_value = False
+        mock_systemd.is_installed.return_value = True
+        mock_systemd.stop.side_effect = lambda: events.append("systemd_stop") or True
+        self.mock_ratbag.invalidate_cache.side_effect = lambda: events.append("invalidate_cache")
+
+        mock_engine = MagicMock()
+        mock_engine.run.side_effect = lambda: events.append("engine_run")
+
+        window = MainWindow(
+            app=self.app,
+            profile_manager=self.profile_manager,
+            catalog_service=self.catalog_service,
+            discovery_adapter=self.mock_discovery,
+            ratbag_adapter=self.mock_ratbag,
+            automation_engine=mock_engine,
+            systemd_adapter=mock_systemd,
+        )
+        window._auto_switch = MagicMock()
+        mock_systemd.is_active.return_value = True
+
+        window._check_systemd_service_status()
+        mock_systemd.stop_async.assert_not_called()
+
+        window._auto_switch.get_active.return_value = True
+        with patch("threading.Thread") as mock_thread_cls:
+            mock_thread_cls.side_effect = lambda target, daemon: MagicMock(start=target)
+            window._on_auto_switch_toggled(window._auto_switch, None)
+
+        self.assertEqual(events, ["systemd_stop", "invalidate_cache", "engine_run"])
+
+    def test_load_applications_clears_pending_profile_when_target_app_missing(self):
+        p_default = self.profile_manager.create_profile(name="WF Default", application_id="steam:230410", dpi=1500)
+        p_other = self.profile_manager.create_profile(name="WF Alt", application_id="steam:230410", dpi=2500)
+        self.profile_manager.set_default_profile("steam:230410", p_default.id)
+
+        window = MainWindow(
+            app=self.app,
+            profile_manager=self.profile_manager,
+            catalog_service=self.catalog_service,
+            discovery_adapter=self.mock_discovery,
+            ratbag_adapter=self.mock_ratbag,
+        )
+        window._load_applications(select_app_id="steam:missing-app", select_profile_id=p_other.id)
+        self.assertIsNone(window._pending_profile_id_to_select)
+
 
 if __name__ == "__main__":
     unittest.main()
