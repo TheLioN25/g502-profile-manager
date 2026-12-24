@@ -161,7 +161,7 @@ g502-profile-manager/
 | Área | Archivo o componente | Qué revisar |
 | :--- | :--- | :--- |
 | Arquitectura y C4 | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | Diagramas C4 en Mermaid (contexto, contenedores, componentes) y los límites de Clean Architecture. |
-| Decisiones de diseño (ADR) | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md#5-registros-de-decisiones-de-arquitectura-adr) | Ocho ADR: mapeo 1:1 por las reglas anti-trampas, bandeja por D-Bus sin GTK3, guardado atómico, varios modelos G502, i18n, systemd y otros. |
+| Decisiones de diseño (ADR) | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md#5-architecture-decision-records-adr) | Ocho ADR: mapeo 1:1 por las reglas anti-trampas, bandeja por D-Bus sin GTK3, guardado atómico, varios modelos G502, i18n, systemd y otros. |
 | Capa de dominio (DDD) | [`src/domain/`](src/domain/) | Entidades y Value Objects sin librerías externas (`Profile`, `Button`, `Action`, `DpiConfiguration`). |
 | Traducciones (i18n) | [`src/i18n.py`](src/i18n.py) | El singleton `I18nManager` con su catálogo aparte, guardado atómico en `~/.config/g502-preferences.json` y detección del idioma. |
 | Guardado atómico | [`src/storage/profile_repository.py`](src/storage/profile_repository.py) | Patrón Repositorio con escritura atómica en dos pasos (`NamedTemporaryFile` + `replace`) y recarga por `mtime` cuando otro proceso cambia el archivo. |

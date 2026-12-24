@@ -100,7 +100,7 @@ C4Component
 
     Container_Boundary(domain_b, "Domain Layer (Pure Python)")
         Component(profile_ent, "Profile (Aggregate)", "Profile entity encapsulating buttons, DPI, and business rules.")
-        Component(button_vo, "Button & Action / Assignment (Value Objects)", "Invariants for the 11 physical G502 buttons and bindings.")
+        Component(button_vo, "Button & Action / Assignment (Value Objects)", "Frozen dataclass controls and bindings; the 11 G502 IDs are mapped in ratbag_adapter.py.")
         Component(dpi_vo, "DpiConfiguration (Value Object)", "Range validation (100–25,600 DPI) and sensitivity steps.")
         Component(app_ent, "Application (Entity)", "Unified identifier (steam:<id>, epic:<id>, desktop:<id>).")
     End
@@ -127,7 +127,7 @@ C4Component
     Rel(win_ctrl, canvas_view, "Updates visualization")
     Rel(win_ctrl, tray_adapter, "Syncs tooltip state and raises window")
     Rel(prof_mgr, repo_adapter, "Persists changes")
-    Rel(prof_mgr, hw_adapter, "Applies configuration to hardware")
+    Rel(win_ctrl, hw_adapter, "Applies profile configuration to hardware")
     Rel(prof_mgr, profile_ent, "Manipulates aggregates")
     Rel(repo_adapter, profile_ent, "Reconstitutes entities")
     Rel(hw_adapter, button_vo, "Reads bindings")
@@ -154,21 +154,21 @@ The solution strictly enforces the Clean Architecture dependency rule: **source 
                |   |   |   +-------------------+   |   |   |
                |   |   |   |   Domain Model    |   |   |   |
                |   |   |   | (Profile, Button, |   |   |   |
-               |   |   |   |  Dpi, Action)     |   |   |   |
+               |   |   |   |  DpiConfiguration, Action) | | |   |
                +---+---+---+-------------------+---+---+---+
 ```
 
 ### 3.1 Domain Layer (`src/domain/`)
 - **Absolute independence:** Zero imports of external libraries or OS dependencies. Never imports `Gtk`, `subprocess`, `os`, or `json`.
 - **Protected business invariants:**
-  - `DpiConfiguration`: Guarantees DPI values stay within `[100, 25600]`, in valid sensor increments.
-  - `Button`: Frozen dataclass value object representing the 11 physical buttons (`LEFT`, `RIGHT`, `MIDDLE`, `WHEEL_LEFT`, `WHEEL_RIGHT`, `G4` (Back), `G5` (Forward), `SNIPER` (DPI Shift), `G8` (DPI Up), `G7` (DPI Down), `G9` (Profile Cycle)).
+  - `DpiConfiguration`: Guarantees integer DPI values stay within `[100, 25600]` (sensor-supported steps are snapped later by `nearest_supported_dpi`).
+  - `Button`: Frozen dataclass identifying a physical control (non-empty `button_id` and `name`); the 11 G502 IDs (`LEFT`, `RIGHT`, `MIDDLE`, `WHEEL_LEFT`, `WHEEL_RIGHT`, `G4`, `G5`, `SNIPER`, `G8`, `G7`, `G9`) are mapped in `ratbag_adapter.py`.
   - `Profile`: Aggregate root ensuring consistency across name, associated application, button bindings, and DPI.
 
 ### 3.2 Application Layer (`src/services/`)
 - Contains system use cases (`ProfileManager`, `ActionCatalogService`).
-- Defines abstraction contracts (*Ports*) via `typing.Protocol`, decoupled from storage infrastructure.
-- Handles orchestration: when activating a profile, synchronizes the repository and hardware adapter without either knowing about the other.
+- Consumes the `ProfileRepository` contract (`typing.Protocol` defined in `src/storage/profile_repository.py`), decoupled from concrete JSON storage.
+- Handles profile lifecycle and preset orchestration; `MainWindow` (`src/gui/window.py`) and `AutomationEngine` (`src/engine.py`) coordinate `ProfileManager` with `RatbagDeviceAdapter` to apply configurations to hardware.
 
 ### 3.3 Adapters & Infrastructure Layer (`src/adapters/`, `src/storage/`, `src/gui/`)
 - Translates data between the format convenient for the domain and the format convenient for external agents (JSON files, terminal subprocesses, D-Bus calls, or GTK4 widgets).

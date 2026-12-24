@@ -59,7 +59,7 @@ The official software doesn't run on Linux. To set up this alternative instead:
 * The interface, the CLI and the tray icon are available in English and Spanish.
 * You can change the language from the header bar menu at any time; the texts and the diagram reload without restarting.
 * On first launch, the app picks the language from `$LC_ALL`, `$LC_MESSAGES` or `$LANG`. The script `scripts/detect-locale.sh` does the same from a terminal.
-* Standard XDG desktop entry (`io.github.thelion.G502ProfileManager.desktop`).
+* Detected desktop application names are shown in your language per the FreeDesktop / XDG standard (`Name[es]` vs. English `Name`).
 
 ### G502 models
 
@@ -160,7 +160,7 @@ g502-profile-manager/
 | Area | Component or path | What to look at |
 | :--- | :--- | :--- |
 | Architecture and C4 | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | Mermaid C4 diagrams (context, containers, components) and the Clean Architecture boundaries. |
-| Design decisions (ADRs) | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md#5-registros-de-decisiones-de-arquitectura-adr) | Eight ADRs (ADR-001 to ADR-008): 1:1 anti-cheat mapping, D-Bus tray without GTK3, atomic storage, multiple G502 models, systemd, and others. |
+| Design decisions (ADRs) | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md#5-architecture-decision-records-adr) | Eight ADRs (ADR-001 to ADR-008): 1:1 anti-cheat mapping, D-Bus tray without GTK3, atomic storage, multiple G502 models, systemd, and others. |
 | Domain layer (DDD) | [`src/domain/`](src/domain/) | Entities and value objects with no outside dependencies (`Profile`, `Button`, `Action`, `DpiConfiguration`). |
 | Translations (i18n) | [`src/i18n.py`](src/i18n.py) | The `I18nManager` singleton, atomic storage in `~/.config/g502-preferences.json`, and language detection. |
 | Atomic persistence | [`src/storage/profile_repository.py`](src/storage/profile_repository.py) | Two-step atomic write (`NamedTemporaryFile` + `replace`) and reloading by `mtime` when another process changes the file. |
