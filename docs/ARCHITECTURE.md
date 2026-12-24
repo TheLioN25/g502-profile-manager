@@ -10,7 +10,7 @@
 
 ## 1. Executive Summary & Problem Context
 
-The **Logitech G502 HERO** gaming mouse is one of the most popular high-end peripherals on the market. It features a HERO 25K optical sensor, 11 programmable physical buttons, internal non-volatile memory (EEPROM), and programmable RGB lighting zones.
+The **Logitech G502** gaming mouse family (Proteus Core, Proteus Spectrum, HERO, LIGHTSPEED, G502 X, and G502 X PLUS) is among the most popular high-end peripherals on the market, featuring optical sensors up to 25,600 DPI, 11 programmable physical buttons, internal non-volatile memory (EEPROM), and model-specific lighting zones.
 
 On proprietary operating systems (Windows/macOS), managing this device relies on *Logitech G HUB*, a closed-source, heavy Electron-based suite with high RAM usage and active telemetry. On GNU/Linux, Logitech provides no official support. The open-source community offers [`libratbag`](https://github.com/libratbag/libratbag) and the [`ratbagd`](https://github.com/libratbag/libratbag) daemon, which interact directly with Logitech HID devices through the Linux kernel.
 
@@ -39,7 +39,7 @@ C4Context
     
     System(g502_system, "G502 Profile Manager", "Manages profiles, button mappings, DPI, and lighting, and automatically switches based on the active process.")
 
-    System_Ext(hardware, "Logitech G502 HERO", "Physical USB mouse with HERO 25K sensor and internal EEPROM memory.")
+    System_Ext(hardware, "Logitech G502 Family", "Physical USB/wireless mice with up to 25,600 DPI sensors and internal EEPROM memory.")
     System_Ext(ratbagd, "ratbagd (libratbag)", "Linux system daemon exposing D-Bus/CLI interfaces for HID devices.")
     System_Ext(desktop_env, "Desktop Environment", "KDE Plasma / GNOME / XFCE with tray support (StatusNotifierItem) and X11/Wayland.")
     System_Ext(steam_apps, "Steam / Proton / Wine", "Running games and applications (e.g., Warframe, Guild Wars 2).")
@@ -100,9 +100,9 @@ C4Component
 
     Container_Boundary(domain_b, "Domain Layer (Pure Python)")
         Component(profile_ent, "Profile (Aggregate)", "Profile entity encapsulating buttons, DPI, and business rules.")
-        Component(button_vo, "Button & ButtonAction (Value Objects)", "Invariants for the 11 physical G502 buttons.")
+        Component(button_vo, "Button & Action / Assignment (Value Objects)", "Invariants for the 11 physical G502 buttons and bindings.")
         Component(dpi_vo, "DpiConfiguration (Value Object)", "Range validation (100–25,600 DPI) and sensitivity steps.")
-        Component(app_ent, "Application (Entity)", "Unified identifier (steam:<id>, heroic:<id>, desktop:<id>).")
+        Component(app_ent, "Application (Entity)", "Unified identifier (steam:<id>, epic:<id>, desktop:<id>).")
     End
 
     Container_Boundary(services_b, "Application Layer (Use Cases)")
@@ -111,10 +111,10 @@ C4Component
     End
 
     Container_Boundary(adapters_b, "Adapters & Infrastructure Layer")
-        Component(repo_adapter, "JsonProfileRepository", "Implements IProfileRepository with atomic persistence and mtime sync.")
+        Component(repo_adapter, "JsonProfileRepository", "Implements ProfileRepository with atomic persistence and mtime sync.")
         Component(hw_adapter, "RatbagDeviceAdapter", "Wraps ratbagctl calls and guarantees EEPROM isolation.")
         Component(disc_adapter, "ApplicationDiscoveryAdapter", "Discovers installed games in Steam (VDF/ACF), Epic (Heroic/Lutris), and XDG .desktop.")
-        Component(proc_adapter, "ProcessMonitorAdapter", "Inspects system processes for reactive switching.")
+        Component(proc_adapter, "process_discovery", "Inspects system processes for reactive switching.")
         Component(tray_adapter, "TrayIndicator", "Exposes pure StatusNotifierItem interface via Gio.DBusConnection.")
     End
 
@@ -162,7 +162,7 @@ The solution strictly enforces the Clean Architecture dependency rule: **source 
 - **Absolute independence:** Zero imports of external libraries or OS dependencies. Never imports `Gtk`, `subprocess`, `os`, or `json`.
 - **Protected business invariants:**
   - `DpiConfiguration`: Guarantees DPI values stay within `[100, 25600]`, in valid sensor increments.
-  - `Button`: Defines the canonical enum of the 11 physical buttons (`LEFT`, `RIGHT`, `MIDDLE`, `WHEEL_LEFT`, `WHEEL_RIGHT`, `G4` (Back), `G5` (Forward), `SNIPER` (DPI Shift), `G8` (DPI Up), `G7` (DPI Down), `G9` (Profile Cycle)).
+  - `Button`: Frozen dataclass value object representing the 11 physical buttons (`LEFT`, `RIGHT`, `MIDDLE`, `WHEEL_LEFT`, `WHEEL_RIGHT`, `G4` (Back), `G5` (Forward), `SNIPER` (DPI Shift), `G8` (DPI Up), `G7` (DPI Down), `G9` (Profile Cycle)).
   - `Profile`: Aggregate root ensuring consistency across name, associated application, button bindings, and DPI.
 
 ### 3.2 Application Layer (`src/services/`)
@@ -187,7 +187,7 @@ The solution strictly enforces the Clean Architecture dependency rule: **source 
 ### 4.2 Adapter Pattern with EEPROM Isolation
 - **Location:** `src/adapters/ratbag_adapter.py` (`RatbagDeviceAdapter`)
 - **Problem:** Physical mouse memory retains previously written button bindings. If a game profile does not explicitly assign `SNIPER` (DPI Shift button), it retains the previous game's action instead of reverting to default behavior.
-- **Solution:** `RatbagDeviceAdapter` implements a strict factory mapping (`BUTTON_DEFAULT_FACTORY_MAPPINGS`). Every button not explicitly mapped by the user is reprogrammed to its factory default before completing the write, faithfully reproducing Logitech G HUB's profile isolation.
+- **Solution:** `RatbagDeviceAdapter` implements a strict factory mapping (`G502_DEFAULT_BUTTON_FALLBACKS`). Every button not explicitly mapped by the user is reprogrammed to its factory default before completing the write, faithfully reproducing Logitech G HUB's profile isolation.
 
 ### 4.3 Observer Pattern & Worker Thread (`Worker Thread + Main Loop Marshalling`)
 - **Location:** `src/engine.py`, `src/gui/window.py`
