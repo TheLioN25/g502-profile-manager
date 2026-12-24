@@ -907,12 +907,26 @@ class TestSupportedDpi(unittest.TestCase):
                 except Exception as exc:
                     errors.append(exc)
 
+            def slot_worker() -> None:
+                try:
+                    for slot in range(10):
+                        adapter._runner = lambda cmd, s=slot: subprocess.CompletedProcess(
+                            cmd, returncode=0, stdout=str(s % 3), stderr=""
+                        )
+                        adapter.get_active_profile_slot("dev-slot")
+                        adapter.switch_profile_slot("dev-slot", slot % 3)
+                except Exception as exc:
+                    errors.append(exc)
+
             t1 = threading.Thread(target=worker, args=(1,))
             t2 = threading.Thread(target=worker, args=(2,))
+            t3 = threading.Thread(target=slot_worker)
             t1.start()
             t2.start()
+            t3.start()
             t1.join()
             t2.join()
+            t3.join()
 
             self.assertEqual(errors, [])
             saved = json.loads(cache_file.read_text(encoding="utf-8"))

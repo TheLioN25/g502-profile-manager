@@ -511,9 +511,12 @@ class RatbagDeviceAdapter:
 
         try:
             slot_idx = int(result.stdout.strip())
-            cached = self._device_state_cache.setdefault(device, {})
-            if cached.get("active_slot") != slot_idx:
-                cached["active_slot"] = slot_idx
+            with self._state_lock:
+                cached = self._device_state_cache.setdefault(device, {})
+                slot_changed = cached.get("active_slot") != slot_idx
+                if slot_changed:
+                    cached["active_slot"] = slot_idx
+            if slot_changed:
                 self._save_state_cache()
             return slot_idx
         except ValueError:
@@ -528,8 +531,9 @@ class RatbagDeviceAdapter:
             ["ratbagctl", device, "profile", "active", "set", str(slot)]
         )
         if result.returncode == 0:
-            cached = self._device_state_cache.setdefault(device, {})
-            cached["active_slot"] = slot
+            with self._state_lock:
+                cached = self._device_state_cache.setdefault(device, {})
+                cached["active_slot"] = slot
             self._save_state_cache()
             return True
         return False

@@ -2056,7 +2056,8 @@ class MainWindow(Adw.ApplicationWindow):
 
         def run_worker():
             if stop_systemd_first:
-                self._get_systemd_adapter().stop()
+                if not self._get_systemd_adapter().stop():
+                    logger.warning("Could not stop systemd user service before starting GUI automation")
                 self._ratbag_adapter.invalidate_cache()
             if self._automation_engine:
                 self._automation_engine.run()

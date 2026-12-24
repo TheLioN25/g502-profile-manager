@@ -1554,8 +1554,8 @@ class TestGuiLogic(unittest.TestCase):
         self.assertEqual(events, ["systemd_stop", "invalidate_cache", "engine_run"])
 
     def test_load_applications_clears_pending_profile_when_target_app_missing(self):
+        p_alt = self.profile_manager.create_profile(name="WF Alt", application_id="steam:230410", dpi=2500)
         p_default = self.profile_manager.create_profile(name="WF Default", application_id="steam:230410", dpi=1500)
-        p_other = self.profile_manager.create_profile(name="WF Alt", application_id="steam:230410", dpi=2500)
         self.profile_manager.set_default_profile("steam:230410", p_default.id)
 
         window = MainWindow(
@@ -1565,8 +1565,10 @@ class TestGuiLogic(unittest.TestCase):
             discovery_adapter=self.mock_discovery,
             ratbag_adapter=self.mock_ratbag,
         )
-        window._load_applications(select_app_id="steam:missing-app", select_profile_id=p_other.id)
+        window._load_applications(select_app_id="steam:missing-app", select_profile_id=p_alt.id)
         self.assertIsNone(window._pending_profile_id_to_select)
+        self.assertIsNotNone(window._current_profile)
+        self.assertEqual(window._current_profile.id, p_default.id)
 
 
 if __name__ == "__main__":
