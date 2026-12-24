@@ -7,7 +7,6 @@ from __future__ import annotations
 import copy
 import logging
 import threading
-from typing import Sequence
 
 logger = logging.getLogger("g502.gui")
 
@@ -22,7 +21,7 @@ from adapters.notification_adapter import DesktopNotificationAdapter
 from adapters.ratbag_adapter import RatbagDeviceAdapter
 from adapters.systemd_adapter import SystemdServiceAdapter
 from domain import Action, Application, Button, DEFAULT_VARIANT, DeviceVariant, DpiConfiguration, Profile, nearest_supported_dpi
-from i18n import _, get_language, set_language, get_available_languages
+from i18n import _, get_language, set_language
 
 REDDIT_COMMUNITY_URL = "https://www.reddit.com/r/G502MasterRace/comments/1wwvyk5/i_built_a_native_gtk4_libadwaita_profile_manager/"
 GITHUB_ISSUES_URL = "https://github.com/TheLioN25/g502-profile-manager/issues"
@@ -99,7 +98,7 @@ class MainWindow(Adw.ApplicationWindow):
         start_auto: bool = False,
         preview_hero_banner: bool = False,
         systemd_adapter: SystemdServiceAdapter | None = None,
-    ):
+    ) -> None:
         super().__init__(
             application=app,
             title="G502 Profile Manager",
@@ -275,9 +274,6 @@ class MainWindow(Adw.ApplicationWindow):
 
         sidebar_paned.set_end_child(lower_box)
         box.append(sidebar_paned)
-
-        # Keep reference for compatibility
-        self._app_list_box = self._configured_list_box
 
         return box
 
@@ -722,7 +718,6 @@ class MainWindow(Adw.ApplicationWindow):
         self._color_dialog_btn.set_tooltip_text(_('Interactive color picker'))
         self._color_dialog_btn.connect("notify::rgba", self._on_color_dialog_rgba_changed)
         self._color_row.add_suffix(self._color_dialog_btn)
-        self._color_preview = self._color_dialog_btn
 
         self._color_hex_entry = Gtk.Entry(text="#00E5FF", max_length=7, width_chars=9)
         self._color_hex_entry.set_valign(Gtk.Align.CENTER)
@@ -964,14 +959,6 @@ class MainWindow(Adw.ApplicationWindow):
             if r == row:
                 pending_pid = getattr(self, "_pending_profile_id_to_select", None)
                 self._select_application(app, select_profile_id=pending_pid)
-                break
-
-    def _on_app_row_selected(self, _box, row: Gtk.ListBoxRow | None):
-        if not row:
-            return
-        for r, app in self._app_rows:
-            if r == row:
-                self._select_application(app)
                 break
 
     def _select_application(self, app: Application, select_profile_id: str | None = None):
@@ -1800,7 +1787,7 @@ class MainWindow(Adw.ApplicationWindow):
                 btn.handler_unblock_by_func(self._on_notif_btn_toggled)
                 self._update_notif_btn_state(not active)
                 self._show_toast(_('Could not save notification preference.'))
-                logger.error("No se pudo persistir la preferencia de notificaciones: %s", err)
+                logger.error("Failed to persist notification preference: %s", err)
                 return
         self._notification_adapter.enabled = active
         if self._automation_engine and self._automation_engine.notification_adapter:
@@ -1846,7 +1833,7 @@ class MainWindow(Adw.ApplicationWindow):
             try:
                 self._profile_manager.set_theme_accent(clean_accent)
             except Exception as e:
-                logger.warning(f"No se pudo persistir el acento de interfaz: {e}")
+                logger.warning(f"Failed to persist UI accent: {e}")
 
     def _update_ui_texts(self) -> None:
         # Window and header titles

@@ -22,7 +22,7 @@ class DeviceCapabilities:
     has_rgb: bool = True
     has_battery: bool = False
 
-    def __post_init__(self):
+    def __post_init__(self) -> None:
         if self.max_dpi <= 0:
             raise ValueError("max_dpi must be greater than 0.")
         if self.led_zones < 0:
@@ -42,7 +42,7 @@ class DeviceVariant:
     usb_ids: tuple[str, ...] = ()
     ratbag_names: tuple[str, ...] = ()
 
-    def __post_init__(self):
+    def __post_init__(self) -> None:
         if not isinstance(self.key, str) or not self.key.strip():
             raise ValueError("key cannot be empty.")
         if not isinstance(self.name, str) or not self.name.strip():
@@ -182,7 +182,7 @@ class Button:
     button_id: str
     name: str
 
-    def __post_init__(self):
+    def __post_init__(self) -> None:
         if not isinstance(self.button_id, str) or not self.button_id.strip():
             raise ValueError("button_id cannot be empty.")
         if not isinstance(self.name, str) or not self.name.strip():
@@ -205,7 +205,7 @@ class Device:
         name: str,
         buttons: Iterable[Button] | None = None,
         variant: DeviceVariant | None = None,
-    ):
+    ) -> None:
         if not isinstance(device_id, str) or not device_id.strip():
             raise ValueError("device_id cannot be empty.")
         if not isinstance(name, str) or not name.strip():

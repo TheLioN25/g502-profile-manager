@@ -259,15 +259,6 @@ actionrow button:active,
     box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.4);
 }
 
-.app-badge-active {
-    background-color: rgba(87, 227, 137, 0.2);
-    color: #57e389;
-    font-size: 0.75rem;
-    font-weight: bold;
-    padding: 2px 6px;
-    border-radius: 4px;
-}
-
 .app-badge-preset {
     background-color: rgba(53, 132, 228, 0.2);
     color: #62a0ea;

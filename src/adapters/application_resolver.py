@@ -10,7 +10,6 @@ from __future__ import annotations
 from dataclasses import dataclass
 from pathlib import Path
 import shlex
-from typing import Mapping
 
 from .desktop_entries import DesktopEntry
 from .process_discovery import ProcessInfo, extract_executable_name

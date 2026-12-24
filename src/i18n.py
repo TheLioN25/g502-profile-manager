@@ -63,7 +63,6 @@ TRANSLATIONS_ES: dict[str, str] = {
     "Unassigned": "Sin asignar",
     # Hardware & Estado
     "Connected": "Conectado",
-    "Disconnected": "Desconectado",
     "○ Mouse Disconnected": "○ Ratón Desconectado",
     "○ ratbagd not available": "○ ratbagd no disponible",
 
@@ -102,7 +101,6 @@ TRANSLATIONS_ES: dict[str, str] = {
     "Copy": "Copiar",
     "Copy selection to clipboard (Ctrl+C)": "Copiar selección al portapapeles (Ctrl+C)",
     "Paste": "Pegar",
-    "Paste clipboard content (Ctrl+V)": "Pegar contenido del portapapeles (Ctrl+V)",
     "Cut": "Cortar",
     "Cut selection to clipboard (Ctrl+X)": "Cortar selección al portapapeles (Ctrl+X)",
     "Undo": "Deshacer",
@@ -110,11 +108,8 @@ TRANSLATIONS_ES: dict[str, str] = {
     "Redo": "Rehacer",
     "Redo last undone action (Ctrl+Y)": "Rehacer última acción deshecha (Ctrl+Y)",
     "Next Tab": "Pestaña Siguiente",
-    "Advance to next tab in browser or IDE (Ctrl+Tab)": "Avanzar a la siguiente pestaña en navegador o IDE (Ctrl+Tab)",
     "Previous Tab": "Pestaña Anterior",
-    "Go back to previous tab (Ctrl+Shift+Tab)": "Retroceder a la pestaña anterior (Ctrl+Shift+Tab)",
     "Close Tab": "Cerrar Pestaña",
-    "Close active tab (Ctrl+W)": "Cerrar la pestaña activa (Ctrl+W)",
     "Mute Audio": "Silenciar Audio",
     "Toggle master volume mute": "Alternar silencio del volumen maestro",
     "Play / Pause": "Reproducir / Pausar",
@@ -126,11 +121,6 @@ TRANSLATIONS_ES: dict[str, str] = {
     "Ability 3": "Habilidad 3",
     "Ability 4 (Ultimate)": "Habilidad 4 (Ultimate)",
     "Transference / Operator": "Transferencia / Operador",
-    "Primary Weapon": "Arma Primaria",
-    "Secondary Weapon": "Arma Secundaria",
-    "Melee": "Cuerpo a Cuerpo",
-    "Heavy Attack / Alt Fire": "Ataque Pesado / Disparo Alt",
-    "Waypoint / Tag": "Marcar Punto de Ruta",
 
     "Status": "Estado",
     "Hardware": "Hardware",
@@ -168,32 +158,14 @@ TRANSLATIONS_ES: dict[str, str] = {
 
     "Custom Assignment": "Asignación Personalizada",
     "Key or shortcut": "Tecla o atajo",
-    "Reset to Factory Default": "Restablecer a Valor de Fábrica",
     "Create New Profile": "Crear Nuevo Perfil",
     "Profile Details": "Detalles del Perfil",
     "Profile Name": "Nombre del Perfil",
-    "Language / Idioma": "Idioma / Language",
     "Change language": "Cambiar idioma",
 
-    # Sección DPI
-    "DPI Sensitivity": "Sensibilidad DPI",
-    "Active DPI Level": "Nivel DPI Activo",
-    "Sniper / Shift DPI": "DPI Sniper / Cambio",
-    "Alternative DPI when pressing the Sniper button": "DPI alternativo al presionar el botón Sniper",
-
-    # Sección Iluminación LED
-    "LED Lighting": "Iluminación LED",
-    "Primary Color": "Color Primario",
-    "Logo and lighting strip color": "Color del logotipo y franjas luminosas",
-    "Mode": "Modo",
     "Static": "Estático",
-    "Breathing": "Respiración",
-    "Color Cycle": "Ciclo de Color",
+    "LED Lighting": "Iluminación LED",
     "Off": "Apagado",
-
-    # Sección Asignación de Botones
-    "Button Mapping": "Asignación de Botones",
-    "Click any button on the diagram to assign a key or macro": "Haz clic en cualquier botón del diagrama para asignarle una tecla o macro",
 
     # Banner Comunitario y Diálogo de Feedback
     "Experimental support: Help us calibrate this model by reporting any anomalies.": "Soporte experimental: Ayúdanos a calibrar este modelo reportando cualquier anomalía.",
@@ -216,38 +188,15 @@ TRANSLATIONS_ES: dict[str, str] = {
     "Help Us Improve and Calibrate Your Mouse": "Ayúdanos a Mejorar y Calibrar tu Ratón",
     "💬 Open in Reddit": "💬 Abrir en Reddit",
     "🐙 GitHub Issues": "🐙 GitHub Issues",
-    "• Reddit: Great for quick community feedback without developer knowledge.": "• Reddit: Ideal para comentar rápido en la comunidad sin necesidad de conocimientos de desarrollo.",
-    "• GitHub: Recommended for detailed technical reports and bug tracking.": "• GitHub: Recomendado para reportes técnicos detallados y seguimiento de bugs.",
-
-    "Feedback & Compatibility Reports": "Feedback y Reportes de Compatibilidad",
-    "Where would you like to share your feedback?": "¿Dónde prefieres compartir tus observaciones?",
-    "Reddit (Official Thread)": "Reddit (Hilo Oficial)",
-    "GitHub (Open Issue)": "GitHub (Abrir Issue)",
-    "G502 Reddit Community": "Comunidad Reddit sobre G502",
-    "Technical tracking and bugs": "Seguimiento técnico y bugs",
 
     # Diálogos Modales (Crear, Eliminar)
     "New Profile": "Nuevo Perfil",
-    "Profile Name:": "Nombre del Perfil:",
     "Create": "Crear",
     "Cancel": "Cancelar",
-    "OK": "Aceptar",
-    "Delete": "Eliminar",
-    "Are you sure you want to delete this profile?": "¿Estás seguro de que deseas eliminar este perfil?",
-    "This action cannot be undone.": "Esta acción no se puede deshacer.",
-
-    # Selector de Acciones
-    "Assign Button": "Asignar Botón",
-    "Recommended Actions": "Acciones Recomendadas",
-    "Custom Key": "Tecla Personalizada",
-    "Press a key...": "Presiona una tecla...",
-    "Search actions...": "Buscar acciones...",
-    "Uncategorized": "Sin categoría",
 
     # Diagrama del Ratón (Nombres Canónicos de Botones)
     "Left Click": "Clic Izquierdo",
     "Right Click": "Clic Derecho",
-    "Middle Click": "Clic Central",
     "Wheel Left": "Rueda Izq.",
     "Wheel Right": "Rueda Der.",
     "Button G5 (Forward)": "Botón G5 (Delantero)",
@@ -255,29 +204,13 @@ TRANSLATIONS_ES: dict[str, str] = {
     "SNIPER Button": "Botón SNIPER",
     "Button G9 (Profile)": "Botón G9 (Perfil)",
 
-    # Variantes históricas y alternativas de nombres de botones
-    "Sniper Button": "Botón Sniper",
-    "Button G7": "Botón G7",
-    "Button G8": "Botón G8",
-    "Button G9": "Botón G9",
-    "Unassigned (default)": "Sin asignar (predeterminado)",
-
     # Presets de Acciones Comunes y Juegos
     "Crouch / Slide": "Agacharse / Deslizarse",
     "Melee Attack": "Ataque Cuerpo a Cuerpo",
-    "Contextual / Interact": "Contextual / Interactuar",
     "Healing": "Curación",
     "Dodge": "Esquivar (Dodge)",
-    "Ability 1 (Auto-attack)": "Habilidad 1 (Auto-attack)",
-    "Elite Ability": "Habilidad de Élite",
 
     # Notificaciones Toast
-    "Profile saved successfully.": "Perfil guardado exitosamente.",
-    "Profile applied to mouse successfully.": "Perfil aplicado al ratón con éxito.",
-    "Profile duplicated successfully.": "Perfil duplicado exitosamente.",
-    "Profile deleted successfully.": "Perfil eliminado exitosamente.",
-    "Profile set as default.": "Perfil establecido como predeterminado.",
-    "Error applying profile to mouse.": "Error al aplicar perfil al ratón.",
     "Language changed successfully.": "Idioma cambiado exitosamente.",
 
     # Bandeja del Sistema (Tray / SNI)
@@ -288,33 +221,8 @@ TRANSLATIONS_ES: dict[str, str] = {
     "Desktop Mode": "Modo Escritorio",
     "Desktop profile restored": "Perfil de escritorio restaurado",
     "Profile:": "Perfil:",
-    "On-Screen Notifications (OSD)": "Notificaciones en pantalla (OSD)",
     "Battery": "Batería",
-    "Open Manager": "Abrir Administrador",
-    "Toggle Auto-Profile": "Activar / Desactivar Auto-Perfil",
-    "Quit": "Salir",
-
-    # Interfaz CLI
-    "Discovering installed applications...": "Descubriendo aplicaciones instaladas...",
-    "Total applications detected:": "Total aplicaciones detectadas:",
-    "Presets available": "Presets disponibles",
-    "No profiles configured.": "No hay perfiles configurados.",
-    "Configured profiles": "Perfiles configurados",
-    "DEFAULT": "PREDETERMINADO",
-    "Profile created successfully.": "Perfil creado exitosamente.",
-    "Catalog available:": "Catálogo disponible:",
-    "actions in": "acciones en",
-    "categories.": "categorías.",
-    "Logitech G502 Hardware and System Status": "Estado del Sistema y Hardware Logitech G502",
-    "Connected Device:": "Dispositivo Conectado:",
-    "Detected Variant:": "Variante Detectada:",
-    "Battery Level:": "Nivel de Batería:",
-    "Wireless": "Inalámbrico",
-    "Wired": "Cableado",
-    "Automation Engine:": "Motor de Automatización:",
     "Active": "Activo",
-    "Inactive": "Inactivo",
-    "No compatible mouse detected.": "No se detectó ningún ratón compatible.",
     # LED Lighting y Presets de Velocidad
     "Interactive color picker": "Selector de color interactivo",
     "Customize mode, color and effects of the G logo and DPI indicators ({zones} zones)": "Personaliza el modo, color y efectos del logotipo G e indicadores DPI ({zones} zonas)",
@@ -407,8 +315,8 @@ def detect_system_language() -> str:
         loc = locale.getdefaultlocale()[0]
         if loc and loc.strip().lower().startswith("es"):
             return "es"
-    except Exception:
-        pass
+    except Exception as exc:
+        logger.debug("Could not detect locale via locale.getdefaultlocale: %s", exc)
 
     return "en"
 
@@ -492,8 +400,8 @@ class I18nManager:
             self._current_language = detect_system_language()
             try:
                 self._save_preferences()
-            except Exception:
-                pass
+            except Exception as exc:
+                logger.debug("Could not persist initial language preference: %s", exc)
             return
 
         try:

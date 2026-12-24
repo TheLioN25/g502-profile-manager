@@ -4,8 +4,11 @@ Main GTK4 / Libadwaita application for G502 Profile Manager.
 
 from __future__ import annotations
 
+import logging
 import sys
 from pathlib import Path
+
+logger = logging.getLogger("g502.app")
 
 import gi
 
@@ -17,8 +20,8 @@ from gi.repository import Adw, Gdk, Gio, GLib, Gtk
 try:
     GLib.set_prgname("io.github.thelion.G502ProfileManager")
     GLib.set_application_name("G502 Profile Manager")
-except Exception:
-    pass
+except Exception as exc:
+    logger.debug("Could not set GLib prgname/application_name: %s", exc)
 
 from adapters.application_discovery_adapter import ApplicationDiscoveryAdapter
 from adapters.ratbag_adapter import RatbagDeviceAdapter
@@ -33,7 +36,7 @@ class G502Application(Adw.Application):
     Libadwaita desktop application controller for the G502 profile manager.
     """
 
-    def __init__(self):
+    def __init__(self) -> None:
         flags = getattr(Gio.ApplicationFlags, "DEFAULT_FLAGS", Gio.ApplicationFlags.FLAGS_NONE)
         super().__init__(
             application_id="io.github.thelion.G502ProfileManager",
@@ -71,8 +74,8 @@ class G502Application(Adw.Application):
             pkg_icons = Path(str(pkg_resources.files("gui").joinpath("icons")))
             if pkg_icons.exists():
                 icons_dirs.append(pkg_icons)
-        except Exception:
-            pass
+        except Exception as exc:
+            logger.debug("Package icon directory unavailable via importlib.resources: %s", exc)
 
         dev_icons = Path(__file__).resolve().parent.parent.parent / "data" / "icons"
         if dev_icons.exists():

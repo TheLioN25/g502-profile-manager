@@ -32,7 +32,7 @@ class DpiConfiguration:
     MIN_DPI: int = 100
     MAX_DPI: int = 25600
 
-    def __post_init__(self):
+    def __post_init__(self) -> None:
         if not isinstance(self.dpi, int) or isinstance(self.dpi, bool):
             raise TypeError("DPI must be an integer.")
         if self.dpi < self.MIN_DPI or self.dpi > self.MAX_DPI:
@@ -66,7 +66,7 @@ class Assignment:
     button: Button
     action: Action
 
-    def __post_init__(self):
+    def __post_init__(self) -> None:
         if not isinstance(self.button, Button):
             raise TypeError("button must be an instance of Button.")
         if not isinstance(self.action, Action):
@@ -103,7 +103,7 @@ class Profile:
         led_duration: int | None = None,
         profile_id: str | None = None,
         created_at: str | None = None,
-    ):
+    ) -> None:
         self._id: str = profile_id or str(uuid.uuid4())
         self._application_id: str = self._validate_application_id(application_id)
         self._name: str = ""

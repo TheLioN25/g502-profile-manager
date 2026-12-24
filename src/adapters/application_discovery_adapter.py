@@ -4,8 +4,11 @@ Adapter for unified application discovery (Steam and .desktop entries).
 
 from __future__ import annotations
 
+import logging
 from pathlib import Path
 from typing import Callable, Iterable
+
+logger = logging.getLogger("g502.discovery")
 
 from domain import Application
 
@@ -41,7 +44,7 @@ class ApplicationDiscoveryAdapter:
         self,
         steam_libraryfolders_file: Path | str = DEFAULT_STEAM_LIBRARYFOLDERS_FILE,
         desktop_directories: Iterable[Path | str] = DESKTOP_DIRECTORIES,
-    ):
+    ) -> None:
         self._steam_file = Path(steam_libraryfolders_file).expanduser().resolve()
         self._desktop_dirs = [Path(d).expanduser().resolve() for d in desktop_directories]
         self._cached_all: tuple[Application, ...] | None = None
@@ -83,9 +86,11 @@ class ApplicationDiscoveryAdapter:
         except TypeError:
             try:
                 shortcuts = shortcuts_finder()
-            except Exception:
+            except Exception as exc:
+                logger.debug("Fallback shortcuts discovery failed: %s", exc)
                 shortcuts = []
-        except Exception:
+        except Exception as exc:
+            logger.debug("Steam shortcuts discovery failed: %s", exc)
             shortcuts = []
 
         for shortcut in shortcuts:

@@ -2,6 +2,8 @@
 Adapters and integrations layer for G502 Profile Manager.
 """
 
+from __future__ import annotations
+
 from .action_presets import (
     get_preset_actions_for_application,
     populate_application_actions,

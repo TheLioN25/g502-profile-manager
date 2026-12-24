@@ -42,7 +42,7 @@ class G502MouseDiagram(Gtk.DrawingArea):
     Clicking any button or card opens the configuration dialog.
     """
 
-    def __init__(self, on_button_clicked: Callable[[str, str], None] | None = None):
+    def __init__(self, on_button_clicked: Callable[[str, str], None] | None = None) -> None:
         super().__init__()
         self.set_content_width(440)
         self.set_content_height(580)

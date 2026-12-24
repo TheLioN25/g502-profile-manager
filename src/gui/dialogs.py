@@ -32,7 +32,7 @@ class ActionPickerDialog(Adw.Window):
         categories: dict[str, list[Action]],
         current_action: Action | None,
         on_action_selected: Callable[[Action | None], None],
-    ):
+    ) -> None:
         super().__init__(
             title=f"{_('Assign')} {_(button_name)}",
             transient_for=parent_window,
@@ -196,7 +196,7 @@ class ActionPickerDialog(Adw.Window):
             description=_('Manually assigned key'),
             binding_type="key",
             binding_value=text,
-            category="Personalizado",
+            category="Custom",
         )
         self._on_action_selected(action)
         self.close()
@@ -227,7 +227,7 @@ class NewProfileDialog(Adw.Window):
         parent_window: Gtk.Window,
         app_name: str,
         on_profile_created: Callable[[str], None],
-    ):
+    ) -> None:
         super().__init__(
             title=_('New Profile'),
             transient_for=parent_window,
