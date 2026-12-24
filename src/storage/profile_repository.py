@@ -42,16 +42,6 @@ class ProfileRepository(Protocol):
     Base contract for profile repositories.
     """
 
-    def _ensure_not_corrupted(self) -> None:
-        if self._is_corrupted:
-            msg = (
-                f"The profiles file is corrupted and cannot be overwritten. "
-                f"The original file was preserved at '{self._corrupt_backup_path}'."
-                if self._corrupt_backup_path
-                else "The profiles file is corrupted and cannot be overwritten to preserve the original."
-            )
-            raise CorruptedProfileRepositoryError(msg)
-
     def save(self, profile: Profile, expected_updated_at: str | None = None) -> None:
         """Save or update a profile; with expected_updated_at, refuse if the stored one changed."""
         ...
@@ -121,7 +111,7 @@ class JsonProfileRepository:
     serializes to and from pure domain entities.
     """
 
-    def __init__(self, file_path: str | Path | None = None):
+    def __init__(self, file_path: str | Path | None = None) -> None:
         if file_path is None:
             file_path = get_default_profiles_file()
         self._file_path = Path(file_path).expanduser().resolve()
@@ -224,7 +214,7 @@ class JsonProfileRepository:
                 f"The profiles file is corrupted and cannot be overwritten. "
                 f"The original file was preserved at '{self._corrupt_backup_path}'."
                 if self._corrupt_backup_path
-                else "The profiles file is corrupted and cannot be overwritten to preserve the original."
+                else f"The profiles file is corrupted and cannot be overwritten to preserve '{self._file_path}'."
             )
             raise CorruptedProfileRepositoryError(msg)
 

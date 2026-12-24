@@ -7,7 +7,6 @@ from __future__ import annotations
 import copy
 import logging
 import threading
-from typing import Sequence
 
 logger = logging.getLogger("g502.gui")
 
@@ -22,7 +21,7 @@ from adapters.notification_adapter import DesktopNotificationAdapter
 from adapters.ratbag_adapter import RatbagDeviceAdapter
 from adapters.systemd_adapter import SystemdServiceAdapter
 from domain import Action, Application, Button, DEFAULT_VARIANT, DeviceVariant, DpiConfiguration, Profile, nearest_supported_dpi
-from i18n import _, get_language, set_language, get_available_languages
+from i18n import _, get_language, set_language
 
 REDDIT_COMMUNITY_URL = "https://www.reddit.com/r/G502MasterRace/comments/1wwvyk5/i_built_a_native_gtk4_libadwaita_profile_manager/"
 GITHUB_ISSUES_URL = "https://github.com/TheLioN25/g502-profile-manager/issues"
@@ -99,7 +98,7 @@ class MainWindow(Adw.ApplicationWindow):
         start_auto: bool = False,
         preview_hero_banner: bool = False,
         systemd_adapter: SystemdServiceAdapter | None = None,
-    ):
+    ) -> None:
         super().__init__(
             application=app,
             title="G502 Profile Manager",

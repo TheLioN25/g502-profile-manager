@@ -44,7 +44,7 @@ def get_services() -> tuple[
     return repo, manager, discovery, adapter, catalog
 
 
-def cmd_list(args: argparse.Namespace) -> int:
+def cmd_list(args: argparse.Namespace) -> None:
     _repo, manager, discovery, _ad, catalog = get_services()
 
     print("\nDiscovering installed applications...")
@@ -59,7 +59,7 @@ def cmd_list(args: argparse.Namespace) -> int:
         print()
 
 
-def cmd_profiles(args: argparse.Namespace) -> int:
+def cmd_profiles(args: argparse.Namespace) -> None:
     repo, _mgr, _disc, _ad, _cat = get_services()
     profiles = repo.list_all()
 
@@ -111,7 +111,7 @@ def cmd_create(args: argparse.Namespace) -> int:
     return 0
 
 
-def cmd_presets(args: argparse.Namespace) -> int:
+def cmd_presets(args: argparse.Namespace) -> None:
     _repo, _mgr, discovery, _ad, catalog = get_services()
 
     # Sync catalog on the fly with installed Steam and Epic Games apps
@@ -245,8 +245,7 @@ def cmd_reset(args: argparse.Namespace) -> int:
     return 0
 
 
-def cmd_run(args: argparse.Namespace) -> int:
-    import logging
+def cmd_run(args: argparse.Namespace) -> None:
     log_level = logging.DEBUG if getattr(args, "verbose", False) else logging.INFO
     logging.basicConfig(
         level=log_level,
@@ -406,7 +405,7 @@ def create_parser() -> argparse.ArgumentParser:
     return parser
 
 
-def cmd_status(args: argparse.Namespace) -> int:
+def cmd_status(args: argparse.Namespace) -> None:
     repo, _manager, _discovery, adapter, _cat = get_services()
     device = adapter.find_device()
     print("\n=========================================")
@@ -447,7 +446,7 @@ def cmd_gui(args: argparse.Namespace) -> int:
         return 1
 
 
-def cmd_install_desktop(args: argparse.Namespace) -> int:
+def cmd_install_desktop(args: argparse.Namespace) -> None:
     import shutil
     import subprocess
 
@@ -545,7 +544,7 @@ StartupWMClass=io.github.thelion.G502ProfileManager
     print("  You can now search for 'G502 Profile Manager' in the KDE Plasma menu or KRunner.\n")
 
 
-def cmd_uninstall_desktop(args: argparse.Namespace) -> int:
+def cmd_uninstall_desktop(args: argparse.Namespace) -> None:
     import subprocess
 
     desktop_file = Path.home() / ".local/share/applications/io.github.thelion.G502ProfileManager.desktop"
@@ -603,7 +602,7 @@ def cmd_uninstall_desktop(args: argparse.Namespace) -> int:
         print("\nNo installed desktop entries or icons found.\n")
 
 
-def cmd_install_service(args: argparse.Namespace) -> int:
+def cmd_install_service(args: argparse.Namespace) -> int | None:
     import shutil
     import subprocess
 
@@ -659,7 +658,7 @@ WantedBy=default.target
     print("  - Stop service:   systemctl --user stop g502-profile-manager.service\n")
 
 
-def cmd_uninstall_service(args: argparse.Namespace) -> int:
+def cmd_uninstall_service(args: argparse.Namespace) -> None:
     import subprocess
 
     service_file = Path.home() / ".config/systemd/user/g502-profile-manager.service"
@@ -689,7 +688,7 @@ def cmd_service_status(args: argparse.Namespace) -> int:
     return subprocess.run(["systemctl", "--user", "status", "g502-profile-manager.service"]).returncode
 
 
-def cmd_install_bin(args: argparse.Namespace) -> int:
+def cmd_install_bin(args: argparse.Namespace) -> None:
     import subprocess
     repo_root = Path(__file__).resolve().parent.parent
     script = repo_root / "scripts" / "install-bin.sh"
@@ -697,7 +696,7 @@ def cmd_install_bin(args: argparse.Namespace) -> int:
         subprocess.run([str(script)], check=False)
 
 
-def cmd_uninstall_bin(args: argparse.Namespace) -> int:
+def cmd_uninstall_bin(args: argparse.Namespace) -> None:
     import subprocess
     repo_root = Path(__file__).resolve().parent.parent
     script = repo_root / "scripts" / "uninstall-bin.sh"
