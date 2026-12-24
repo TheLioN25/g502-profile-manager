@@ -5,7 +5,7 @@
 </p>
 
 [![CI Pipeline](https://github.com/TheLioN25/g502-profile-manager/actions/workflows/ci.yml/badge.svg)](https://github.com/TheLioN25/g502-profile-manager/actions/workflows/ci.yml)
-[![Unit Tests](https://img.shields.io/badge/tests-402%20passed-brightgreen.svg)](tests/)
+[![Unit Tests](https://img.shields.io/badge/tests-404%20passed-brightgreen.svg)](tests/)
 [![Python](https://img.shields.io/badge/python-%3E%3D3.10-blue.svg)](https://www.python.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](pyproject.toml)
 
@@ -59,7 +59,7 @@ The official software doesn't run on Linux. To set up this alternative instead:
 * The interface, the CLI and the tray icon are available in English and Spanish.
 * You can change the language from the header bar menu at any time; the texts and the diagram reload without restarting.
 * On first launch, the app picks the language from `$LC_ALL`, `$LC_MESSAGES` or `$LANG`. The script `scripts/detect-locale.sh` does the same from a terminal.
-* The menu entry name is translated as well (`Name[en]`, `Name[es]`).
+* Detected desktop application names are shown in your language per the FreeDesktop / XDG standard (`Name[es]` vs. English `Name`).
 
 ### G502 models
 
@@ -93,7 +93,7 @@ The official software doesn't run on Linux. To set up this alternative instead:
 
 ### Tests
 
-* 402 unit tests, all passing (`python3 -m unittest discover -s tests`). They cover the domain logic, atomic file storage, the hardware adapters, the binary VDF parser, launcher resolution, the grace period during game startup, the window logic, the tray over D-Bus, translations, packaging in both languages, the desktop entry, and the systemd service.
+* 404 unit tests, all passing (`python3 -m unittest discover -s tests`). They cover the domain logic, atomic file storage, the hardware adapters, the binary VDF parser, launcher resolution, the grace period during game startup, the window logic, the tray over D-Bus, translations, packaging in both languages, the desktop entry, and the systemd service.
 
 ## Project architecture
 
@@ -110,6 +110,7 @@ g502-profile-manager/
 │   └── io.github.thelion.G502ProfileManager.desktop # Standard XDG desktop entry
 ├── presets/                     # Development presets (synced with canonical src/services/presets/)
 │   ├── desktop_general.json
+│   ├── soulframe.json
 │   ├── steam_1284210_guildwars2.json
 │   ├── steam_230410_warframe.json
 │   └── steam_3393110_aion2.json
@@ -159,7 +160,7 @@ g502-profile-manager/
 | Area | Component or path | What to look at |
 | :--- | :--- | :--- |
 | Architecture and C4 | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | Mermaid C4 diagrams (context, containers, components) and the Clean Architecture boundaries. |
-| Design decisions (ADRs) | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md#5-registros-de-decisiones-de-arquitectura-adr) | Eight ADRs (ADR-001 to ADR-008): 1:1 anti-cheat mapping, D-Bus tray without GTK3, atomic storage, multiple G502 models, systemd, and others. |
+| Design decisions (ADRs) | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md#5-architecture-decision-records-adr) | Eight ADRs (ADR-001 to ADR-008): 1:1 anti-cheat mapping, D-Bus tray without GTK3, atomic storage, multiple G502 models, systemd, and others. |
 | Domain layer (DDD) | [`src/domain/`](src/domain/) | Entities and value objects with no outside dependencies (`Profile`, `Button`, `Action`, `DpiConfiguration`). |
 | Translations (i18n) | [`src/i18n.py`](src/i18n.py) | The `I18nManager` singleton, atomic storage in `~/.config/g502-preferences.json`, and language detection. |
 | Atomic persistence | [`src/storage/profile_repository.py`](src/storage/profile_repository.py) | Two-step atomic write (`NamedTemporaryFile` + `replace`) and reloading by `mtime` when another process changes the file. |
@@ -323,7 +324,7 @@ For Windows games played through Steam Play / Proton:
 
 ## Running the tests
 
-To run all 402 unit tests:
+To run all 404 unit tests:
 ```bash
 python3 -m unittest discover -s tests -v
 ```

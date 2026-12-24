@@ -7,7 +7,7 @@ Advanced hardware profile manager and reactive automation engine for the Logitec
 - **UI & Graphics:** GTK4, Libadwaita, PyGObject, and Cairo Canvas (interactive vector diagram).
 - **System & Hardware:** `libratbag` (`ratbagctl`), D-Bus (`Gio.DBusConnection` for StatusNotifierItem), and `systemd` user daemon.
 - **Key Structure:**
-  - `src/domain/`: Pure decoupled Entities and Value Objects (`Profile`, `Button`, `Action`, `Dpi`).
+  - `src/domain/`: Pure decoupled Entities and Value Objects (`Profile`, `Button`, `Action`, `DpiConfiguration`).
   - `src/storage/`: Fault-tolerant atomic JSON persistence (`JsonProfileRepository`).
   - `src/adapters/`: Hardware communication (`RatbagDeviceAdapter`) and auto-discovery (Steam VDF, Epic, XDG Desktop).
   - `src/gui/`: Libadwaita window, Cairo diagram (`mouse_diagram.py`), and D-Bus tray (`tray.py`).
@@ -17,7 +17,7 @@ Advanced hardware profile manager and reactive automation engine for the Logitec
 ## Commands
 - **Run unit tests:** `python3 -m unittest discover -s tests -v`
 - **Launch GUI:** `python3 src/cli.py gui`
-- **Start CLI automation engine:** `python3 src/cli.py auto`
+- **Start CLI automation engine:** `python3 src/cli.py run` (alias: `engine`)
 - **Check profile and mouse status:** `python3 src/cli.py status`
 - **Inspect systemd service logs:** `journalctl --user -u g502-profile-manager.service -f`
 

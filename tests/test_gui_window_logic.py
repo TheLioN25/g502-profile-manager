@@ -407,6 +407,18 @@ class TestGuiLogic(unittest.TestCase):
 
     def test_quick_dpi_presets(self):
         self.assertEqual(QUICK_DPIS, [1500, 2500, 3800, 5000, 7000, 8500, 9000, 15000])
+        self.profile_manager.create_profile(name="WF", application_id="steam:230410", dpi=1500)
+        window = MainWindow(
+            app=self.app,
+            profile_manager=self.profile_manager,
+            catalog_service=self.catalog_service,
+            discovery_adapter=self.mock_discovery,
+            ratbag_adapter=self.mock_ratbag,
+        )
+        window._select_application(Application(application_id="steam:230410", name="Warframe"))
+        window._make_quick_dpi_handler(5000)(None)
+        self.assertEqual(int(window._dpi_adjustment.get_value()), 5000)
+        self.assertEqual(window._current_profile.dpi.dpi, 5000)
 
     def test_main_window_select_application_and_save(self):
         window = MainWindow(
@@ -1599,6 +1611,69 @@ class TestGuiLogic(unittest.TestCase):
         mock_engine.run.assert_not_called()
         window._auto_switch.set_active.assert_called_with(False)
         self.assertTrue(toasts)
+
+    def test_change_theme_accent_swaps_css_classes_and_persists(self):
+        window = MainWindow(
+            app=self.app,
+            profile_manager=self.profile_manager,
+            catalog_service=self.catalog_service,
+            discovery_adapter=self.mock_discovery,
+            ratbag_adapter=self.mock_ratbag,
+        )
+        self.assertTrue(window.has_css_class("theme-crimson"))
+
+        window._on_change_theme_accent("cyan")
+        self.assertTrue(window.has_css_class("theme-cyan"))
+        self.assertFalse(window.has_css_class("theme-crimson"))
+        self.assertEqual(self.profile_manager.get_theme_accent(), "cyan")
+
+        reloaded_window = MainWindow(
+            app=self.app,
+            profile_manager=self.profile_manager,
+            catalog_service=self.catalog_service,
+            discovery_adapter=self.mock_discovery,
+            ratbag_adapter=self.mock_ratbag,
+        )
+        self.assertTrue(reloaded_window.has_css_class("theme-cyan"))
+        self.assertFalse(reloaded_window.has_css_class("theme-crimson"))
+
+        window._on_change_theme_accent("crimson")
+        self.assertTrue(window.has_css_class("theme-crimson"))
+        self.assertFalse(window.has_css_class("theme-cyan"))
+        self.assertEqual(self.profile_manager.get_theme_accent(), "crimson")
+
+    def test_notif_btn_toggled_persists_and_rolls_back_on_error(self):
+        window = MainWindow(
+            app=self.app,
+            profile_manager=self.profile_manager,
+            catalog_service=self.catalog_service,
+            discovery_adapter=self.mock_discovery,
+            ratbag_adapter=self.mock_ratbag,
+        )
+        window._automation_engine = MagicMock(notification_adapter=MagicMock())
+        toasts: list[str] = []
+        window._show_toast = lambda msg: toasts.append(msg)
+
+        window._notif_btn.set_active(False)
+        self.assertFalse(self.profile_manager.get_notifications_enabled())
+        self.assertFalse(window._notification_adapter.enabled)
+        self.assertFalse(window._automation_engine.notification_adapter.enabled)
+        self.assertEqual(window._notif_btn.get_icon_name(), "notifications-disabled-symbolic")
+
+        toasts.clear()
+        with patch.object(self.profile_manager, "set_notifications_enabled", side_effect=OSError("disk full")):
+            window._notif_btn.set_active(True)
+
+        self.assertFalse(window._notif_btn.get_active())
+        self.assertFalse(window._notification_adapter.enabled)
+        self.assertEqual(window._notif_btn.get_icon_name(), "notifications-disabled-symbolic")
+        self.assertTrue(toasts)
+
+        window._notif_btn.set_active(True)
+        self.assertTrue(self.profile_manager.get_notifications_enabled())
+        self.assertTrue(window._notification_adapter.enabled)
+        self.assertTrue(window._automation_engine.notification_adapter.enabled)
+        self.assertEqual(window._notif_btn.get_icon_name(), "notifications-symbolic")
 
 
 if __name__ == "__main__":
