@@ -314,7 +314,7 @@ def create_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--version",
         action="version",
-        version="g502 1.0.9",
+        version="g502 1.1.0",
     )
     parser.add_argument(
         "--lang",
