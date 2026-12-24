@@ -9,7 +9,6 @@ mouse via the domain layer and hardware adapters.
 from __future__ import annotations
 
 import logging
-import os
 from pathlib import Path
 import threading
 import time
@@ -18,7 +17,6 @@ from typing import Callable
 logger_engine = logging.getLogger("g502.engine")
 
 from adapters import (
-    DESKTOP_DIRECTORIES,
     ActiveApplication,
     ApplicationDiscoveryAdapter,
     DesktopNotificationAdapter,

@@ -10,13 +10,12 @@ from datetime import datetime, timezone
 import fcntl
 import json
 import logging
-import os
 from pathlib import Path
 import shutil
 import tempfile
 import threading
 import time
-from typing import Protocol
+from typing import Any, Protocol
 
 logger = logging.getLogger("g502.storage")
 
@@ -42,6 +41,16 @@ class ProfileRepository(Protocol):
     """
     Base contract for profile repositories.
     """
+
+    def _ensure_not_corrupted(self) -> None:
+        if self._is_corrupted:
+            msg = (
+                f"The profiles file is corrupted and cannot be overwritten. "
+                f"The original file was preserved at '{self._corrupt_backup_path}'."
+                if self._corrupt_backup_path
+                else "The profiles file is corrupted and cannot be overwritten to preserve the original."
+            )
+            raise CorruptedProfileRepositoryError(msg)
 
     def save(self, profile: Profile, expected_updated_at: str | None = None) -> None:
         """Save or update a profile; with expected_updated_at, refuse if the stored one changed."""
@@ -209,6 +218,16 @@ class JsonProfileRepository:
         except OSError:
             pass
 
+    def _ensure_not_corrupted(self) -> None:
+        if self._is_corrupted:
+            msg = (
+                f"The profiles file is corrupted and cannot be overwritten. "
+                f"The original file was preserved at '{self._corrupt_backup_path}'."
+                if self._corrupt_backup_path
+                else "The profiles file is corrupted and cannot be overwritten to preserve the original."
+            )
+            raise CorruptedProfileRepositoryError(msg)
+
     def save(self, profile: Profile, expected_updated_at: str | None = None) -> None:
         """
         Save or update the profile in memory and atomically sync to disk.
@@ -222,14 +241,7 @@ class JsonProfileRepository:
         with self._lock:
             with self._file_lock():
                 self._reload_if_needed()
-                if self._is_corrupted:
-                    msg = (
-                        f"The profiles file is corrupted and cannot be overwritten. "
-                        f"The original file was preserved at '{self._corrupt_backup_path}'."
-                        if self._corrupt_backup_path
-                        else "The profiles file is corrupted and cannot be overwritten to preserve the original."
-                    )
-                    raise CorruptedProfileRepositoryError(msg)
+                self._ensure_not_corrupted()
                 previous_profile = self._profiles.get(profile.id)
                 if expected_updated_at is not None and (
                     previous_profile is None or previous_profile.updated_at != expected_updated_at
@@ -304,14 +316,7 @@ class JsonProfileRepository:
         with self._lock:
             with self._file_lock():
                 self._reload_if_needed()
-                if self._is_corrupted:
-                    msg = (
-                        f"The profiles file is corrupted and cannot be overwritten. "
-                        f"The original file was preserved at '{self._corrupt_backup_path}'."
-                        if self._corrupt_backup_path
-                        else "The profiles file is corrupted and cannot be overwritten to preserve the original."
-                    )
-                    raise CorruptedProfileRepositoryError(msg)
+                self._ensure_not_corrupted()
                 app_id = application_id.strip().casefold()
                 p_id = profile_id.strip()
 
@@ -346,14 +351,7 @@ class JsonProfileRepository:
         with self._lock:
             with self._file_lock():
                 self._reload_if_needed()
-                if self._is_corrupted:
-                    msg = (
-                        f"The profiles file is corrupted and cannot be overwritten. "
-                        f"The original file was preserved at '{self._corrupt_backup_path}'."
-                        if self._corrupt_backup_path
-                        else "The profiles file is corrupted and cannot be overwritten to preserve the original."
-                    )
-                    raise CorruptedProfileRepositoryError(msg)
+                self._ensure_not_corrupted()
                 clean_id = profile_id.strip()
                 if clean_id not in self._profiles:
                     return False
@@ -423,9 +421,7 @@ class JsonProfileRepository:
         with self._lock:
             with self._file_lock():
                 self._reload_if_needed()
-                if self._is_corrupted:
-                    msg = f"The profiles file is corrupted and cannot be overwritten. The original file was preserved at '{self._corrupt_backup_path or self._file_path}'."
-                    raise CorruptedProfileRepositoryError(msg)
+                self._ensure_not_corrupted()
 
                 prev_profiles = dict(self._profiles)
                 prev_defaults = dict(self._default_profiles)
@@ -537,14 +533,7 @@ class JsonProfileRepository:
         with self._lock:
             with self._file_lock():
                 self._reload_if_needed()
-                if self._is_corrupted:
-                    msg = (
-                        f"The profiles file is corrupted and cannot be overwritten. "
-                        f"The original file was preserved at '{self._corrupt_backup_path}'."
-                        if self._corrupt_backup_path
-                        else "The profiles file is corrupted and cannot be overwritten to preserve the original."
-                    )
-                    raise CorruptedProfileRepositoryError(msg)
+                self._ensure_not_corrupted()
                 previous = self._settings.get("notifications_enabled", True)
                 self._settings["notifications_enabled"] = bool(enabled)
                 try:
@@ -566,14 +555,7 @@ class JsonProfileRepository:
         with self._lock:
             with self._file_lock():
                 self._reload_if_needed()
-                if self._is_corrupted:
-                    msg = (
-                        f"The profiles file is corrupted and cannot be overwritten. "
-                        f"The original file was preserved at '{self._corrupt_backup_path}'."
-                        if self._corrupt_backup_path
-                        else "The profiles file is corrupted and cannot be overwritten to preserve the original."
-                    )
-                    raise CorruptedProfileRepositoryError(msg)
+                self._ensure_not_corrupted()
                 previous = self._settings.get("theme_accent", "crimson")
                 self._settings["theme_accent"] = clean_accent
                 try:

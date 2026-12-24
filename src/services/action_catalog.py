@@ -10,8 +10,11 @@ Inspired by Logitech G HUB's assignment system:
 from __future__ import annotations
 
 import json
+import logging
 from pathlib import Path
-from typing import Sequence
+from typing import Iterable, Sequence
+
+logger = logging.getLogger("g502.catalog")
 
 from domain import Action, Application
 
@@ -23,8 +26,8 @@ def _resolve_builtin_presets_dir() -> Path:
         pkg_presets = Path(str(pkg_resources.files("services").joinpath("presets")))
         if pkg_presets.exists() and any(pkg_presets.glob("*.json")):
             return pkg_presets
-    except Exception:
-        pass
+    except Exception as exc:
+        logger.debug("Built-in presets not found via importlib.resources: %s", exc)
     dev_dir = Path(__file__).resolve().parent.parent.parent / "presets"
     if dev_dir.exists():
         return dev_dir
@@ -360,20 +363,20 @@ class ActionCatalogService:
                 or app.application_id.startswith("epic:")
             )
             if is_game and auto_generate_for_games:
-                    name_lower = app.name.strip().casefold()
-                    if any(ignored in name_lower for ignored in IGNORED_GAME_PATTERNS):
-                        continue
+                name_lower = app.name.strip().casefold()
+                if any(ignored in name_lower for ignored in IGNORED_GAME_PATTERNS):
+                    continue
 
-                    actions = generate_default_game_actions(app.application_id, app.name)
-                    self._catalogs[app_key] = {
-                        "application_id": app.application_id,
-                        "name": app.name,
-                        "description": f"Dynamic catalog generated for {app.name}",
-                        "actions": {a.action_id: a for a in actions},
-                    }
-                    if persist:
-                        self._save_user_custom_preset(app.application_id)
-                    newly_added.append(app.application_id)
+                actions = generate_default_game_actions(app.application_id, app.name)
+                self._catalogs[app_key] = {
+                    "application_id": app.application_id,
+                    "name": app.name,
+                    "description": f"Dynamic catalog generated for {app.name}",
+                    "actions": {a.action_id: a for a in actions},
+                }
+                if persist:
+                    self._save_user_custom_preset(app.application_id)
+                newly_added.append(app.application_id)
 
         return newly_added
 
