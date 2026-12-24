@@ -265,8 +265,39 @@ class TestCliDesktopIntegration(unittest.TestCase):
                         exit_code_import = main()
                         self.assertEqual(exit_code_import, 0)
 
+    def test_cmd_assign_uses_action_catalog_service(self):
+        import sys
+        import tempfile
+        from unittest.mock import MagicMock
+        from cli import main
+        from domain import Action
+        from services import ProfileManager
+        from storage import JsonProfileRepository
 
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            repo = JsonProfileRepository(file_path=Path(tmp_dir) / "profiles.json")
+            manager = ProfileManager(repository=repo)
+            prof = manager.create_profile("Soulframe", "desktop:soulframe")
+            mock_catalog = MagicMock()
+            mock_catalog.get_actions_for_application.return_value = [
+                Action(
+                    action_id="sf_dodge",
+                    name="Dodge",
+                    application_id="desktop:soulframe",
+                    binding_type="key",
+                    binding_value="leftshift",
+                )
+            ]
 
+            argv = ["g502", "assign", prof.id, "G5", "sf_dodge"]
+            with patch("cli.get_services", return_value=(repo, manager, None, None, mock_catalog)):
+                with patch.object(sys, "argv", argv):
+                    self.assertEqual(main(), 0)
+
+            mock_catalog.get_actions_for_application.assert_called_once_with("desktop:soulframe")
+            updated = manager.get_profile(prof.id)
+            g5_assignment = next(a for a in updated.list_assignments() if a.button.button_id == "G5")
+            self.assertEqual(g5_assignment.action.binding_value, "leftshift")
 
 
 if __name__ == "__main__":

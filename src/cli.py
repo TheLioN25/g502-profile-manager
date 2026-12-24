@@ -195,7 +195,7 @@ def cmd_assign(args):
     button = Button(button_id=args.button.upper(), name=f"Button {args.button.upper()}")
 
     # Check if it matches a preset
-    presets = get_preset_actions_for_application(profile.application_id)
+    presets = catalog.get_actions_for_application(profile.application_id)
     preset_match = next((p for p in presets if p.action_id == args.action_id), None)
 
     if preset_match:

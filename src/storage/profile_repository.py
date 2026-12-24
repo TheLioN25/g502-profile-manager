@@ -423,6 +423,12 @@ class JsonProfileRepository:
         with self._lock:
             with self._file_lock():
                 self._reload_if_needed()
+                if self._is_corrupted:
+                    msg = f"The profiles file is corrupted and cannot be overwritten. The original file was preserved at '{self._corrupt_backup_path or self._file_path}'."
+                    raise CorruptedProfileRepositoryError(msg)
+
+                prev_profiles = dict(self._profiles)
+                prev_defaults = dict(self._default_profiles)
                 imported = 0
                 skipped = 0
 
@@ -453,7 +459,12 @@ class JsonProfileRepository:
                                     self._default_profiles[clean_app] = clean_prof
 
                 if imported > 0:
-                    self._flush()
+                    try:
+                        self._flush()
+                    except Exception:
+                        self._profiles = prev_profiles
+                        self._default_profiles = prev_defaults
+                        raise
 
                 return (imported, skipped)
 
@@ -595,17 +606,27 @@ class JsonProfileRepository:
         }
 
         self._file_path.parent.mkdir(parents=True, exist_ok=True)
-        with tempfile.NamedTemporaryFile(
-            mode="w",
-            encoding="utf-8",
-            dir=self._file_path.parent,
-            prefix=f"{self._file_path.name}.tmp.",
-            delete=False,
-        ) as tmp:
-            json.dump(data, tmp, indent=4, ensure_ascii=False)
-            tmp_path = Path(tmp.name)
+        tmp_path: Path | None = None
+        try:
+            with tempfile.NamedTemporaryFile(
+                mode="w",
+                encoding="utf-8",
+                dir=self._file_path.parent,
+                prefix=f"{self._file_path.name}.tmp.",
+                delete=False,
+            ) as tmp:
+                tmp_path = Path(tmp.name)
+                json.dump(data, tmp, indent=4, ensure_ascii=False)
 
-        tmp_path.replace(self._file_path)
+            tmp_path.replace(self._file_path)
+            tmp_path = None
+        except Exception:
+            if tmp_path is not None:
+                try:
+                    tmp_path.unlink(missing_ok=True)
+                except OSError:
+                    pass
+            raise
         try:
             self._last_mtime = self._file_path.stat().st_mtime
         except OSError:
