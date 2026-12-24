@@ -15,7 +15,7 @@ src_path = Path(__file__).resolve().parent.parent / "src"
 if str(src_path) not in sys.path:
     sys.path.insert(0, str(src_path))
 
-from domain import Action, Button, DpiConfiguration, Profile
+from domain import Action, Button, DEFAULT_VARIANT, DeviceVariant, DpiConfiguration, Profile
 from engine import AutomationEngine
 from services import ProfileManager
 from storage import JsonProfileRepository
@@ -47,6 +47,12 @@ class DummyDeviceAdapter:
 
     def get_active_profile_slot(self, device: str) -> int | None:
         return 0
+
+    def detect_device_variant(self, device: str) -> DeviceVariant:
+        return DEFAULT_VARIANT
+
+    def get_cached_battery_level(self, device: str, ttl_seconds: float = 30.0) -> int | None:
+        return None
 
 
 class EmptyDiscoveryAdapter:
@@ -577,9 +583,12 @@ class TestAutomationEngine(unittest.TestCase):
 
         # Mock catalog_service to resolve both to the 'soulframe' key
         mock_cat = MagicMock()
-        mock_cat.resolve_application_id.side_effect = lambda app_id: "soulframe" if app_id in (
-            "desktop:soulframe", "desktop:launcher.exe", "steam:3519040750"
-        ) else None
+        mock_cat.get_alias_map.return_value = {}
+        mock_cat.resolve_application_id.side_effect = (
+            lambda app_id, exact_alias_only=False: "soulframe"
+            if app_id in ("desktop:soulframe", "desktop:launcher.exe", "steam:3519040750")
+            else None
+        )
         self.engine._catalog_service = mock_cat
 
         # Simulate active process detected as desktop:soulframe
@@ -661,7 +670,7 @@ class TestAutomationEngine(unittest.TestCase):
         """Verify that the default notification adapter is enabled (True)."""
         engine = AutomationEngine(
             discovery_adapter=EmptyDiscoveryAdapter(),
-            profile_manager=object(),  # type: ignore
+            profile_manager=self.manager,
             device_adapter=self.adapter,
             notification_adapter=None,
         )
@@ -736,6 +745,43 @@ class TestAutomationEngine(unittest.TestCase):
             t.join(timeout=2.0)
 
         self.assertLess(elapsed, 0.5)
+
+    def test_apply_profile_to_device_forwards_force_slot_switch(self) -> None:
+        mock_adapter = MagicMock()
+        mock_adapter.apply_profile.return_value = True
+        self.engine._device_adapter = mock_adapter
+        self.engine._device_id = "dev-1"
+
+        self.assertTrue(self.engine._apply_profile_to_device(self.wf_profile, diff_only=True, force_slot_switch=True))
+        mock_adapter.apply_profile.assert_called_once_with(
+            "dev-1", self.wf_profile, diff_only=True, force_slot_switch=True
+        )
+
+    def test_step_passes_catalog_alias_map_to_resolve_active_applications(self) -> None:
+        expected_aliases = {"launcher.exe": "soulframe"}
+        mock_catalog = MagicMock()
+        mock_catalog.get_alias_map.return_value = expected_aliases
+        self.engine._catalog_service = mock_catalog
+        self.engine._device_id = "dev-1"
+
+        with patch("engine.discover_processes", return_value=[]), patch(
+            "engine.resolve_active_applications", return_value=[]
+        ) as mock_resolve, patch("engine.discover_active_steam_apps", return_value=[]), patch(
+            "engine.discover_active_epic_apps", return_value=[]
+        ):
+            self.engine.step()
+
+        self.assertEqual(mock_resolve.call_args.kwargs.get("alias_map"), expected_aliases)
+
+    def test_default_notification_adapter_respects_disabled_preference(self) -> None:
+        self.repo.set_notifications_enabled(False)
+        engine = AutomationEngine(
+            discovery_adapter=EmptyDiscoveryAdapter(),
+            profile_manager=self.manager,
+            device_adapter=self.adapter,
+            notification_adapter=None,
+        )
+        self.assertFalse(engine._notification_adapter.enabled)
 
 
 if __name__ == "__main__":

@@ -88,9 +88,7 @@ class AutomationEngine:
         if notification_adapter is not None:
             self._notification_adapter = notification_adapter
         else:
-            notif_enabled = True
-            if hasattr(self._profile_manager, "get_notifications_enabled"):
-                notif_enabled = self._profile_manager.get_notifications_enabled()
+            notif_enabled = self._profile_manager.get_notifications_enabled()
             self._notification_adapter = DesktopNotificationAdapter(enabled=notif_enabled)
         self._log = logger if logger is not None else logger_engine.info
         self._on_profile_applied = on_profile_applied
@@ -185,12 +183,9 @@ class AutomationEngine:
             self._log(f"Error: Device '{self._target_device_name}' not found with ratbagctl.")
             return False
 
-        if hasattr(self._device_adapter, "detect_device_variant"):
-            self._device_variant = self._device_adapter.detect_device_variant(self._device_id)
-        else:
-            self._device_variant = DEFAULT_VARIANT
+        self._device_variant = self._device_adapter.detect_device_variant(self._device_id)
 
-        if self._device_variant.capabilities.has_battery and hasattr(self._device_adapter, "get_cached_battery_level"):
+        if self._device_variant.capabilities.has_battery:
             self._battery_level = self._device_adapter.get_cached_battery_level(self._device_id, ttl_seconds=30.0)
 
         bat_str = f" [Battery: 🔋 {self._battery_level}%]" if self._battery_level is not None else ""
@@ -221,33 +216,21 @@ class AutomationEngine:
         """Apply the profile to hardware through the device adapter."""
         if not self._device_id:
             return False
-        if hasattr(self._device_adapter, "apply_profile"):
-            try:
-                return self._device_adapter.apply_profile(
-                    self._device_id, profile, diff_only=diff_only, force_slot_switch=force_slot_switch
-                )
-            except TypeError:
-                return self._device_adapter.apply_profile(self._device_id, profile, diff_only=diff_only)
-        return False
+        return self._device_adapter.apply_profile(
+            self._device_id, profile, diff_only=diff_only, force_slot_switch=force_slot_switch
+        )
 
     def _resolve_target_profile_for_app(self, app: ActiveApplication) -> Profile | None:
         """
         Resolve the best profile for an active application by evaluating
         assignments, exact match, and canonical catalog equivalences.
         """
-        all_profiles = (
-            self._profile_manager.list_all_profiles()
-            if hasattr(self._profile_manager, "list_all_profiles")
-            else ()
-        )
+        all_profiles = self._profile_manager.list_all_profiles()
         canonical = None
         if self._catalog_service:
-            try:
-                canonical = self._catalog_service.resolve_application_id(
-                    app.application_id, exact_alias_only=True
-                )
-            except TypeError:
-                canonical = self._catalog_service.resolve_application_id(app.application_id)
+            canonical = self._catalog_service.resolve_application_id(
+                app.application_id, exact_alias_only=True
+            )
 
         default_by_app: dict[str, Profile | None] = {}
         candidates: list[tuple[tuple, Profile]] = []
@@ -255,12 +238,9 @@ class AutomationEngine:
         for p in all_profiles:
             p_canon = None
             if self._catalog_service:
-                try:
-                    p_canon = self._catalog_service.resolve_application_id(
-                        p.application_id, exact_alias_only=True
-                    )
-                except TypeError:
-                    p_canon = self._catalog_service.resolve_application_id(p.application_id)
+                p_canon = self._catalog_service.resolve_application_id(
+                    p.application_id, exact_alias_only=True
+                )
 
             is_direct = (p.application_id.casefold() == app.application_id.casefold())
             is_canonical = (canonical is not None and p_canon is not None and p_canon == canonical)
@@ -303,12 +283,9 @@ class AutomationEngine:
                 self._device_id = self._device_adapter.find_device(self._target_device_name)
             if not self._device_id:
                 return False
-            if hasattr(self._device_adapter, "detect_device_variant"):
-                self._device_variant = self._device_adapter.detect_device_variant(self._device_id)
-            else:
-                self._device_variant = DEFAULT_VARIANT
+            self._device_variant = self._device_adapter.detect_device_variant(self._device_id)
 
-        if self._device_variant.capabilities.has_battery and hasattr(self._device_adapter, "get_cached_battery_level"):
+        if self._device_variant.capabilities.has_battery:
             self._battery_level = self._device_adapter.get_cached_battery_level(self._device_id, ttl_seconds=30.0)
 
         # Every 15 cycles (~30s), check if a newly downloaded game finished installing
@@ -319,11 +296,7 @@ class AutomationEngine:
         processes = discover_processes()
 
         # 1. Resolve desktop applications with aliases and child binaries
-        alias_map = (
-            self._catalog_service.get_alias_map()
-            if hasattr(self._catalog_service, "get_alias_map")
-            else getattr(self._catalog_service, "_alias_map", None)
-        )
+        alias_map = self._catalog_service.get_alias_map()
         desktop_apps = resolve_active_applications(
             processes,
             self._desktop_entries_cache or [],
