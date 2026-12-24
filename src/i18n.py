@@ -359,6 +359,7 @@ TRANSLATIONS_ES: dict[str, str] = {
     "Auto-detection disabled: desktop mode restored.": "Auto-detección desactivada: modo escritorio restaurado.",
     "Auto-detection disabled, but the desktop profile could not be restored.": "Auto-detección desactivada, pero no se pudo restaurar el perfil de escritorio.",
     "Auto-detection active with real-time sync": "Auto-detección activa con sincronización en tiempo real",
+    "Could not stop background service; keeping it running.": "No se pudo detener el servicio en segundo plano; sigue activo.",
     "Profile": "Perfil",
     "Game": "Juego",
     "System": "Sistema",

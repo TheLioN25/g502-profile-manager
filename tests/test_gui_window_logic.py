@@ -1570,6 +1570,36 @@ class TestGuiLogic(unittest.TestCase):
         self.assertIsNotNone(window._current_profile)
         self.assertEqual(window._current_profile.id, p_default.id)
 
+    def test_systemd_handoff_failure_reverts_switch_and_skips_engine_run(self):
+        mock_systemd = MagicMock()
+        mock_systemd.is_active.return_value = False
+        mock_systemd.is_installed.return_value = True
+        mock_systemd.stop.return_value = False
+
+        mock_engine = MagicMock()
+        window = MainWindow(
+            app=self.app,
+            profile_manager=self.profile_manager,
+            catalog_service=self.catalog_service,
+            discovery_adapter=self.mock_discovery,
+            ratbag_adapter=self.mock_ratbag,
+            automation_engine=mock_engine,
+            systemd_adapter=mock_systemd,
+        )
+        window._auto_switch = MagicMock()
+        toasts: list[str] = []
+        window._show_toast = lambda msg: toasts.append(msg)
+
+        with patch("threading.Thread") as mock_thread_cls, patch("gui.window.GLib.idle_add") as mock_idle:
+            mock_thread_cls.side_effect = lambda target, daemon: MagicMock(start=target)
+            mock_idle.side_effect = lambda fn, *a: fn(*a)
+            window._start_automation(stop_systemd_first=True)
+
+        mock_systemd.stop.assert_called_once()
+        mock_engine.run.assert_not_called()
+        window._auto_switch.set_active.assert_called_with(False)
+        self.assertTrue(toasts)
+
 
 if __name__ == "__main__":
     unittest.main()

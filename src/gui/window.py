@@ -2021,6 +2021,8 @@ class MainWindow(Adw.ApplicationWindow):
             self._auto_switch.set_active(True)
 
     def _on_auto_switch_toggled(self, switch: Gtk.Switch, _pspec):
+        if getattr(self, "_reverting_failed_handoff", False):
+            return
         systemd_adapter = self._get_systemd_adapter()
         pending_stop = getattr(self, "_pending_systemd_stop", False)
         self._pending_systemd_stop = False
@@ -2058,6 +2060,22 @@ class MainWindow(Adw.ApplicationWindow):
             if stop_systemd_first:
                 if not self._get_systemd_adapter().stop():
                     logger.warning("Could not stop systemd user service before starting GUI automation")
+
+                    def on_systemd_stop_failed() -> bool:
+                        if self._is_closing:
+                            return False
+                        self._auto_thread = None
+                        self._auto_box.remove_css_class("auto-switch-active")
+                        self._reverting_failed_handoff = True
+                        try:
+                            self._auto_switch.set_active(False)
+                        finally:
+                            self._reverting_failed_handoff = False
+                        self._show_toast(_("Could not stop background service; keeping it running."))
+                        return False
+
+                    GLib.idle_add(on_systemd_stop_failed)
+                    return
                 self._ratbag_adapter.invalidate_cache()
             if self._automation_engine:
                 self._automation_engine.run()
