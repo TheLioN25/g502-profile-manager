@@ -1627,6 +1627,16 @@ class TestGuiLogic(unittest.TestCase):
         self.assertFalse(window.has_css_class("theme-crimson"))
         self.assertEqual(self.profile_manager.get_theme_accent(), "cyan")
 
+        reloaded_window = MainWindow(
+            app=self.app,
+            profile_manager=self.profile_manager,
+            catalog_service=self.catalog_service,
+            discovery_adapter=self.mock_discovery,
+            ratbag_adapter=self.mock_ratbag,
+        )
+        self.assertTrue(reloaded_window.has_css_class("theme-cyan"))
+        self.assertFalse(reloaded_window.has_css_class("theme-crimson"))
+
         window._on_change_theme_accent("crimson")
         self.assertTrue(window.has_css_class("theme-crimson"))
         self.assertFalse(window.has_css_class("theme-cyan"))
@@ -1640,12 +1650,15 @@ class TestGuiLogic(unittest.TestCase):
             discovery_adapter=self.mock_discovery,
             ratbag_adapter=self.mock_ratbag,
         )
+        window._automation_engine = MagicMock(notification_adapter=MagicMock())
         toasts: list[str] = []
         window._show_toast = lambda msg: toasts.append(msg)
 
         window._notif_btn.set_active(False)
         self.assertFalse(self.profile_manager.get_notifications_enabled())
         self.assertFalse(window._notification_adapter.enabled)
+        self.assertFalse(window._automation_engine.notification_adapter.enabled)
+        self.assertEqual(window._notif_btn.get_icon_name(), "notifications-disabled-symbolic")
 
         toasts.clear()
         with patch.object(self.profile_manager, "set_notifications_enabled", side_effect=OSError("disk full")):
@@ -1653,7 +1666,14 @@ class TestGuiLogic(unittest.TestCase):
 
         self.assertFalse(window._notif_btn.get_active())
         self.assertFalse(window._notification_adapter.enabled)
+        self.assertEqual(window._notif_btn.get_icon_name(), "notifications-disabled-symbolic")
         self.assertTrue(toasts)
+
+        window._notif_btn.set_active(True)
+        self.assertTrue(self.profile_manager.get_notifications_enabled())
+        self.assertTrue(window._notification_adapter.enabled)
+        self.assertTrue(window._automation_engine.notification_adapter.enabled)
+        self.assertEqual(window._notif_btn.get_icon_name(), "notifications-symbolic")
 
 
 if __name__ == "__main__":
