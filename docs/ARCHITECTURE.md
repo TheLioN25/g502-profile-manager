@@ -154,7 +154,8 @@ The solution strictly enforces the Clean Architecture dependency rule: **source 
                |   |   |   +-------------------+   |   |   |
                |   |   |   |   Domain Model    |   |   |   |
                |   |   |   | (Profile, Button, |   |   |   |
-               |   |   |   |  DpiConfiguration, Action) | | |   |
+               |   |   |   | DpiConfiguration, |   |   |   |
+               |   |   |   | Action)           |   |   |   |
                +---+---+---+-------------------+---+---+---+
 ```
 
