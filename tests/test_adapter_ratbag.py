@@ -881,6 +881,60 @@ class TestSupportedDpi(unittest.TestCase):
         self.assertEqual(adapter.get_supported_dpis("mouse"), [800, 1600, 3200])
         self.assertEqual(len(calls), 2)
 
+    def test_concurrent_cache_updates_and_saves_do_not_corrupt_or_drop(self):
+        import json
+        import tempfile
+        import threading
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            cache_file = Path(tmpdir) / "hw-state.json"
+            adapter = RatbagDeviceAdapter(
+                state_cache_file=cache_file,
+                command_runner=lambda cmd: subprocess.CompletedProcess(cmd, returncode=0, stdout="", stderr=""),
+            )
+            errors: list[Exception] = []
+
+            def worker(idx: int) -> None:
+                try:
+                    for i in range(10):
+                        with adapter._state_lock:
+                            adapter._device_state_cache.setdefault(f"dev-{idx}", {})[0] = {
+                                "dpi": 800 + i * 100,
+                                "led_cmds": (),
+                                "buttons": {},
+                            }
+                        adapter._save_state_cache()
+                except Exception as exc:
+                    errors.append(exc)
+
+            t1 = threading.Thread(target=worker, args=(1,))
+            t2 = threading.Thread(target=worker, args=(2,))
+            t1.start()
+            t2.start()
+            t1.join()
+            t2.join()
+
+            self.assertEqual(errors, [])
+            saved = json.loads(cache_file.read_text(encoding="utf-8"))
+            self.assertIn("dev-1", saved["devices"])
+            self.assertIn("dev-2", saved["devices"])
+
+    def test_apply_profile_slot_switch_without_command_diff_saves_cache_once(self):
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            cache_file = Path(tmpdir) / "hw-state.json"
+            adapter = RatbagDeviceAdapter(
+                state_cache_file=cache_file,
+                command_runner=lambda cmd: subprocess.CompletedProcess(cmd, returncode=0, stdout="8500", stderr=""),
+            )
+            profile = Profile(name="Same", application_id="steam:1", dpi=8500)
+            self.assertTrue(adapter.apply_profile("mouse", profile, slot=0, diff_only=True))
+
+            with unittest.mock.patch.object(adapter, "_save_state_cache", wraps=adapter._save_state_cache) as mock_save:
+                self.assertTrue(adapter.apply_profile("mouse", profile, slot=0, diff_only=True, force_slot_switch=True))
+                self.assertEqual(mock_save.call_count, 1)
+
 
 if __name__ == "__main__":
     unittest.main()

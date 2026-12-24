@@ -17,7 +17,6 @@ if str(current_dir) not in sys.path:
 from adapters import (
     ApplicationDiscoveryAdapter,
     RatbagDeviceAdapter,
-    get_preset_actions_for_application,
     normalize_key_to_input_code,
     populate_application_actions,
 )

@@ -66,7 +66,7 @@ class TestSystemdServiceAdapter(unittest.TestCase):
             mock_run.assert_called_once_with(
                 ["systemctl", "--user", "start", "g502-profile-manager.service"],
                 check=False,
-                timeout=10.0,
+                timeout=20.0,
             )
 
     @patch("adapters.systemd_adapter.subprocess.run")
@@ -78,7 +78,7 @@ class TestSystemdServiceAdapter(unittest.TestCase):
         mock_run.assert_called_once_with(
             ["systemctl", "--user", "stop", "g502-profile-manager.service"],
             check=False,
-            timeout=10.0,
+            timeout=20.0,
         )
 
         mock_run.side_effect = OSError("boom")

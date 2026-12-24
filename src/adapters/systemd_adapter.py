@@ -13,6 +13,7 @@ logger = logging.getLogger("g502.systemd")
 
 DEFAULT_SYSTEMD_SERVICE_NAME = "g502-profile-manager.service"
 DEFAULT_SYSTEMD_TIMEOUT_SEC = 10.0
+DEFAULT_SYSTEMD_ACTION_TIMEOUT_SEC = 20.0
 
 
 class SystemdServiceAdapter:
@@ -23,10 +24,12 @@ class SystemdServiceAdapter:
         service_name: str = DEFAULT_SYSTEMD_SERVICE_NAME,
         unit_dir: Path | None = None,
         timeout: float = DEFAULT_SYSTEMD_TIMEOUT_SEC,
+        action_timeout: float = DEFAULT_SYSTEMD_ACTION_TIMEOUT_SEC,
     ) -> None:
         self._service_name = service_name
         self._unit_dir = unit_dir or (Path.home() / ".config/systemd/user")
         self._timeout = timeout
+        self._action_timeout = action_timeout
 
     @property
     def service_file(self) -> Path:
@@ -74,7 +77,7 @@ class SystemdServiceAdapter:
             res = subprocess.run(
                 ["systemctl", "--user", action, self._service_name],
                 check=False,
-                timeout=self._timeout,
+                timeout=self._action_timeout,
             )
             return res.returncode == 0
         except Exception as exc:

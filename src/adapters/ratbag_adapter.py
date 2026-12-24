@@ -304,17 +304,17 @@ class RatbagDeviceAdapter:
                                 "led_cmds": [list(c) for c in v.get("led_cmds", ())],
                                 "buttons": {str(b_k): list(b_v) for b_k, b_v in v.get("buttons", {}).items()},
                             }
-            self._state_cache_file.parent.mkdir(parents=True, exist_ok=True)
-            fd, raw_tmp = tempfile.mkstemp(
-                prefix=".g502-hw-",
-                suffix=".tmp",
-                dir=str(self._state_cache_file.parent),
-            )
-            tmp_path = Path(raw_tmp)
-            with os.fdopen(fd, "w", encoding="utf-8") as f:
-                json.dump(data, f, indent=2)
-            tmp_path.replace(self._state_cache_file)
-            tmp_path = None
+                self._state_cache_file.parent.mkdir(parents=True, exist_ok=True)
+                fd, raw_tmp = tempfile.mkstemp(
+                    prefix=".g502-hw-",
+                    suffix=".tmp",
+                    dir=str(self._state_cache_file.parent),
+                )
+                tmp_path = Path(raw_tmp)
+                with os.fdopen(fd, "w", encoding="utf-8") as f:
+                    json.dump(data, f, indent=2)
+                tmp_path.replace(self._state_cache_file)
+                tmp_path = None
         except Exception as exc:
             logger.warning("Failed to save hardware state cache: %s", exc)
             if tmp_path is not None:
@@ -325,16 +325,17 @@ class RatbagDeviceAdapter:
 
     def invalidate_cache(self, device: str | None = None) -> None:
         """Invalidate the cached physical state and battery level of the mouse."""
-        if device:
-            self._device_state_cache.pop(device, None)
-            self._battery_cache.pop(device, None)
-            self._variant_cache.pop(device, None)
-            self._supported_dpi_cache.pop(device, None)
-        else:
-            self._device_state_cache.clear()
-            self._battery_cache.clear()
-            self._variant_cache.clear()
-            self._supported_dpi_cache.clear()
+        with self._state_lock:
+            if device:
+                self._device_state_cache.pop(device, None)
+                self._battery_cache.pop(device, None)
+                self._variant_cache.pop(device, None)
+                self._supported_dpi_cache.pop(device, None)
+            else:
+                self._device_state_cache.clear()
+                self._battery_cache.clear()
+                self._variant_cache.clear()
+                self._supported_dpi_cache.clear()
         self._save_state_cache()
 
     def find_device(
@@ -535,15 +536,19 @@ class RatbagDeviceAdapter:
 
     def get_supported_dpis(self, device: str) -> list[int]:
         """DPI values accepted by the sensor, or an empty list if unavailable."""
-        if device not in self._supported_dpi_cache:
-            result = self._runner(["ratbagctl", device, "dpi", "get-all"])
-            if result.returncode != 0:
-                return []  # Transient failure: ask again next time
-            tokens = result.stdout.split()
-            if tokens and not all(t.isdecimal() for t in tokens):
-                return []  # Garbled output: do not cache
-            self._supported_dpi_cache[device] = sorted(int(t) for t in tokens)
-        return list(self._supported_dpi_cache[device])
+        with self._state_lock:
+            if device in self._supported_dpi_cache:
+                return list(self._supported_dpi_cache[device])
+        result = self._runner(["ratbagctl", device, "dpi", "get-all"])
+        if result.returncode != 0:
+            return []  # Transient failure: ask again next time
+        tokens = result.stdout.split()
+        if tokens and not all(t.isdecimal() for t in tokens):
+            return []  # Garbled output: do not cache
+        dpis = sorted(int(t) for t in tokens)
+        with self._state_lock:
+            self._supported_dpi_cache[device] = dpis
+        return list(dpis)
 
     def get_applied_dpi(self, device: str, slot: int | None = None) -> int | None:
         """DPI last sent to the mouse by apply_profile, or None if unknown. Doesn't query the mouse."""
@@ -888,7 +893,8 @@ class RatbagDeviceAdapter:
             for _, cmd in button_cmds_ordered:
                 commands.append(cmd)
 
-        cached_active_slot = self._device_state_cache.get(device, {}).get("active_slot")
+        with self._state_lock:
+            cached_active_slot = self._device_state_cache.get(device, {}).get("active_slot")
         needs_slot_switch = force_slot_switch or (not diff_only) or (cached_active_slot != target_slot)
 
         if not commands:
@@ -900,8 +906,7 @@ class RatbagDeviceAdapter:
             with self._state_lock:
                 dev_state = self._device_state_cache.setdefault(device, {})
                 cache_changed = (
-                    needs_slot_switch
-                    or dev_state.get(target_slot) != new_cached_state
+                    dev_state.get(target_slot) != new_cached_state
                     or dev_state.get("active_slot") != target_slot
                 )
                 dev_state[target_slot] = new_cached_state
@@ -939,17 +944,19 @@ class RatbagDeviceAdapter:
             if not self.switch_profile_slot(device, target_slot):
                 all_success = False
             else:
+                with self._state_lock:
+                    self._device_state_cache.setdefault(device, {})["active_slot"] = target_slot
+        else:
+            with self._state_lock:
                 self._device_state_cache.setdefault(device, {})["active_slot"] = target_slot
-        else:
-            self._device_state_cache.setdefault(device, {})["active_slot"] = target_slot
 
-        if all_success:
-            self._device_state_cache.setdefault(device, {})[target_slot] = new_cached_state
-            self._save_state_cache()
-        else:
-            # If communication failed, invalidate to force a full write next time
-            if device in self._device_state_cache:
-                self._device_state_cache[device].pop(target_slot, None)
-            self._save_state_cache()
+        with self._state_lock:
+            if all_success:
+                self._device_state_cache.setdefault(device, {})[target_slot] = new_cached_state
+            else:
+                # If communication failed, invalidate to force a full write next time
+                if device in self._device_state_cache:
+                    self._device_state_cache[device].pop(target_slot, None)
+        self._save_state_cache()
 
         return all_success

@@ -516,6 +516,17 @@ class TestJsonProfileRepository(unittest.TestCase):
         with self.assertRaises(CorruptedProfileRepositoryError):
             self.repo.import_data(payload)
 
+    def test_flush_removes_tmp_file_when_json_dump_fails(self):
+        from unittest.mock import patch
+
+        p = Profile("TmpCleanup", "app:tmp", 1000)
+        with patch("storage.profile_repository.json.dump", side_effect=OSError("Serialize failed")):
+            with self.assertRaises(OSError):
+                self.repo.save(p)
+
+        leftover_tmps = [f for f in Path(self.temp_dir.name).iterdir() if ".tmp." in f.name]
+        self.assertEqual(leftover_tmps, [])
+
 
 if __name__ == "__main__":
     unittest.main()
