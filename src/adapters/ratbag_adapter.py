@@ -10,9 +10,12 @@ from __future__ import annotations
 from dataclasses import replace
 import json
 import logging
+import os
 from pathlib import Path
 import re
 import subprocess
+import tempfile
+import threading
 import time
 from typing import Callable
 
@@ -245,6 +248,7 @@ class RatbagDeviceAdapter:
         self._variant_cache: dict[str, DeviceVariant] = {}
         self._supported_dpi_cache: dict[str, list[int]] = {}
         self._state_cache_file = Path(state_cache_file) if state_cache_file else None
+        self._state_lock = threading.RLock()
 
         if self._state_cache_file:
             self._load_state_cache()
@@ -277,33 +281,47 @@ class RatbagDeviceAdapter:
                         "led_cmds": tuple(tuple(c) for c in s_val.get("led_cmds", [])),
                         "buttons": btn_dict,
                     }
-            self._device_state_cache = loaded
+            with self._state_lock:
+                self._device_state_cache = loaded
         except Exception as exc:
             logger.debug("Failed to load hardware state cache: %s", exc)
 
     def _save_state_cache(self) -> None:
         if not self._state_cache_file:
             return
+        tmp_path: Path | None = None
         try:
-            data = {"devices": {}}
-            for dev, dev_data in self._device_state_cache.items():
-                data["devices"][dev] = {}
-                if "active_slot" in dev_data:
-                    data["devices"][dev]["active_slot"] = dev_data["active_slot"]
-                for k, v in dev_data.items():
-                    if isinstance(k, int) and isinstance(v, dict):
-                        data["devices"][dev][str(k)] = {
-                            "dpi": v.get("dpi"),
-                            "led_cmds": [list(c) for c in v.get("led_cmds", ())],
-                            "buttons": {str(b_k): list(b_v) for b_k, b_v in v.get("buttons", {}).items()},
-                        }
+            with self._state_lock:
+                data = {"devices": {}}
+                for dev, dev_data in self._device_state_cache.items():
+                    data["devices"][dev] = {}
+                    if "active_slot" in dev_data:
+                        data["devices"][dev]["active_slot"] = dev_data["active_slot"]
+                    for k, v in dev_data.items():
+                        if isinstance(k, int) and isinstance(v, dict):
+                            data["devices"][dev][str(k)] = {
+                                "dpi": v.get("dpi"),
+                                "led_cmds": [list(c) for c in v.get("led_cmds", ())],
+                                "buttons": {str(b_k): list(b_v) for b_k, b_v in v.get("buttons", {}).items()},
+                            }
             self._state_cache_file.parent.mkdir(parents=True, exist_ok=True)
-            tmp = self._state_cache_file.with_suffix(".tmp")
-            with open(tmp, "w", encoding="utf-8") as f:
+            fd, raw_tmp = tempfile.mkstemp(
+                prefix=".g502-hw-",
+                suffix=".tmp",
+                dir=str(self._state_cache_file.parent),
+            )
+            tmp_path = Path(raw_tmp)
+            with os.fdopen(fd, "w", encoding="utf-8") as f:
                 json.dump(data, f, indent=2)
-            tmp.replace(self._state_cache_file)
+            tmp_path.replace(self._state_cache_file)
+            tmp_path = None
         except Exception as exc:
             logger.warning("Failed to save hardware state cache: %s", exc)
+            if tmp_path is not None:
+                try:
+                    tmp_path.unlink(missing_ok=True)
+                except OSError:
+                    pass
 
     def invalidate_cache(self, device: str | None = None) -> None:
         """Invalidate the cached physical state and battery level of the mouse."""
@@ -522,13 +540,19 @@ class RatbagDeviceAdapter:
             if result.returncode != 0:
                 return []  # Transient failure: ask again next time
             tokens = result.stdout.split()
-            readable = all(t.isdecimal() for t in tokens)
-            self._supported_dpi_cache[device] = sorted(int(t) for t in tokens) if readable else []
-        return self._supported_dpi_cache[device]
+            if tokens and not all(t.isdecimal() for t in tokens):
+                return []  # Garbled output: do not cache
+            self._supported_dpi_cache[device] = sorted(int(t) for t in tokens)
+        return list(self._supported_dpi_cache[device])
 
-    def get_applied_dpi(self, device: str) -> int | None:
+    def get_applied_dpi(self, device: str, slot: int | None = None) -> int | None:
         """DPI last sent to the mouse by apply_profile, or None if unknown. Doesn't query the mouse."""
-        return self._device_state_cache.get(device, {}).get(0, {}).get("dpi")
+        with self._state_lock:
+            dev_state = self._device_state_cache.get(device, {})
+            target_slot = slot if slot is not None else dev_state.get("active_slot", 0)
+            if not isinstance(target_slot, int):
+                target_slot = 0
+            return dev_state.get(target_slot, {}).get("dpi")
 
     def build_dpi_command(
         self, device: str, dpi: int, slot: int | None = None
@@ -873,9 +897,17 @@ class RatbagDeviceAdapter:
             if needs_slot_switch:
                 if not self.switch_profile_slot(device, target_slot):
                     return False
-            self._device_state_cache.setdefault(device, {})[target_slot] = new_cached_state
-            self._device_state_cache.setdefault(device, {})["active_slot"] = target_slot
-            self._save_state_cache()
+            with self._state_lock:
+                dev_state = self._device_state_cache.setdefault(device, {})
+                cache_changed = (
+                    needs_slot_switch
+                    or dev_state.get(target_slot) != new_cached_state
+                    or dev_state.get("active_slot") != target_slot
+                )
+                dev_state[target_slot] = new_cached_state
+                dev_state["active_slot"] = target_slot
+            if cache_changed:
+                self._save_state_cache()
             return True
 
         all_success = True

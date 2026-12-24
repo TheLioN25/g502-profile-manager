@@ -667,6 +667,36 @@ class TestAutomationEngine(unittest.TestCase):
         )
         self.assertTrue(engine._notification_adapter.enabled)
 
+    def test_run_restores_desktop_on_stop_event_without_double_stop(self) -> None:
+        logs: list[str] = []
+        engine = AutomationEngine(
+            discovery_adapter=EmptyDiscoveryAdapter(),
+            profile_manager=self.manager,
+            device_adapter=self.adapter,
+            check_interval=0.01,
+            logger=logs.append,
+        )
+        # Simulates SIGTERM setting _stop_event externally
+        engine._device_id = "dummy-dev"
+        engine._sent_profile_id = "active-game-profile"
+        with patch.object(engine, "initialize", return_value=True), patch.object(
+            engine, "step", side_effect=lambda: engine._stop_event.set()
+        ):
+            engine.run()
+
+        self.assertEqual(logs.count("Engine stopped cleanly."), 1)
+        self.assertIn(0, self.adapter.switched_slots)
+
+        # External stop() followed by run() cleanup must not log stop twice
+        logs.clear()
+        engine.reset_stop()
+        with patch.object(engine, "initialize", return_value=True), patch.object(
+            engine, "step", side_effect=lambda: engine.stop(restore_desktop_profile=False)
+        ):
+            engine.run()
+
+        self.assertEqual(logs.count("Engine stopped cleanly."), 1)
+
 
 if __name__ == "__main__":
     unittest.main()

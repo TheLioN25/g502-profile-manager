@@ -858,6 +858,29 @@ class TestSupportedDpi(unittest.TestCase):
         self.list_returncode = 0  # The list works again, but the mouse was sent 9094
         self.assertEqual(self.adapter.get_applied_dpi("mouse"), 9094)
 
+    def test_get_applied_dpi_reads_target_or_active_slot(self):
+        profile = Profile(name="Slot1", application_id="steam:1", dpi=8500)
+        self.assertTrue(self.adapter.apply_profile("mouse", profile, slot=1))
+        self.assertEqual(self.adapter.get_applied_dpi("mouse"), 8500)
+        self.assertEqual(self.adapter.get_applied_dpi("mouse", slot=1), 8500)
+        self.assertIsNone(self.adapter.get_applied_dpi("mouse", slot=0))
+
+    def test_get_supported_dpis_returns_copy_and_skips_caching_garbage(self):
+        calls: list[list[str]] = []
+        outputs = ["not-a-number", "800 1600 3200"]
+
+        def runner(cmd: list[str]) -> subprocess.CompletedProcess:
+            calls.append(cmd)
+            return subprocess.CompletedProcess(cmd, returncode=0, stdout=outputs.pop(0), stderr="")
+
+        adapter = RatbagDeviceAdapter(state_cache_file=None, command_runner=runner)
+        self.assertEqual(adapter.get_supported_dpis("mouse"), [])
+        dpis = adapter.get_supported_dpis("mouse")
+        self.assertEqual(dpis, [800, 1600, 3200])
+        dpis.append(99999)
+        self.assertEqual(adapter.get_supported_dpis("mouse"), [800, 1600, 3200])
+        self.assertEqual(len(calls), 2)
+
 
 if __name__ == "__main__":
     unittest.main()

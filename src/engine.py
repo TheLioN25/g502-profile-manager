@@ -99,6 +99,9 @@ class AutomationEngine:
         self._on_desktop_restored = on_desktop_restored
         self._profile_release_grace_seconds = profile_release_grace_seconds
         self._stop_event = threading.Event()
+        self._state_lock = threading.RLock()
+        self._external_stop_requested: bool = False
+        self._stopped_logged: bool = False
 
         self._device_id: str | None = None
         self._device_variant: DeviceVariant = DEFAULT_VARIANT
@@ -416,11 +419,15 @@ class AutomationEngine:
 
     def stop(self, restore_desktop_profile: bool = True) -> None:
         """Stop the monitoring loop and optionally restore the desktop profile."""
+        self._external_stop_requested = True
         self._stop_event.set()
-        if restore_desktop_profile:
-            if not self.restore_desktop(force=True):
-                self._log("       WARNING: could not restore desktop profile when stopping the engine.")
-        self._log("Engine stopped cleanly.")
+        with self._state_lock:
+            if restore_desktop_profile:
+                if not self.restore_desktop(force=True):
+                    self._log("       WARNING: could not restore desktop profile when stopping the engine.")
+            if not self._stopped_logged:
+                self._stopped_logged = True
+                self._log("Engine stopped cleanly.")
 
     def reset_stop(self) -> None:
         """Clear the stop request of a previous run, before starting run() again.
@@ -428,6 +435,8 @@ class AutomationEngine:
         Call it before the thread that runs the engine starts: clearing it inside
         run() would erase a stop() made while initialize() was still running.
         """
+        self._external_stop_requested = False
+        self._stopped_logged = False
         self._stop_event.clear()
 
     def run(self) -> None:
@@ -449,16 +458,17 @@ class AutomationEngine:
         except (ValueError, AttributeError):
             pass
 
-        stopped_by_sigterm = False
         stopped_by_keyboard = False
         try:
             while not self._stop_event.is_set():
                 try:
-                    self.step()
+                    with self._state_lock:
+                        if self._stop_event.is_set():
+                            break
+                        self.step()
                 except Exception as ex:
                     self._log(f"Warning in monitoring loop: {ex}")
                 if self._stop_event.wait(timeout=self._check_interval):
-                    stopped_by_sigterm = True
                     break
 
         except KeyboardInterrupt:
@@ -467,8 +477,8 @@ class AutomationEngine:
             self.stop(restore_desktop_profile=True)
             return
         finally:
-            if not stopped_by_keyboard:
-                self.stop(restore_desktop_profile=not stopped_by_sigterm)
+            if not stopped_by_keyboard and not self._external_stop_requested:
+                self.stop(restore_desktop_profile=True)
 
     def restore_desktop(self, force: bool = False) -> bool:
         """Restore the desktop profile on the mouse hardware.
