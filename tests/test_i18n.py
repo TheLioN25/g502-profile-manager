@@ -55,8 +55,8 @@ class TestI18n(unittest.TestCase):
         self.assertEqual(_("Save"), "Guardar")
         self.assertEqual(_("Auto-Profile"), "Auto-Perfil")
         self.assertEqual(_("Searching for mouse..."), "Buscando mouse...")
-        self.assertEqual(_("DPI Sensitivity"), "Sensibilidad DPI")
-        self.assertEqual(_("LED Lighting"), "Iluminación LED")
+        self.assertEqual(_("Primary Sensitivity"), "Sensibilidad Principal")
+        self.assertEqual(_("LIGHTSYNC RGB Lighting"), "Iluminación LIGHTSYNC RGB")
         self.assertEqual(_("Give Feedback / Report"), "Dar Feedback / Reportar")
 
         # [M-01, M-02, M-03, M-04] Validate bilingual strings with 'or' conjunctions
@@ -69,8 +69,8 @@ class TestI18n(unittest.TestCase):
             "Duración de cada pulsación o ciclo de color",
         )
         self.assertEqual(
-            _("Advance to next tab in browser or IDE (Ctrl+Tab)"),
-            "Avanzar a la siguiente pestaña en navegador o IDE (Ctrl+Tab)",
+            _("Copy selection to clipboard (Ctrl+C)"),
+            "Copiar selección al portapapeles (Ctrl+C)",
         )
         self.assertEqual(
             _("Toggle music or video playback"),
