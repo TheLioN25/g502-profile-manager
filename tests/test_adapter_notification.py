@@ -14,7 +14,7 @@ if str(src_path) not in sys.path:
     sys.path.insert(0, str(src_path))
 
 from adapters.notification_adapter import DesktopNotificationAdapter
-from domain import DpiConfiguration, Profile
+from domain import DEFAULT_VARIANT, DeviceVariant, DpiConfiguration, Profile
 from engine import AutomationEngine
 from services import ProfileManager
 from storage import JsonProfileRepository
@@ -308,6 +308,12 @@ class DummyDeviceAdapter:
 
     def get_active_profile_slot(self, device: str) -> int | None:
         return 0
+
+    def detect_device_variant(self, device: str) -> DeviceVariant:
+        return DEFAULT_VARIANT
+
+    def get_cached_battery_level(self, device: str, ttl_seconds: float = 30.0) -> int | None:
+        return None
 
 
 class DummyDiscoveryAdapter:

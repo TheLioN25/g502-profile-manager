@@ -15,7 +15,7 @@ src_path = Path(__file__).resolve().parent.parent / "src"
 if str(src_path) not in sys.path:
     sys.path.insert(0, str(src_path))
 
-from domain import Action, Button, DpiConfiguration, Profile
+from domain import Action, Button, DEFAULT_VARIANT, DeviceVariant, DpiConfiguration, Profile
 from engine import AutomationEngine
 from services import ProfileManager
 from storage import JsonProfileRepository
@@ -47,6 +47,12 @@ class DummyDeviceAdapter:
 
     def get_active_profile_slot(self, device: str) -> int | None:
         return 0
+
+    def detect_device_variant(self, device: str) -> DeviceVariant:
+        return DEFAULT_VARIANT
+
+    def get_cached_battery_level(self, device: str, ttl_seconds: float = 30.0) -> int | None:
+        return None
 
 
 class EmptyDiscoveryAdapter:
@@ -577,9 +583,12 @@ class TestAutomationEngine(unittest.TestCase):
 
         # Mock catalog_service to resolve both to the 'soulframe' key
         mock_cat = MagicMock()
-        mock_cat.resolve_application_id.side_effect = lambda app_id: "soulframe" if app_id in (
-            "desktop:soulframe", "desktop:launcher.exe", "steam:3519040750"
-        ) else None
+        mock_cat.get_alias_map.return_value = {}
+        mock_cat.resolve_application_id.side_effect = (
+            lambda app_id, exact_alias_only=False: "soulframe"
+            if app_id in ("desktop:soulframe", "desktop:launcher.exe", "steam:3519040750")
+            else None
+        )
         self.engine._catalog_service = mock_cat
 
         # Simulate active process detected as desktop:soulframe
@@ -661,7 +670,7 @@ class TestAutomationEngine(unittest.TestCase):
         """Verify that the default notification adapter is enabled (True)."""
         engine = AutomationEngine(
             discovery_adapter=EmptyDiscoveryAdapter(),
-            profile_manager=object(),  # type: ignore
+            profile_manager=self.manager,
             device_adapter=self.adapter,
             notification_adapter=None,
         )
