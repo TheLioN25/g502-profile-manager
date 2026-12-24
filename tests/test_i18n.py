@@ -239,5 +239,23 @@ class TestI18n(unittest.TestCase):
         missing = sorted(used_keys - set(i18n.TRANSLATIONS_ES.keys()))
         self.assertEqual(missing, [], f"Missing TRANSLATIONS_ES keys: {missing}")
 
+    def test_dynamic_ui_constants_exist_in_translations_es(self):
+        """Protect dynamic UI constants passed to _(var) from accidental i18n pruning."""
+        from gui.window import BUTTON_DEFINITIONS, QUICK_COLORS, LED_MODE_OPTIONS
+
+        dynamic_keys: set[str] = set()
+        for category, buttons in BUTTON_DEFINITIONS:
+            dynamic_keys.add(category)
+            for _btn_id, label, _icon in buttons:
+                dynamic_keys.add(label)
+        for _hex, color_name in QUICK_COLORS:
+            dynamic_keys.add(color_name)
+        for _mode, mode_label in LED_MODE_OPTIONS:
+            dynamic_keys.add(mode_label)
+
+        missing = sorted(dynamic_keys - set(i18n.TRANSLATIONS_ES.keys()))
+        self.assertEqual(missing, [], f"Missing dynamic TRANSLATIONS_ES keys: {missing}")
+
+
 if __name__ == "__main__":
     unittest.main()
