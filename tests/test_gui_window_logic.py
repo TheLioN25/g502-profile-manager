@@ -466,9 +466,13 @@ class TestGuiLogic(unittest.TestCase):
             window._on_apply_to_mouse_clicked(None)
 
         self.mock_ratbag.find_device.assert_called()
-        self.mock_ratbag.apply_profile.assert_called_once_with(
-            "warbling-mara", window._current_profile, variant=window._current_variant
-        )
+        self.mock_ratbag.apply_profile.assert_called_once()
+        args, kwargs = self.mock_ratbag.apply_profile.call_args
+        self.assertEqual(args[0], "warbling-mara")
+        self.assertIsNot(args[1], window._current_profile)
+        self.assertEqual(args[1].id, window._current_profile.id)
+        self.assertEqual(args[1].dpi, window._current_profile.dpi)
+        self.assertEqual(kwargs.get("variant"), window._current_variant)
 
     def _window_with_mouse_not_ready(self) -> MainWindow:
         self.mock_ratbag.find_device.return_value = None
@@ -1463,8 +1467,138 @@ class TestGuiLogic(unittest.TestCase):
         )
         self.assertTrue(win._notification_adapter.enabled)
 
+    def test_save_non_default_profile_keeps_it_selected_and_preserves_saved_toast(self):
+        p1 = self.profile_manager.create_profile(name="Default WF", application_id="steam:230410", dpi=1500)
+        p2 = self.profile_manager.create_profile(name="Stealth WF", application_id="steam:230410", dpi=2500)
+        self.profile_manager.set_default_profile(p1.application_id, p1.id)
 
+        window = MainWindow(
+            app=self.app,
+            profile_manager=self.profile_manager,
+            catalog_service=self.catalog_service,
+            discovery_adapter=self.mock_discovery,
+            ratbag_adapter=self.mock_ratbag,
+        )
 
+        app_warframe = Application(application_id="steam:230410", name="Warframe")
+        window._select_application(app_warframe, select_profile_id=p2.id)
+        self.assertEqual(window._current_profile.id, p2.id)
+
+        toasts: list[str] = []
+        window._show_toast = lambda msg: toasts.append(msg)
+
+        p2.change_name("Stealth WF Edited")
+        window._save_profile(p2, window._loaded_updated_at.get(p2.id))
+
+        self.assertEqual(window._current_profile.id, p2.id)
+        self.assertTrue(toasts)
+        self.assertIn("Stealth WF Edited", toasts[-1])
+
+    def test_close_request_waits_for_auto_thread_before_starting_systemd(self):
+        events: list[str] = []
+        mock_systemd = MagicMock()
+        mock_systemd.is_active.return_value = False
+        mock_systemd.start.side_effect = lambda: events.append("systemd_start")
+
+        window = MainWindow(
+            app=self.app,
+            profile_manager=self.profile_manager,
+            catalog_service=self.catalog_service,
+            discovery_adapter=self.mock_discovery,
+            ratbag_adapter=self.mock_ratbag,
+            systemd_adapter=mock_systemd,
+        )
+        fake_thread = MagicMock()
+        fake_thread.join.side_effect = lambda: events.append("thread_join")
+        window._auto_thread = fake_thread
+        window._auto_switch = MagicMock()
+        window._auto_switch.get_active.return_value = True
+
+        with patch("threading.Thread") as mock_thread_cls:
+            mock_thread_cls.side_effect = lambda target, daemon: MagicMock(start=target)
+            window._on_close_request(window)
+
+        self.assertEqual(events, ["thread_join", "systemd_start"])
+
+    def test_systemd_handoff_stops_synchronously_and_invalidates_cache_before_run(self):
+        events: list[str] = []
+        mock_systemd = MagicMock()
+        mock_systemd.is_active.return_value = False
+        mock_systemd.is_installed.return_value = True
+        mock_systemd.stop.side_effect = lambda: events.append("systemd_stop") or True
+        self.mock_ratbag.invalidate_cache.side_effect = lambda: events.append("invalidate_cache")
+
+        mock_engine = MagicMock()
+        mock_engine.run.side_effect = lambda: events.append("engine_run")
+
+        window = MainWindow(
+            app=self.app,
+            profile_manager=self.profile_manager,
+            catalog_service=self.catalog_service,
+            discovery_adapter=self.mock_discovery,
+            ratbag_adapter=self.mock_ratbag,
+            automation_engine=mock_engine,
+            systemd_adapter=mock_systemd,
+        )
+        window._auto_switch = MagicMock()
+        mock_systemd.is_active.return_value = True
+
+        window._check_systemd_service_status()
+        mock_systemd.stop_async.assert_not_called()
+
+        window._auto_switch.get_active.return_value = True
+        with patch("threading.Thread") as mock_thread_cls:
+            mock_thread_cls.side_effect = lambda target, daemon: MagicMock(start=target)
+            window._on_auto_switch_toggled(window._auto_switch, None)
+
+        self.assertEqual(events, ["systemd_stop", "invalidate_cache", "engine_run"])
+
+    def test_load_applications_clears_pending_profile_when_target_app_missing(self):
+        p_alt = self.profile_manager.create_profile(name="WF Alt", application_id="steam:230410", dpi=2500)
+        p_default = self.profile_manager.create_profile(name="WF Default", application_id="steam:230410", dpi=1500)
+        self.profile_manager.set_default_profile("steam:230410", p_default.id)
+
+        window = MainWindow(
+            app=self.app,
+            profile_manager=self.profile_manager,
+            catalog_service=self.catalog_service,
+            discovery_adapter=self.mock_discovery,
+            ratbag_adapter=self.mock_ratbag,
+        )
+        window._load_applications(select_app_id="steam:missing-app", select_profile_id=p_alt.id)
+        self.assertIsNone(window._pending_profile_id_to_select)
+        self.assertIsNotNone(window._current_profile)
+        self.assertEqual(window._current_profile.id, p_default.id)
+
+    def test_systemd_handoff_failure_reverts_switch_and_skips_engine_run(self):
+        mock_systemd = MagicMock()
+        mock_systemd.is_active.return_value = False
+        mock_systemd.is_installed.return_value = True
+        mock_systemd.stop.return_value = False
+
+        mock_engine = MagicMock()
+        window = MainWindow(
+            app=self.app,
+            profile_manager=self.profile_manager,
+            catalog_service=self.catalog_service,
+            discovery_adapter=self.mock_discovery,
+            ratbag_adapter=self.mock_ratbag,
+            automation_engine=mock_engine,
+            systemd_adapter=mock_systemd,
+        )
+        window._auto_switch = MagicMock()
+        toasts: list[str] = []
+        window._show_toast = lambda msg: toasts.append(msg)
+
+        with patch("threading.Thread") as mock_thread_cls, patch("gui.window.GLib.idle_add") as mock_idle:
+            mock_thread_cls.side_effect = lambda target, daemon: MagicMock(start=target)
+            mock_idle.side_effect = lambda fn, *a: fn(*a)
+            window._start_automation(stop_systemd_first=True)
+
+        mock_systemd.stop.assert_called_once()
+        mock_engine.run.assert_not_called()
+        window._auto_switch.set_active.assert_called_with(False)
+        self.assertTrue(toasts)
 
 
 if __name__ == "__main__":

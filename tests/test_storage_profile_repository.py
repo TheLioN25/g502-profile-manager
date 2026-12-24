@@ -489,6 +489,43 @@ class TestJsonProfileRepository(unittest.TestCase):
             self.assertTrue(self.repo.is_corrupted)
             self.assertIsNone(self.repo.corrupt_backup_path)
 
+    def test_import_data_blocks_on_corrupted_repo_and_rolls_back_on_flush_error(self):
+        from unittest.mock import patch
+        from storage.profile_repository import CorruptedProfileRepositoryError
+
+        p = Profile("Existing", "app:existing", 1000)
+        self.repo.save(p)
+        payload = {
+            "profiles": [
+                {
+                    "id": "imported-1",
+                    "name": "Imported",
+                    "application_id": "steam:999",
+                    "dpi": {"active": 1600, "shift": 400},
+                }
+            ]
+        }
+
+        with patch.object(self.repo, "_flush", side_effect=OSError("Disk full")):
+            with self.assertRaises(OSError):
+                self.repo.import_data(payload)
+
+        self.assertIsNone(self.repo.get_by_id("imported-1"))
+
+        self.repo._is_corrupted = True
+        with self.assertRaises(CorruptedProfileRepositoryError):
+            self.repo.import_data(payload)
+
+    def test_flush_removes_tmp_file_when_json_dump_fails(self):
+        from unittest.mock import patch
+
+        p = Profile("TmpCleanup", "app:tmp", 1000)
+        with patch("storage.profile_repository.json.dump", side_effect=OSError("Serialize failed")):
+            with self.assertRaises(OSError):
+                self.repo.save(p)
+
+        leftover_tmps = [f for f in Path(self.temp_dir.name).iterdir() if ".tmp." in f.name]
+        self.assertEqual(leftover_tmps, [])
 
 
 if __name__ == "__main__":

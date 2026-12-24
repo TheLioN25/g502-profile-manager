@@ -858,6 +858,128 @@ class TestSupportedDpi(unittest.TestCase):
         self.list_returncode = 0  # The list works again, but the mouse was sent 9094
         self.assertEqual(self.adapter.get_applied_dpi("mouse"), 9094)
 
+    def test_get_applied_dpi_reads_target_or_active_slot(self):
+        profile = Profile(name="Slot1", application_id="steam:1", dpi=8500)
+        self.assertTrue(self.adapter.apply_profile("mouse", profile, slot=1))
+        self.assertEqual(self.adapter.get_applied_dpi("mouse"), 8500)
+        self.assertEqual(self.adapter.get_applied_dpi("mouse", slot=1), 8500)
+        self.assertIsNone(self.adapter.get_applied_dpi("mouse", slot=0))
+
+    def test_get_supported_dpis_returns_copy_and_skips_caching_garbage(self):
+        calls: list[list[str]] = []
+        outputs = ["not-a-number", "800 1600 3200"]
+
+        def runner(cmd: list[str]) -> subprocess.CompletedProcess:
+            calls.append(cmd)
+            return subprocess.CompletedProcess(cmd, returncode=0, stdout=outputs.pop(0), stderr="")
+
+        adapter = RatbagDeviceAdapter(state_cache_file=None, command_runner=runner)
+        self.assertEqual(adapter.get_supported_dpis("mouse"), [])
+        dpis = adapter.get_supported_dpis("mouse")
+        self.assertEqual(dpis, [800, 1600, 3200])
+        dpis.append(99999)
+        self.assertEqual(adapter.get_supported_dpis("mouse"), [800, 1600, 3200])
+        self.assertEqual(len(calls), 2)
+
+    def test_concurrent_cache_updates_and_saves_do_not_corrupt_or_drop(self):
+        import json
+        import tempfile
+        import threading
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            cache_file = Path(tmpdir) / "hw-state.json"
+            adapter = RatbagDeviceAdapter(
+                state_cache_file=cache_file,
+                command_runner=lambda cmd: subprocess.CompletedProcess(cmd, returncode=0, stdout="", stderr=""),
+            )
+            errors: list[Exception] = []
+
+            def worker(idx: int) -> None:
+                try:
+                    for i in range(10):
+                        with adapter._state_lock:
+                            adapter._device_state_cache.setdefault(f"dev-{idx}", {})[0] = {
+                                "dpi": 800 + i * 100,
+                                "led_cmds": (),
+                                "buttons": {},
+                            }
+                        adapter._save_state_cache()
+                except Exception as exc:
+                    errors.append(exc)
+
+            def slot_worker() -> None:
+                try:
+                    for slot in range(10):
+                        adapter._runner = lambda cmd, s=slot: subprocess.CompletedProcess(
+                            cmd, returncode=0, stdout=str(s % 3), stderr=""
+                        )
+                        adapter.get_active_profile_slot("dev-slot")
+                        adapter.switch_profile_slot("dev-slot", slot % 3)
+                except Exception as exc:
+                    errors.append(exc)
+
+            t1 = threading.Thread(target=worker, args=(1,))
+            t2 = threading.Thread(target=worker, args=(2,))
+            t3 = threading.Thread(target=slot_worker)
+            t1.start()
+            t2.start()
+            t3.start()
+            t1.join()
+            t2.join()
+            t3.join()
+
+            self.assertEqual(errors, [])
+            saved = json.loads(cache_file.read_text(encoding="utf-8"))
+            self.assertIn("dev-1", saved["devices"])
+            self.assertIn("dev-2", saved["devices"])
+
+    def test_apply_profile_slot_switch_without_command_diff_saves_cache_once(self):
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            cache_file = Path(tmpdir) / "hw-state.json"
+            adapter = RatbagDeviceAdapter(
+                state_cache_file=cache_file,
+                command_runner=lambda cmd: subprocess.CompletedProcess(cmd, returncode=0, stdout="8500", stderr=""),
+            )
+            profile = Profile(name="Same", application_id="steam:1", dpi=8500)
+            self.assertTrue(adapter.apply_profile("mouse", profile, slot=0, diff_only=True))
+
+            with unittest.mock.patch.object(adapter, "_save_state_cache", wraps=adapter._save_state_cache) as mock_save:
+                self.assertTrue(adapter.apply_profile("mouse", profile, slot=0, diff_only=True, force_slot_switch=True))
+                self.assertEqual(mock_save.call_count, 1)
+
+    def test_slot_methods_wait_for_state_lock_before_mutating_cache(self):
+        import threading
+        import time
+
+        runner_called = threading.Event()
+
+        def runner(cmd: list[str]) -> subprocess.CompletedProcess:
+            runner_called.set()
+            return subprocess.CompletedProcess(cmd, returncode=0, stdout="2", stderr="")
+
+        adapter = RatbagDeviceAdapter(state_cache_file=None, command_runner=runner)
+
+        with adapter._state_lock:
+            t_get = threading.Thread(target=adapter.get_active_profile_slot, args=("dev-lock",))
+            t_get.start()
+            self.assertTrue(runner_called.wait(timeout=1.0))
+            time.sleep(0.05)
+            self.assertNotIn("dev-lock", adapter._device_state_cache)
+        t_get.join(timeout=1.0)
+        self.assertEqual(adapter._device_state_cache["dev-lock"]["active_slot"], 2)
+
+        runner_called.clear()
+        with adapter._state_lock:
+            t_set = threading.Thread(target=adapter.switch_profile_slot, args=("dev-lock", 4))
+            t_set.start()
+            self.assertTrue(runner_called.wait(timeout=1.0))
+            time.sleep(0.05)
+            self.assertEqual(adapter._device_state_cache["dev-lock"]["active_slot"], 2)
+        t_set.join(timeout=1.0)
+        self.assertEqual(adapter._device_state_cache["dev-lock"]["active_slot"], 4)
+
 
 if __name__ == "__main__":
     unittest.main()

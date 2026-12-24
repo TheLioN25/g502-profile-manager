@@ -17,7 +17,6 @@ if str(current_dir) not in sys.path:
 from adapters import (
     ApplicationDiscoveryAdapter,
     RatbagDeviceAdapter,
-    get_preset_actions_for_application,
     normalize_key_to_input_code,
     populate_application_actions,
 )
@@ -195,7 +194,7 @@ def cmd_assign(args):
     button = Button(button_id=args.button.upper(), name=f"Button {args.button.upper()}")
 
     # Check if it matches a preset
-    presets = get_preset_actions_for_application(profile.application_id)
+    presets = catalog.get_actions_for_application(profile.application_id)
     preset_match = next((p for p in presets if p.action_id == args.action_id), None)
 
     if preset_match:
