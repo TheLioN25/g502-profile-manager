@@ -4,6 +4,7 @@ Main window of the G502 Profile Manager GUI (GTK4 + Libadwaita).
 
 from __future__ import annotations
 
+import copy
 import logging
 import threading
 from typing import Sequence
@@ -880,9 +881,15 @@ class MainWindow(Adw.ApplicationWindow):
             self._del_btn.set_sensitive(False)
         return is_corrupt
 
-    def _load_applications(self, select_app_id: str | None = None, force_refresh: bool = False):
-        self._check_corrupted_repository_status()
+    def _load_applications(
+        self,
+        select_app_id: str | None = None,
+        force_refresh: bool = False,
+        select_profile_id: str | None = None,
+        show_sync_toast: bool = True,
+    ):
         """Discovers installed games and organizes configured (top) and unconfigured (bottom) sections."""
+        self._check_corrupted_repository_status()
         while child := self._configured_list_box.get_first_child():
             self._configured_list_box.remove(child)
         while child := self._unconfigured_list_box.get_first_child():
@@ -921,18 +928,23 @@ class MainWindow(Adw.ApplicationWindow):
             if select_app_id and app.application_id == select_app_id:
                 selected_row_to_activate = (row, is_configured)
 
-        if selected_row_to_activate:
-            row, is_conf = selected_row_to_activate
-            if is_conf:
-                self._configured_list_box.select_row(row)
-            else:
-                self._unconfigured_list_box.select_row(row)
-        elif first_configured_row:
-            self._configured_list_box.select_row(first_configured_row)
-        elif first_unconfigured_row:
-            self._unconfigured_list_box.select_row(first_unconfigured_row)
+        self._pending_profile_id_to_select = select_profile_id
+        try:
+            if selected_row_to_activate:
+                row, is_conf = selected_row_to_activate
+                if is_conf:
+                    self._configured_list_box.select_row(row)
+                else:
+                    self._unconfigured_list_box.select_row(row)
+            elif first_configured_row:
+                self._configured_list_box.select_row(first_configured_row)
+            elif first_unconfigured_row:
+                self._unconfigured_list_box.select_row(first_unconfigured_row)
+        finally:
+            self._pending_profile_id_to_select = None
 
-        self._show_toast(_('Application library synchronized'))
+        if show_sync_toast:
+            self._show_toast(_('Application library synchronized'))
 
     def _on_configured_row_selected(self, _box, row: Gtk.ListBoxRow | None):
         if not row:
@@ -1511,7 +1523,7 @@ class MainWindow(Adw.ApplicationWindow):
         try:
             cloned = self._profile_manager.duplicate_profile(
                 self._current_profile,
-                f"{self._current_profile.name} (Copia)",
+                _("{name} (Copy)").format(name=self._current_profile.name),
             )
             self._populate_profiles_dropdown(
                 self._selected_app.application_id, select_profile_id=cloned.id, keep_edits=True
@@ -1534,8 +1546,11 @@ class MainWindow(Adw.ApplicationWindow):
             self._profile_manager.delete_profile(self._current_profile.id)
             self._current_profile = None
             self._populate_profiles_dropdown(self._selected_app.application_id)
+            self._load_applications(
+                select_app_id=self._selected_app.application_id,
+                show_sync_toast=False,
+            )
             self._show_toast(_("Profile '{name}' deleted.").format(name=deleted_name))
-            self._load_applications(select_app_id=self._selected_app.application_id)
         except (CorruptedProfileRepositoryError, ProfileLockError) as e:
             self._show_toast(str(e))
 
@@ -1553,8 +1568,12 @@ class MainWindow(Adw.ApplicationWindow):
             saved_profile = self._profile_manager.save_profile(profile, expected_updated_at=expected_updated_at)
             self._dpi_before_edit.pop(saved_profile.id, None)
             self._populate_profiles_dropdown(self._selected_app.application_id, select_profile_id=saved_profile.id)
+            self._load_applications(
+                select_app_id=self._selected_app.application_id,
+                select_profile_id=saved_profile.id,
+                show_sync_toast=False,
+            )
             self._show_toast(_("Profile '{name}' saved.").format(name=saved_profile.name))
-            self._load_applications(select_app_id=self._selected_app.application_id)
         except ProfileConflictError:
             self._confirm_overwrite(profile)
         except (CorruptedProfileRepositoryError, ProfileLockError) as e:
@@ -1623,7 +1642,7 @@ class MainWindow(Adw.ApplicationWindow):
 
         self._finish_dpi_edit()
 
-        target_profile = self._current_profile
+        target_profile = copy.deepcopy(self._current_profile)
         ticket = self._new_mouse_status_ticket()
         self._apply_running = True
         self._apply_mouse_btn.set_sensitive(False)
@@ -2143,10 +2162,19 @@ class MainWindow(Adw.ApplicationWindow):
                 logger.debug("Failed to destroy system tray indicator on close: %s", exc)
 
         auto_was_active = hasattr(self, "_auto_switch") and self._auto_switch.get_active()
-        if self._auto_thread is not None and hasattr(self, "_auto_switch"):
+        engine_thread = self._auto_thread
+        if engine_thread is not None and hasattr(self, "_auto_switch"):
             self._auto_switch.set_active(False)
 
         if auto_was_active or getattr(self, "_systemd_was_active", False):
-            self._get_systemd_adapter().start_async()
+            systemd_adapter = self._get_systemd_adapter()
+
+            def handoff_to_systemd() -> None:
+                if engine_thread is not None:
+                    engine_thread.join()
+                systemd_adapter.start()
+
+            # Non-daemon so a fast exit waits for any in-flight ratbagctl write before starting systemd
+            threading.Thread(target=handoff_to_systemd, daemon=False).start()
 
         return False
