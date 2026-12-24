@@ -44,7 +44,7 @@ class ApplicationDiscoveryAdapter:
         self,
         steam_libraryfolders_file: Path | str = DEFAULT_STEAM_LIBRARYFOLDERS_FILE,
         desktop_directories: Iterable[Path | str] = DESKTOP_DIRECTORIES,
-    ):
+    ) -> None:
         self._steam_file = Path(steam_libraryfolders_file).expanduser().resolve()
         self._desktop_dirs = [Path(d).expanduser().resolve() for d in desktop_directories]
         self._cached_all: tuple[Application, ...] | None = None

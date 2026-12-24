@@ -61,7 +61,7 @@ class TrayIndicator:
         on_activate: Callable[[], None] | None = None,
         on_toggle_auto: Callable[[], None] | None = None,
         on_quit: Callable[[], None] | None = None,
-    ):
+    ) -> None:
         self._on_activate = on_activate
         self._on_toggle_auto = on_toggle_auto
         self._on_quit = on_quit

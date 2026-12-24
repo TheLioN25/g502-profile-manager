@@ -76,7 +76,7 @@ class AutomationEngine:
         on_profile_applied: Callable[[str, Profile], None] | None = None,
         on_desktop_restored: Callable[[], None] | None = None,
         profile_release_grace_seconds: float = 3.0,
-    ):
+    ) -> None:
         self._profile_manager = profile_manager
         self._device_adapter = device_adapter
         self._check_interval = check_interval

@@ -35,7 +35,7 @@ class DesktopNotificationAdapter:
         max_burst_count: int = 3,
         burst_window_sec: float = 10.0,
         circuit_cooldown_sec: float = 15.0,
-    ):
+    ) -> None:
         self._enabled = enabled
         self._app_name = app_name
         self._icon = icon

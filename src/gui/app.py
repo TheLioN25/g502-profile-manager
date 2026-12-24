@@ -36,7 +36,7 @@ class G502Application(Adw.Application):
     Libadwaita desktop application controller for the G502 profile manager.
     """
 
-    def __init__(self):
+    def __init__(self) -> None:
         flags = getattr(Gio.ApplicationFlags, "DEFAULT_FLAGS", Gio.ApplicationFlags.FLAGS_NONE)
         super().__init__(
             application_id="io.github.thelion.G502ProfileManager",

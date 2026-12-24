@@ -91,7 +91,7 @@ class ActionCatalogService:
     for video games and software applications (Steam, Epic Games, and desktop).
     """
 
-    def __init__(self, search_paths: Sequence[Path] | None = None):
+    def __init__(self, search_paths: Sequence[Path] | None = None) -> None:
         if search_paths is None:
             self._search_paths = [DEFAULT_BUILTIN_DIR, DEFAULT_USER_DIR]
         else:
