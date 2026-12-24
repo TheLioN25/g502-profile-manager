@@ -196,7 +196,7 @@ class ActionPickerDialog(Adw.Window):
             description=_('Manually assigned key'),
             binding_type="key",
             binding_value=text,
-            category="Personalizado",
+            category="Custom",
         )
         self._on_action_selected(action)
         self.close()
