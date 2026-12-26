@@ -30,6 +30,10 @@ class TestLightingPanel(unittest.TestCase):
         Adw.init()
 
     def setUp(self) -> None:
+        original_lang = get_language()
+        self.addCleanup(set_language, original_lang, persist=False)
+        set_language("en", persist=False)
+
         self.profile: Profile | None = Profile(
             profile_id="p-led",
             name="LED Test",
@@ -200,36 +204,39 @@ class TestLightingPanel(unittest.TestCase):
 
     def test_update_texts_switches_languages_and_preserves_state(self) -> None:
         assert self.profile is not None
-        original_lang = get_language()
-        try:
-            set_language("en", persist=False)
-            self.panel.led_mode_row.set_selected(1)
-            self.panel.adapt_to_variant(G502_VARIANTS["g502_x"])
-            self.panel.update_texts()
+        self.panel.led_mode_row.set_selected(1)
+        self.panel.adapt_to_variant(G502_VARIANTS["g502_x"])
+        self.panel.update_texts()
 
-            self.assertEqual(self.panel.led_group.get_title(), "LIGHTSYNC RGB Lighting")
-            self.assertIn("G502 X", self.panel.led_group.get_description())
-            self.assertEqual(self.panel.led_mode_row.get_selected(), 1)
-            updated_at_before = self.profile.updated_at
+        self.assertEqual(self.panel.led_group.get_title(), "LIGHTSYNC RGB Lighting")
+        self.assertEqual(self.panel.color_row.get_title(), "Lighting Color")
+        self.assertIn("G502 X", self.panel.led_group.get_description())
+        self.assertEqual(self.panel.led_mode_row.get_selected(), 1)
+        updated_at_before = self.profile.updated_at
 
-            set_language("es", persist=False)
-            self.panel.update_texts()
+        set_language("es", persist=False)
+        self.panel.update_texts()
 
-            self.assertEqual(self.panel.led_group.get_title(), TRANSLATIONS_ES["LIGHTSYNC RGB Lighting"])
-            self.assertEqual(self.panel.color_row.get_title(), TRANSLATIONS_ES["Lighting Color"])
-            self.assertIn("G502 X", self.panel.led_group.get_description())
-            self.assertEqual(self.panel.led_mode_row.get_selected(), 1)
-            self.assertEqual(self.profile.led_mode, "breathing")
-            self.assertEqual(self.profile.updated_at, updated_at_before)
+        self.assertEqual(self.panel.led_group.get_title(), TRANSLATIONS_ES["LIGHTSYNC RGB Lighting"])
+        self.assertEqual(self.panel.color_row.get_title(), TRANSLATIONS_ES["Lighting Color"])
+        self.assertIn("G502 X", self.panel.led_group.get_description())
+        self.assertEqual(self.panel.led_mode_row.get_selected(), 1)
+        self.assertEqual(self.profile.led_mode, "breathing")
+        self.assertEqual(self.profile.updated_at, updated_at_before)
 
-            mode_model = self.panel.led_mode_row.get_model()
-            self.assertEqual(mode_model.get_string(1), TRANSLATIONS_ES["Breathing (Pulse)"])
-            speed_btn, speed_key = self.panel._duration_preset_buttons[2]
-            self.assertEqual(speed_btn.get_label(), TRANSLATIONS_ES[speed_key])
-            palette_btn, hex_code, color_name = self.panel._palette_buttons[0]
-            self.assertEqual(palette_btn.get_tooltip_text(), f"{TRANSLATIONS_ES[color_name]} ({hex_code})")
-        finally:
-            set_language(original_lang, persist=False)
+        mode_model = self.panel.led_mode_row.get_model()
+        self.assertEqual(mode_model.get_string(1), TRANSLATIONS_ES["Breathing (Pulse)"])
+        speed_btn, speed_key = self.panel._duration_preset_buttons[2]
+        self.assertEqual(speed_btn.get_label(), TRANSLATIONS_ES[speed_key])
+        palette_btn, hex_code, color_name = self.panel._palette_buttons[0]
+        self.assertEqual(palette_btn.get_tooltip_text(), f"{TRANSLATIONS_ES[color_name]} ({hex_code})")
+
+        set_language("en", persist=False)
+        self.panel.update_texts()
+        self.assertEqual(self.panel.color_row.get_title(), "Lighting Color")
+        self.assertEqual(self.panel.led_mode_row.get_model().get_string(1), "Breathing (Pulse)")
+        self.assertEqual(speed_btn.get_label(), speed_key)
+        self.assertEqual(palette_btn.get_tooltip_text(), f"{color_name} ({hex_code})")
 
     def test_single_css_provider_reused_and_headless_display_safe(self) -> None:
         loaded_css: list[str] = []
