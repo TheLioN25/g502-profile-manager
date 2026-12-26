@@ -32,6 +32,7 @@ class PerformancePanel(Gtk.ScrolledWindow):
         self.supported_dpis: list[int] = []
         self._dpi_before_edit: dict[str, int] = {}
         self._loading_profile: bool = False
+        self.quick_dpi_buttons: dict[int, Gtk.Button] = {}
 
         self._build_ui()
 
@@ -98,6 +99,7 @@ class PerformancePanel(Gtk.ScrolledWindow):
             btn = Gtk.Button(label=f"{dpi}")
             btn.connect("clicked", self.make_quick_dpi_handler(dpi))
             preset_box.append(btn)
+            self.quick_dpi_buttons[dpi] = btn
         slider_box.append(preset_box)
 
         slider_row.set_child(slider_box)

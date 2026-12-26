@@ -16,7 +16,7 @@ import gi
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Adw
+from gi.repository import Adw, Gtk
 
 from domain import DpiConfiguration, G502_VARIANTS, Profile
 from gui.performance_panel import QUICK_DPIS, PerformancePanel
@@ -64,6 +64,25 @@ class TestPerformancePanel(unittest.TestCase):
         self.assertEqual(self.panel.dpi_row.get_subtitle(), "Your mouse will use 2000 DPI")
         self.assertEqual(target.updated_at, original_updated_at)
 
+    def test_load_above_mouse_maximum_preserves_entry_text_and_profile(self) -> None:
+        high = Profile(
+            profile_id="p-high-core",
+            name="High Saved",
+            application_id="steam:230410",
+            dpi=DpiConfiguration(dpi=16000, shift_dpi=800),
+        )
+        original_updated_at = high.updated_at
+        self.profile = high
+        self.panel.adapt_to_variant(G502_VARIANTS["g502_proteus_core"])
+
+        self.panel.load_profile(high)
+
+        self.assertEqual(int(self.panel.dpi_adjustment.get_value()), 12000)
+        self.assertEqual(self.panel.dpi_entry.get_text(), "16000")
+        self.panel.finish_dpi_edit()
+        self.assertEqual(high.dpi.dpi, 16000)
+        self.assertEqual(high.updated_at, original_updated_at)
+
     def test_slider_and_sniper_spin_update_profile_dpi(self) -> None:
         assert self.profile is not None
         self.panel.load_profile(self.profile)
@@ -76,6 +95,24 @@ class TestPerformancePanel(unittest.TestCase):
         self.panel.shift_dpi_adjustment.set_value(1200)
         self.assertEqual(self.profile.dpi.dpi, 3200)
         self.assertEqual(self.profile.dpi.shift_dpi, 1200)
+
+    def test_set_supported_dpi_when_slider_does_not_emit_updates_profile_and_hint(self) -> None:
+        high = Profile(
+            profile_id="p-clamp",
+            name="Clamped",
+            application_id="steam:230410",
+            dpi=DpiConfiguration(dpi=16000, shift_dpi=800),
+        )
+        self.profile = high
+        self.panel.adapt_to_variant(G502_VARIANTS["g502_proteus_core"])
+        self.panel.supported_dpis = [1500, 9000, 12000]
+        self.panel.load_profile(high)
+        self.assertEqual(self.panel.dpi_row.get_subtitle(), "Your mouse will use 12000 DPI")
+
+        # Slider is already at 12000 (upper limit), so value-changed will not fire
+        self.panel.set_supported_dpi(12000)
+        self.assertEqual(high.dpi, DpiConfiguration(12000, 800))
+        self.assertEqual(self.panel.dpi_row.get_subtitle(), "")
 
     def test_set_supported_dpi_snaps_clamps_and_toasts(self) -> None:
         assert self.profile is not None
@@ -114,7 +151,7 @@ class TestPerformancePanel(unittest.TestCase):
         self.panel.supported_dpis = [1500, 9000, 21000]
         self.assertEqual(self.panel.effective_dpi(high_profile), 21000)
 
-    def test_commit_dpi_entry_handles_invalid_unchanged_and_new_values(self) -> None:
+    def test_commit_dpi_entry_handles_invalid_unchanged_and_lower_bound(self) -> None:
         assert self.profile is not None
         self.panel.load_profile(self.profile)
         self.panel.supported_dpis = [1500, 9000]
@@ -131,11 +168,37 @@ class TestPerformancePanel(unittest.TestCase):
         self.assertEqual(self.profile.dpi.dpi, 1600)
         self.assertEqual(self.toasts, [])
 
+        # Value below minimum bound clamps to 100 DPI cleanly via activate signal
+        self.panel.supported_dpis = []
+        self.panel.dpi_entry.set_text("50")
+        self.panel.dpi_entry.emit("activate")
+        self.assertEqual(self.profile.dpi.dpi, 100)
+        self.assertEqual(self.panel.dpi_entry.get_text(), "100")
+
         # New valid value snaps to nearest supported DPI
+        self.panel.supported_dpis = [1500, 9000]
         self.panel.dpi_entry.set_text("8800")
         self.panel.commit_dpi_entry()
         self.assertEqual(self.profile.dpi.dpi, 9000)
         self.assertEqual(self.panel.dpi_entry.get_text(), "9000")
+
+    def test_entry_focus_leave_and_quick_button_signals_update_profile(self) -> None:
+        assert self.profile is not None
+        self.panel.load_profile(self.profile)
+
+        self.panel.quick_dpi_buttons[5000].emit("clicked")
+        self.assertEqual(self.profile.dpi.dpi, 5000)
+        self.assertEqual(self.panel.dpi_entry.get_text(), "5000")
+
+        focus_controllers = [
+            ctrl
+            for ctrl in self.panel.dpi_entry.observe_controllers()
+            if isinstance(ctrl, Gtk.EventControllerFocus)
+        ]
+        self.assertEqual(len(focus_controllers), 1)
+        self.panel.dpi_entry.set_text("7200")
+        focus_controllers[0].emit("leave")
+        self.assertEqual(self.profile.dpi.dpi, 7200)
 
     def test_finish_dpi_edit_and_clear_edit_tracking(self) -> None:
         assert self.profile is not None
@@ -158,12 +221,34 @@ class TestPerformancePanel(unittest.TestCase):
         self.panel.finish_dpi_edit()
         self.assertEqual(self.profile.dpi.dpi, 8500)
 
-        # After clear_edit_tracking, current DPI becomes the clean baseline again
+        # Clear tracking, then make 8500 unsupported; finish_dpi_edit must NOT snap it
         self.panel.clear_edit_tracking(self.profile.id)
+        self.panel.supported_dpis = [1500, 9000]
         self.toasts.clear()
         self.panel.finish_dpi_edit()
         self.assertEqual(self.profile.dpi.dpi, 8500)
         self.assertEqual(self.toasts, [])
+
+    def test_set_supported_dpi_tracks_baseline_when_supported_list_arrives_later(self) -> None:
+        high = Profile(
+            profile_id="p-deferred-snap",
+            name="Deferred Snap",
+            application_id="steam:230410",
+            dpi=DpiConfiguration(dpi=16000),
+        )
+        self.profile = high
+        self.panel.adapt_to_variant(G502_VARIANTS["g502_proteus_core"])
+        self.panel.supported_dpis = []
+        self.panel.load_profile(high)
+
+        # Set to 12000 when slider is already clamped and list is empty
+        self.panel.set_supported_dpi(12000)
+        self.assertEqual(high.dpi.dpi, 12000)
+
+        # Supported list arrives later; finish_dpi_edit still remembers 16000 -> 12000 edit
+        self.panel.supported_dpis = [1500, 9000]
+        self.panel.finish_dpi_edit()
+        self.assertEqual(high.dpi.dpi, 9000)
 
     def test_quick_presets_and_forget_supported_dpis(self) -> None:
         assert self.profile is not None
@@ -172,14 +257,15 @@ class TestPerformancePanel(unittest.TestCase):
         self.panel.load_profile(self.profile)
         self.assertEqual(self.panel.dpi_row.get_subtitle(), "Your mouse will use 1500 DPI")
 
+        # Disconnecting mouse clears active hint and supported_dpis
+        self.panel.forget_supported_dpis()
+        self.assertEqual(self.panel.supported_dpis, [])
+        self.assertEqual(self.panel.dpi_row.get_subtitle(), "")
+
+        self.panel.supported_dpis = [1500, 5000, 9000]
         self.panel.make_quick_dpi_handler(5000)(None)
         self.assertEqual(self.profile.dpi.dpi, 5000)
         self.assertEqual(int(self.panel.dpi_adjustment.get_value()), 5000)
-        self.assertEqual(self.panel.dpi_row.get_subtitle(), "")
-
-        # Disconnecting mouse clears supported_dpis and any active hint
-        self.panel.forget_supported_dpis()
-        self.assertEqual(self.panel.supported_dpis, [])
         self.assertEqual(self.panel.dpi_row.get_subtitle(), "")
 
     def test_adapt_to_variant_and_update_texts_preserve_profile(self) -> None:
@@ -200,10 +286,18 @@ class TestPerformancePanel(unittest.TestCase):
         self.panel.update_texts()
 
         self.assertEqual(self.panel.dpi_group.get_title(), TRANSLATIONS_ES["HERO 25K Sensor Sensitivity"])
+        self.assertEqual(
+            self.panel.dpi_group.get_description(),
+            TRANSLATIONS_ES["Adjust dots per inch (DPI) for precise aiming"],
+        )
         self.assertEqual(self.panel.dpi_row.get_title(), TRANSLATIONS_ES["Primary Sensitivity"])
         self.assertEqual(
             self.panel.shift_group.get_title(),
             TRANSLATIONS_ES["Sniper Button Sensitivity (DPI Shift)"],
+        )
+        self.assertEqual(
+            self.panel.shift_group.get_description(),
+            TRANSLATIONS_ES["Temporary sensitivity activated while holding the thumb button"],
         )
         self.assertEqual(self.panel.shift_row.get_title(), TRANSLATIONS_ES["Sniper DPI"])
         self.assertEqual(self.panel.dpi_row.get_subtitle(), "Tu ratón usará 1500 DPI")
@@ -212,7 +306,12 @@ class TestPerformancePanel(unittest.TestCase):
         set_language("en", persist=False)
         self.panel.update_texts()
         self.assertEqual(self.panel.dpi_group.get_title(), "HERO 25K Sensor Sensitivity")
+        self.assertEqual(self.panel.dpi_group.get_description(), "Adjust dots per inch (DPI) for precise aiming")
         self.assertEqual(self.panel.dpi_row.get_title(), "Primary Sensitivity")
+        self.assertEqual(
+            self.panel.shift_group.get_description(),
+            "Temporary sensitivity activated while holding the thumb button",
+        )
         self.assertEqual(self.panel.shift_row.get_title(), "Sniper DPI")
         self.assertEqual(self.panel.dpi_row.get_subtitle(), "Your mouse will use 1500 DPI")
 
