@@ -24,7 +24,8 @@ from domain import Action, Application, Button, DpiConfiguration, Profile, G502_
 from engine import AutomationEngine
 from gui.app import G502Application
 from gui.dialogs import ActionPickerDialog, NewProfileDialog
-from gui.window import MainWindow, BUTTON_DEFINITIONS, QUICK_DPIS
+from gui.performance_panel import QUICK_DPIS
+from gui.window import MainWindow, BUTTON_DEFINITIONS
 from services.action_catalog import ActionCatalogService
 from services.profile_manager import ProfileManager
 from storage.profile_repository import JsonProfileRepository
