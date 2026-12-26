@@ -1,6 +1,6 @@
 # Maintainer: TheLioN25 <https://github.com/TheLioN25>
 pkgname=g502-profile-manager
-33pkgver=1.1.0
+pkgver=1.1.1
 pkgrel=1
 pkgdesc="Unofficial G HUB alternative for Logitech G502 mice: DPI, buttons, macros, RGB, per-game profiles"
 arch=('any')
@@ -19,7 +19,7 @@ depends=(
     'hicolor-icon-theme'
 )
 source=("$pkgname-$pkgver.tar.gz::https://github.com/TheLioN25/g502-profile-manager/archive/refs/tags/v$pkgver.tar.gz")
-sha256sums=('a0015dce647611c9ef38cfe3724c694ea012322aebecb97c121523817388c23d')
+sha256sums=('ea54f34711b1a1f6a9d3a6f8cdd56c1eaa77f1392eeec10cb7689b242007d98f')
 
 package() {
     cd "$pkgname-$pkgver"
