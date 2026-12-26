@@ -4,8 +4,14 @@ Unit tests for the modular LED lighting panel component (LightingPanel).
 
 from __future__ import annotations
 
+import sys
 import unittest
+from pathlib import Path
 from unittest.mock import MagicMock, patch
+
+src_path = Path(__file__).resolve().parent.parent / "src"
+if str(src_path) not in sys.path:
+    sys.path.insert(0, str(src_path))
 
 import gi
 
@@ -39,9 +45,16 @@ class TestLightingPanel(unittest.TestCase):
             on_color_preview=self.preview_colors.append,
         )
 
+    def _assert_dialog_rgba(self, expected_r: float, expected_g: float, expected_b: float) -> None:
+        rgba = self.panel.color_dialog_btn.get_rgba()
+        self.assertAlmostEqual(rgba.red, expected_r, places=2)
+        self.assertAlmostEqual(rgba.green, expected_g, places=2)
+        self.assertAlmostEqual(rgba.blue, expected_b, places=2)
+
     def test_initial_state_and_load_profile_without_mutation(self) -> None:
         self.assertEqual(self.panel.led_mode_row.get_selected(), 0)
         self.assertEqual(self.panel.color_hex_entry.get_text(), "#00E5FF")
+        self._assert_dialog_rgba(0.0, 229 / 255, 1.0)
         self.assertTrue(self.panel.led_mode_row.get_sensitive())
         self.assertTrue(self.panel.color_row.get_sensitive())
         self.assertTrue(self.panel.palette_row.get_sensitive())
@@ -65,6 +78,7 @@ class TestLightingPanel(unittest.TestCase):
 
         self.assertEqual(self.panel.led_mode_row.get_selected(), 1)
         self.assertEqual(self.panel.color_hex_entry.get_text(), "#FF0033")
+        self._assert_dialog_rgba(1.0, 0.0, 51 / 255)
         self.assertEqual(int(self.panel.duration_adjustment.get_value()), 3500)
         self.assertEqual(self.panel.duration_display_label.get_text(), "3.5 s (3500 ms)")
         self.assertTrue(self.panel.color_row.get_sensitive())
@@ -101,10 +115,11 @@ class TestLightingPanel(unittest.TestCase):
         assert self.profile is not None
         self.preview_colors.clear()
 
-        # Valid lowercase hex is normalized cleanly
+        # Valid lowercase hex is normalized and synchronized to the RGBA picker
         self.panel.color_hex_entry.set_text("#00ff66")
         self.assertEqual(self.profile.led_color, "#00FF66")
         self.assertEqual(self.preview_colors[-1], "#00FF66")
+        self._assert_dialog_rgba(0.0, 1.0, 102 / 255)
 
         # Invalid 7-char hex must be ignored cleanly without crashing or updating preview
         count_before = len(self.preview_colors)
@@ -121,11 +136,26 @@ class TestLightingPanel(unittest.TestCase):
         self.assertEqual(self.profile.led_color, "#FFCC00")
         self.assertEqual(self.preview_colors[-1], "#FFCC00")
 
-        # Quick color preset handler updates UI, preview, and profile
+        # Quick color preset handler updates UI, picker, preview, and profile
         self.panel.make_quick_color_handler("#5500DD")(None)
         self.assertEqual(self.panel.color_hex_entry.get_text(), "#5500DD")
         self.assertEqual(self.profile.led_color, "#5500DD")
         self.assertEqual(self.preview_colors[-1], "#5500DD")
+        self._assert_dialog_rgba(85 / 255, 0.0, 221 / 255)
+
+    def test_valid_hex_propagates_unexpected_callback_error(self) -> None:
+        def broken_preview(_hex_code: str) -> None:
+            raise RuntimeError("diagram exploded")
+
+        self.panel._updating_ui = True
+        try:
+            self.panel.color_hex_entry.set_text("#FF0033")
+        finally:
+            self.panel._updating_ui = False
+
+        self.panel._on_color_preview = broken_preview
+        with self.assertRaisesRegex(RuntimeError, "diagram exploded"):
+            self.panel._on_color_hex_changed(self.panel.color_hex_entry)
 
     def test_duration_slider_and_quick_presets(self) -> None:
         assert self.profile is not None
@@ -142,14 +172,21 @@ class TestLightingPanel(unittest.TestCase):
         self.assertEqual(self.profile.led_duration, 3000)
         self.assertEqual(self.panel.duration_display_label.get_text(), "3.0 s (3000 ms)")
 
-    def test_adapt_to_variant_updates_and_recovers_sensitivity(self) -> None:
-        # G502 X (no lighting) disables all lighting controls
+    def test_adapt_to_variant_updates_descriptions_and_recovers_rgb(self) -> None:
+        # G502 X (no lighting) -> direct jump back to G502 HERO must re-enable mode & RGB controls
         self.panel.adapt_to_variant(G502_VARIANTS["g502_x"])
         self.assertFalse(self.panel.led_mode_row.get_sensitive())
         self.assertFalse(self.panel.color_row.get_sensitive())
         self.assertFalse(self.panel.palette_row.get_sensitive())
         self.assertFalse(self.panel.duration_row.get_sensitive())
         self.assertFalse(self.panel.duration_slider_row.get_sensitive())
+        self.assertIn("G502 X", self.panel.led_group.get_description())
+
+        self.panel.adapt_to_variant(G502_VARIANTS["g502_hero"])
+        self.assertTrue(self.panel.led_mode_row.get_sensitive())
+        self.assertTrue(self.panel.color_row.get_sensitive())
+        self.assertTrue(self.panel.palette_row.get_sensitive())
+        self.assertIn("2", self.panel.led_group.get_description())
 
         # G502 Proteus Core (monochrome blue, breathing mode enables duration only)
         self.panel.led_mode_row.set_selected(1)
@@ -158,16 +195,10 @@ class TestLightingPanel(unittest.TestCase):
         self.assertFalse(self.panel.color_row.get_sensitive())
         self.assertFalse(self.panel.palette_row.get_sensitive())
         self.assertTrue(self.panel.duration_row.get_sensitive())
+        self.assertIn("1", self.panel.led_group.get_description())
+        self.assertIn("G502 Proteus Core", self.panel.led_group.get_description())
 
-        # Switching back to RGB-capable G502 HERO re-enables mode and color controls
-        self.panel.led_mode_row.set_selected(0)
-        self.panel.adapt_to_variant(G502_VARIANTS["g502_hero"])
-        self.assertTrue(self.panel.led_mode_row.get_sensitive())
-        self.assertTrue(self.panel.color_row.get_sensitive())
-        self.assertTrue(self.panel.palette_row.get_sensitive())
-        self.assertFalse(self.panel.duration_row.get_sensitive())
-
-    def test_update_texts_switches_languages_and_preserves_variant(self) -> None:
+    def test_update_texts_switches_languages_and_preserves_state(self) -> None:
         assert self.profile is not None
         original_lang = get_language()
         try:
@@ -179,25 +210,42 @@ class TestLightingPanel(unittest.TestCase):
             self.assertEqual(self.panel.led_group.get_title(), "LIGHTSYNC RGB Lighting")
             self.assertIn("G502 X", self.panel.led_group.get_description())
             self.assertEqual(self.panel.led_mode_row.get_selected(), 1)
+            updated_at_before = self.profile.updated_at
 
             set_language("es", persist=False)
             self.panel.update_texts()
 
             self.assertEqual(self.panel.led_group.get_title(), TRANSLATIONS_ES["LIGHTSYNC RGB Lighting"])
+            self.assertEqual(self.panel.color_row.get_title(), TRANSLATIONS_ES["Lighting Color"])
             self.assertIn("G502 X", self.panel.led_group.get_description())
             self.assertEqual(self.panel.led_mode_row.get_selected(), 1)
             self.assertEqual(self.profile.led_mode, "breathing")
+            self.assertEqual(self.profile.updated_at, updated_at_before)
+
+            mode_model = self.panel.led_mode_row.get_model()
+            self.assertEqual(mode_model.get_string(1), TRANSLATIONS_ES["Breathing (Pulse)"])
+            speed_btn, speed_key = self.panel._duration_preset_buttons[2]
+            self.assertEqual(speed_btn.get_label(), TRANSLATIONS_ES[speed_key])
+            palette_btn, hex_code, color_name = self.panel._palette_buttons[0]
+            self.assertEqual(palette_btn.get_tooltip_text(), f"{TRANSLATIONS_ES[color_name]} ({hex_code})")
         finally:
             set_language(original_lang, persist=False)
 
     def test_single_css_provider_reused_and_headless_display_safe(self) -> None:
+        loaded_css: list[str] = []
         with (
             patch("gui.lighting_panel.Gdk.Display.get_default", return_value=MagicMock()),
             patch("gui.lighting_panel.Gtk.StyleContext.add_provider_for_display") as add_provider,
+            patch(
+                "gui.lighting_panel.Gtk.CssProvider.load_from_string",
+                side_effect=lambda css: loaded_css.append(css),
+            ),
         ):
             panel_with_display = LightingPanel(get_profile=lambda: None)
             add_provider.assert_called_once()
             self.assertEqual(len(panel_with_display._swatch_css_rules), len(QUICK_COLORS))
+            self.assertTrue(loaded_css)
+            self.assertIn(".color-swatch-00e5ff", loaded_css[-1])
 
         with patch("gui.lighting_panel.Gdk.Display.get_default", return_value=None):
             panel_headless = LightingPanel(get_profile=lambda: None)

@@ -145,6 +145,7 @@ g502-profile-manager/
 │   │   ├── icons/               # Canonical application icons (bundled in package wheel)
 │   │   ├── app.py               # Application entry point
 │   │   ├── window.py            # Main window & reactive event controller
+│   │   ├── lighting_panel.py    # Modular LIGHTSYNC RGB lighting panel
 │   │   ├── tray.py              # System Tray indicator (D-Bus StatusNotifierItem)
 │   │   ├── dialogs.py           # Modal dialogs (ActionPicker, NewProfile)
 │   │   ├── mouse_diagram.py     # Interactive Cairo Canvas mouse diagram

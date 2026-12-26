@@ -64,6 +64,7 @@ class LightingPanel(Gtk.ScrolledWindow):
         self._current_variant: DeviceVariant | None = None
         self._swatch_css_rules: dict[str, str] = {}
         self._swatch_css_provider: Gtk.CssProvider | None = None
+        self._palette_buttons: list[tuple[Gtk.Button, str, str]] = []
         self._duration_preset_buttons: list[tuple[Gtk.Button, str]] = []
 
         self._build_ui()
@@ -132,6 +133,7 @@ class LightingPanel(Gtk.ScrolledWindow):
 
             btn.connect("clicked", self.make_quick_color_handler(hex_code))
             btn_box.append(btn)
+            self._palette_buttons.append((btn, hex_code, name))
 
         palette_box.append(btn_box)
         self.palette_row.set_child(palette_box)
@@ -274,6 +276,8 @@ class LightingPanel(Gtk.ScrolledWindow):
         self.duration_row.set_subtitle(_('Duration of each pulse or color cycle'))
         self.palette_label.set_label(_('Calibrated G502 Colors:'))
         self.color_dialog_btn.set_tooltip_text(_('Interactive color picker'))
+        for btn, hex_code, name in self._palette_buttons:
+            btn.set_tooltip_text(f"{_(name)} ({hex_code})")
         for d_btn, label_text in self._duration_preset_buttons:
             d_btn.set_label(_(label_text))
 
@@ -328,10 +332,7 @@ class LightingPanel(Gtk.ScrolledWindow):
             return
         text = entry.get_text().strip().upper()
         if _HEX_COLOR_RE.fullmatch(text):
-            try:
-                self._apply_selected_color(text, update_entry=False, update_dialog=True)
-            except Exception as exc:
-                logger.debug("Invalid hex color input '%s': %s", text, exc)
+            self._apply_selected_color(text, update_entry=False, update_dialog=True)
         elif len(text) == 7 and text.startswith("#"):
             logger.debug("Ignoring malformed 7-char hex color input '%s'", text)
 

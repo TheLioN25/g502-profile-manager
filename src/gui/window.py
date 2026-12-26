@@ -28,7 +28,7 @@ GITHUB_ISSUES_URL = "https://github.com/TheLioN25/g502-profile-manager/issues"
 
 from engine import AutomationEngine
 from gui.dialogs import ActionPickerDialog, NewProfileDialog
-from gui.lighting_panel import LED_MODE_OPTIONS, QUICK_COLORS, LightingPanel
+from gui.lighting_panel import LightingPanel
 from gui.mouse_diagram import G502MouseDiagram
 from gui.tray import TrayIndicator
 from services.action_catalog import ActionCatalogService
@@ -468,7 +468,6 @@ class MainWindow(Adw.ApplicationWindow):
         self._led_group = self._lighting_panel.led_group
         self._led_mode_row = self._lighting_panel.led_mode_row
         self._color_row = self._lighting_panel.color_row
-        self._color_dialog_btn = self._lighting_panel.color_dialog_btn
         self._color_hex_entry = self._lighting_panel.color_hex_entry
         self._duration_row = self._lighting_panel.duration_row
         self._duration_adjustment = self._lighting_panel.duration_adjustment
