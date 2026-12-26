@@ -16,6 +16,7 @@ from domain import DeviceVariant, DpiConfiguration, Profile, nearest_supported_d
 from i18n import _
 
 QUICK_DPIS: list[int] = [1500, 2500, 3800, 5000, 7000, 8500, 9000, 15000]
+_DEFAULT_SHIFT_DPI = 400
 
 
 class PerformancePanel(Gtk.ScrolledWindow):
@@ -114,7 +115,7 @@ class PerformancePanel(Gtk.ScrolledWindow):
 
         self.shift_row = Adw.ActionRow(title=_('Sniper DPI'))
         self.shift_dpi_adjustment = Gtk.Adjustment(
-            value=400,
+            value=_DEFAULT_SHIFT_DPI,
             lower=100,
             upper=25600,
             step_increment=50,
@@ -130,8 +131,7 @@ class PerformancePanel(Gtk.ScrolledWindow):
         self._loading_profile = True
         try:
             self.dpi_adjustment.set_value(profile.dpi.dpi)
-            if profile.dpi.shift_dpi:
-                self.shift_dpi_adjustment.set_value(profile.dpi.shift_dpi)
+            self.shift_dpi_adjustment.set_value(profile.dpi.shift_dpi or _DEFAULT_SHIFT_DPI)
             self.dpi_entry.set_text(str(profile.dpi.dpi))
             self.update_hint()
         finally:

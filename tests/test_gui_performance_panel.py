@@ -64,6 +64,32 @@ class TestPerformancePanel(unittest.TestCase):
         self.assertEqual(self.panel.dpi_row.get_subtitle(), "Your mouse will use 2000 DPI")
         self.assertEqual(target.updated_at, original_updated_at)
 
+    def test_load_profile_without_shift_dpi_resets_spin_without_mutation(self) -> None:
+        with_sniper = Profile(
+            profile_id="p-with-sniper",
+            name="With Sniper",
+            application_id="steam:230410",
+            dpi=DpiConfiguration(dpi=1600, shift_dpi=800),
+        )
+        without_sniper = Profile(
+            profile_id="p-no-sniper",
+            name="No Sniper",
+            application_id="steam:230410",
+            dpi=DpiConfiguration(dpi=1600, shift_dpi=None),
+        )
+        original_updated_at = without_sniper.updated_at
+
+        self.profile = with_sniper
+        self.panel.load_profile(with_sniper)
+        self.assertEqual(int(self.panel.shift_dpi_adjustment.get_value()), 800)
+
+        self.profile = without_sniper
+        self.panel.load_profile(without_sniper)
+
+        self.assertEqual(int(self.panel.shift_dpi_adjustment.get_value()), 400)
+        self.assertIsNone(without_sniper.dpi.shift_dpi)
+        self.assertEqual(without_sniper.updated_at, original_updated_at)
+
     def test_load_above_mouse_maximum_preserves_entry_text_and_profile(self) -> None:
         high = Profile(
             profile_id="p-high-core",
