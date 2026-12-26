@@ -33,6 +33,11 @@
   </categories>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.1.1" date="2026-12-26">
+      <description>
+        <p>Modularized the GTK4 GUI by extracting LightingPanel and PerformancePanel from MainWindow (-490 lines), fixed RGB mode recovery when switching from G502 X to G502 HERO, filtered invalid hex input before diagram preview, and visually reset unconfigured LED color and sniper DPI controls without mutating stored profiles. Expanded the unit test suite to 430 passing tests. Only the G502 HERO has been tested on real hardware.</p>
+      </description>
+    </release>
     <release version="1.1.0" date="2026-12-24">
       <description>
         <p>Saving a non-default profile now keeps it selected and shows its confirmation toast. Applying to the mouse uses a snapshot so editing while applying stays safe, stopping auto-detection never freezes the window, and the background service handoff synchronizes the hardware state cleanly. Import now rolls back on write errors, g502 assign uses the full action catalog, and internal state caching is thread-safe. Only the G502 HERO has been tested on real hardware.</p>
