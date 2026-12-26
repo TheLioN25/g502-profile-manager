@@ -241,7 +241,8 @@ class TestI18n(unittest.TestCase):
 
     def test_dynamic_ui_constants_exist_in_translations_es(self):
         """Protect dynamic UI constants passed to _(var) from accidental i18n pruning."""
-        from gui.window import BUTTON_DEFINITIONS, QUICK_COLORS, LED_MODE_OPTIONS
+        from gui.lighting_panel import LED_MODE_OPTIONS, QUICK_COLORS
+        from gui.window import BUTTON_DEFINITIONS
 
         dynamic_keys: set[str] = set()
         for category, buttons in BUTTON_DEFINITIONS:

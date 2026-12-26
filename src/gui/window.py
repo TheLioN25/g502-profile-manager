@@ -28,6 +28,7 @@ GITHUB_ISSUES_URL = "https://github.com/TheLioN25/g502-profile-manager/issues"
 
 from engine import AutomationEngine
 from gui.dialogs import ActionPickerDialog, NewProfileDialog
+from gui.lighting_panel import LightingPanel
 from gui.mouse_diagram import G502MouseDiagram
 from gui.tray import TrayIndicator
 from services.action_catalog import ActionCatalogService
@@ -57,25 +58,6 @@ BUTTON_DEFINITIONS = [
         ("LEFT", "Left Click", "input-mouse-symbolic"),
         ("RIGHT", "Right Click", "input-mouse-symbolic"),
     ]),
-]
-
-QUICK_COLORS = [
-    ("#00E5FF", "Neon Cyan"),
-    ("#0022FF", "Pure Electric Blue"),
-    ("#FF0033", "Fury Red"),
-    ("#00FF66", "Logitech Green"),
-    ("#5500DD", "Royal Purple"),
-    ("#FFCC00", "Amber"),
-    ("#FFE5C8", "Neutral White (Calibrated)"),
-    ("#FFFFFF", "Cool White"),
-    ("#000000", "Off"),
-]
-
-LED_MODE_OPTIONS = [
-    ("on", "Static"),
-    ("breathing", "Breathing (Pulse)"),
-    ("cycle", "Spectrum Cycle (Rainbow)"),
-    ("off", "Off"),
 ]
 
 QUICK_DPIS = [1500, 2500, 3800, 5000, 7000, 8500, 9000, 15000]
@@ -142,7 +124,6 @@ class MainWindow(Adw.ApplicationWindow):
         self._current_app_profiles: list[Profile] = []
         self._is_closing: bool = False
         self._updating_profile_dropdown: bool = False
-        self._updating_lighting_ui: bool = False
         self._supported_dpis: list[int] = []
         self._dpi_before_edit: dict[str, int] = {}  # By profile id, until saved
         self._loaded_updated_at: dict[str, str] = {}  # By profile id, as read from storage
@@ -480,9 +461,19 @@ class MainWindow(Adw.ApplicationWindow):
         )
 
         # 3. Lighting (RGB LED) View
-        lighting_view = self._build_lighting_view()
+        self._lighting_panel = LightingPanel(
+            get_profile=lambda: self._current_profile,
+            on_color_preview=self._on_lighting_color_preview,
+        )
+        self._led_group = self._lighting_panel.led_group
+        self._led_mode_row = self._lighting_panel.led_mode_row
+        self._color_row = self._lighting_panel.color_row
+        self._color_hex_entry = self._lighting_panel.color_hex_entry
+        self._duration_row = self._lighting_panel.duration_row
+        self._duration_adjustment = self._lighting_panel.duration_adjustment
+        self._duration_display_label = self._lighting_panel.duration_display_label
         self._lighting_stack_page = self._view_stack.add_titled_with_icon(
-            lighting_view,
+            self._lighting_panel,
             "lighting",
             _('LED Lighting'),
             "weather-clear-symbolic",
@@ -681,138 +672,6 @@ class MainWindow(Adw.ApplicationWindow):
         shift_row.add_suffix(self._shift_dpi_spin)
         shift_group.add(shift_row)
 
-        return scrolled
-
-    # -------------------------------------------------------------------------
-    # Content Views: LED Lighting
-    # -------------------------------------------------------------------------
-    def _build_lighting_view(self) -> Gtk.Widget:
-        scrolled = Gtk.ScrolledWindow()
-        pref_page = Adw.PreferencesPage()
-        scrolled.set_child(pref_page)
-
-        led_group = Adw.PreferencesGroup(
-            title=_('LIGHTSYNC RGB Lighting'),
-            description=_('Customize the mode, color, and effects of the G logo and DPI indicator'),
-        )
-        self._led_group = led_group
-        pref_page.add(led_group)
-
-        # 1. Lighting Mode Selector
-        self._led_mode_row = Adw.ComboRow(title=_('Lighting Effect'))
-        mode_strings = [_(name) for _mid, name in LED_MODE_OPTIONS]
-        self._led_mode_row.set_model(Gtk.StringList.new(mode_strings))
-        self._led_mode_row.connect("notify::selected", self._on_led_mode_row_changed)
-        led_group.add(self._led_mode_row)
-
-        # 2. Current color row and interactive picker
-        self._color_row = Adw.ActionRow(
-            title=_('Lighting Color'),
-            subtitle=_('Click the sample to open the palette or enter the hex code'),
-        )
-
-        self._color_dialog = Gtk.ColorDialog()
-        self._color_dialog.set_with_alpha(False)
-        self._color_dialog_btn = Gtk.ColorDialogButton(dialog=self._color_dialog)
-        self._color_dialog_btn.set_valign(Gtk.Align.CENTER)
-        self._color_dialog_btn.set_tooltip_text(_('Interactive color picker'))
-        self._color_dialog_btn.connect("notify::rgba", self._on_color_dialog_rgba_changed)
-        self._color_row.add_suffix(self._color_dialog_btn)
-
-        self._color_hex_entry = Gtk.Entry(text="#00E5FF", max_length=7, width_chars=9)
-        self._color_hex_entry.set_valign(Gtk.Align.CENTER)
-        self._color_hex_entry.connect("changed", self._on_color_hex_changed)
-        self._color_row.add_suffix(self._color_hex_entry)
-        led_group.add(self._color_row)
-
-        # 3. Quick color presets (calibrated for G502 HERO)
-        self._palette_row = Adw.PreferencesRow()
-        palette_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
-        palette_box.set_margin_start(16)
-        palette_box.set_margin_end(16)
-        palette_box.set_margin_top(12)
-        palette_box.set_margin_bottom(12)
-
-        self._palette_label = Gtk.Label(label=_('Calibrated G502 Colors:'), xalign=0)
-        self._palette_label.add_css_class("dim-label")
-        palette_box.append(self._palette_label)
-
-        btn_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
-        btn_box.set_halign(Gtk.Align.START)
-        for hex_code, name in QUICK_COLORS:
-            btn = Gtk.Button(tooltip_text=f"{_(name)} ({hex_code})")
-            btn.add_css_class("quick-color-btn")
-
-            # Colored swatch inside the button
-            swatch = Gtk.Box()
-            swatch.set_size_request(24, 24)
-            self._apply_box_background(swatch, hex_code)
-            btn.set_child(swatch)
-
-            btn.connect("clicked", self._make_quick_color_handler(hex_code))
-            btn_box.append(btn)
-
-        palette_box.append(btn_box)
-        self._palette_row.set_child(palette_box)
-        led_group.add(self._palette_row)
-
-        # 4. Effect Speed / Duration (for Breathing and Color Cycle)
-        self._duration_row = Adw.ActionRow(
-            title=_('Effect Speed'),
-            subtitle=_('Duration of each pulse or color cycle'),
-        )
-        self._duration_display_label = Gtk.Label(label="2.0 s (2000 ms)")
-        self._duration_display_label.set_valign(Gtk.Align.CENTER)
-        self._duration_display_label.add_css_class("dim-label")
-        self._duration_row.add_suffix(self._duration_display_label)
-        led_group.add(self._duration_row)
-
-        self._duration_slider_row = Adw.PreferencesRow()
-        duration_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
-        duration_box.set_margin_start(16)
-        duration_box.set_margin_end(16)
-        duration_box.set_margin_top(12)
-        duration_box.set_margin_bottom(12)
-
-        self._duration_adjustment = Gtk.Adjustment(
-            value=2000,
-            lower=500,
-            upper=10000,
-            step_increment=100,
-            page_increment=500,
-        )
-        self._duration_scale = Gtk.Scale(
-            orientation=Gtk.Orientation.HORIZONTAL,
-            adjustment=self._duration_adjustment,
-        )
-        self._duration_scale.set_digits(0)
-        self._duration_scale.set_hexpand(True)
-        self._duration_scale.connect("value-changed", self._on_duration_slider_changed)
-        duration_box.append(self._duration_scale)
-
-        # Speed preset buttons
-        duration_presets_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
-        duration_presets_box.set_halign(Gtk.Align.CENTER)
-        self._duration_preset_buttons = []
-        speed_presets = [
-            (1000, "1s (Fast)"),
-            (2000, "2s (Normal)"),
-            (3000, "3s (Smooth)"),
-            (5000, "5s (Slow)"),
-            (10000, "10s (Relax)"),
-        ]
-        for ms, label_text in speed_presets:
-            d_btn = Gtk.Button(label=_(label_text))
-            d_btn.connect("clicked", self._make_quick_duration_handler(ms))
-            duration_presets_box.append(d_btn)
-            self._duration_preset_buttons.append((d_btn, label_text))
-        duration_box.append(duration_presets_box)
-
-        self._duration_slider_row.set_child(duration_box)
-        led_group.add(self._duration_slider_row)
-
-        self._update_color_preview("#00E5FF")
-        self._update_lighting_sensitivity("on")
         return scrolled
 
     # -------------------------------------------------------------------------
@@ -1084,27 +943,7 @@ class MainWindow(Adw.ApplicationWindow):
         self._dpi_entry.set_text(str(profile.dpi.dpi))
         self._update_dpi_hint()
 
-        self._updating_lighting_ui = True
-        try:
-            mode = getattr(profile, "led_mode", "on")
-            mode_idx = 0
-            for idx, (m, _mname) in enumerate(LED_MODE_OPTIONS):
-                if m == mode:
-                    mode_idx = idx
-                    break
-            self._led_mode_row.set_selected(mode_idx)
-
-            duration = getattr(profile, "led_duration", None) or 2000
-            self._duration_adjustment.set_value(duration)
-            self._duration_display_label.set_text(f"{duration/1000:.1f} s ({int(duration)} ms)")
-
-            if profile.led_color:
-                self._color_hex_entry.set_text(profile.led_color)
-                self._update_color_preview(profile.led_color)
-
-            self._update_lighting_sensitivity(mode)
-        finally:
-            self._updating_lighting_ui = False
+        self._lighting_panel.load_profile(profile)
 
         # Update buttons and vector diagram
         self._refresh_button_assignments()
@@ -1249,30 +1088,8 @@ class MainWindow(Adw.ApplicationWindow):
         if hasattr(self, "_shift_dpi_adjustment"):
             self._shift_dpi_adjustment.set_upper(max_dpi)
 
-        if hasattr(self, "_led_group"):
-            if not variant.capabilities.has_lighting:
-                self._led_group.set_description(
-                    _('Lighting not available on {short_name} (model without RGB lighting)').format(
-                        short_name=variant.short_name
-                    )
-                )
-            elif not variant.capabilities.has_rgb:
-                self._led_group.set_description(
-                    _('Monochrome blue lighting (1 zone) on {short_name}').format(
-                        short_name=variant.short_name
-                    )
-                )
-            else:
-                self._led_group.set_description(
-                    _('Customize mode, color and effects of the G logo and DPI indicators ({zones} zones)').format(
-                        zones=variant.capabilities.led_zones
-                    )
-                )
-
-        if hasattr(self, "_led_mode_row"):
-            selected_idx = self._led_mode_row.get_selected()
-            mode = LED_MODE_OPTIONS[selected_idx][0] if selected_idx < len(LED_MODE_OPTIONS) else "on"
-            self._update_lighting_sensitivity(mode)
+        if hasattr(self, "_lighting_panel"):
+            self._lighting_panel.adapt_to_variant(variant)
 
         # Enable experimental support banner only if not G502 HERO (or local preview mode)
         if hasattr(self, "_community_banner"):
@@ -1291,152 +1108,12 @@ class MainWindow(Adw.ApplicationWindow):
                 if hasattr(self, "_community_group"):
                     self._community_group.set_visible(False)
 
-    def _update_lighting_sensitivity(self, mode: str):
-        if hasattr(self, "_current_variant"):
-            if not self._current_variant.capabilities.has_lighting:
-                self._led_mode_row.set_sensitive(False)
-                self._color_row.set_sensitive(False)
-                self._palette_row.set_sensitive(False)
-                if hasattr(self, "_duration_row"):
-                    self._duration_row.set_sensitive(False)
-                if hasattr(self, "_duration_slider_row"):
-                    self._duration_slider_row.set_sensitive(False)
-                return
-            elif not self._current_variant.capabilities.has_rgb:
-                self._led_mode_row.set_sensitive(True)
-                self._color_row.set_sensitive(False)
-                self._palette_row.set_sensitive(False)
-                has_duration = (mode in ("breathing", "cycle"))
-                if hasattr(self, "_duration_row"):
-                    self._duration_row.set_sensitive(has_duration)
-                if hasattr(self, "_duration_slider_row"):
-                    self._duration_slider_row.set_sensitive(has_duration)
-                return
-
-        is_off = (mode == "off")
-        is_cycle = (mode == "cycle")
-        has_duration = (mode in ("breathing", "cycle"))
-
-        color_sensitive = not (is_off or is_cycle)
-        self._color_row.set_sensitive(color_sensitive)
-        self._palette_row.set_sensitive(color_sensitive)
-
-        self._duration_row.set_sensitive(has_duration)
-        self._duration_slider_row.set_sensitive(has_duration)
-
-    def _on_led_mode_row_changed(self, row: Adw.ComboRow, _pspec):
-        if getattr(self, "_updating_lighting_ui", False):
-            return
-        selected_idx = row.get_selected()
-        if 0 <= selected_idx < len(LED_MODE_OPTIONS):
-            mode = LED_MODE_OPTIONS[selected_idx][0]
-        else:
-            mode = "on"
-
-        self._update_lighting_sensitivity(mode)
-        if self._current_profile:
-            duration = int(self._duration_adjustment.get_value()) if mode in ("breathing", "cycle") else None
-            self._current_profile.set_led_mode(mode, duration)
-
-    def _on_duration_slider_changed(self, adjustment: Gtk.Adjustment):
-        val = int(adjustment.get_value())
-        self._duration_display_label.set_text(f"{val/1000:.1f} s ({val} ms)")
-        if getattr(self, "_updating_lighting_ui", False):
-            return
-        if self._current_profile:
-            mode = getattr(self._current_profile, "led_mode", "on")
-            if mode in ("breathing", "cycle"):
-                self._current_profile.set_led_mode(mode, val)
-
-    def _make_quick_duration_handler(self, ms: int):
-        def handler(_btn):
-            self._duration_adjustment.set_value(ms)
-        return handler
-
-    def _on_color_dialog_rgba_changed(self, btn: Gtk.ColorDialogButton, _pspec):
-        if getattr(self, "_updating_lighting_ui", False):
-            return
-        rgba = btn.get_rgba()
-        r = int(round(rgba.red * 255))
-        g = int(round(rgba.green * 255))
-        b = int(round(rgba.blue * 255))
-        hex_code = f"#{r:02X}{g:02X}{b:02X}"
-
-        self._updating_lighting_ui = True
-        try:
-            self._color_hex_entry.set_text(hex_code)
-        finally:
-            self._updating_lighting_ui = False
-
-        self._update_color_preview(hex_code, update_dialog=False)
-        if self._current_profile:
-            self._current_profile.set_led_color(hex_code)
-
-    def _on_color_hex_changed(self, entry: Gtk.Entry):
-        if getattr(self, "_updating_lighting_ui", False):
-            return
-        text = entry.get_text().strip().upper()
-        if len(text) == 7 and text.startswith("#"):
-            try:
-                self._update_color_preview(text, update_dialog=True)
-                if self._current_profile:
-                    self._current_profile.set_led_color(text)
-            except Exception as exc:
-                logger.debug("Invalid hex color input '%s': %s", text, exc)
-
-    def _make_quick_color_handler(self, hex_code: str):
-        def handler(_btn):
-            self._updating_lighting_ui = True
-            try:
-                self._color_hex_entry.set_text(hex_code)
-            finally:
-                self._updating_lighting_ui = False
-            self._update_color_preview(hex_code, update_dialog=True)
-            if self._current_profile:
-                self._current_profile.set_led_color(hex_code)
-        return handler
-
-    def _update_color_preview(self, hex_code: str, update_dialog: bool = True):
-        if update_dialog and hasattr(self, "_color_dialog_btn"):
-            try:
-                rgba = Gdk.RGBA()
-                if rgba.parse(hex_code):
-                    self._updating_lighting_ui = True
-                    try:
-                        self._color_dialog_btn.set_rgba(rgba)
-                    finally:
-                        self._updating_lighting_ui = False
-            except Exception as exc:
-                logger.debug("Could not update color dialog preview for '%s': %s", hex_code, exc)
-
+    def _on_lighting_color_preview(self, hex_code: str) -> None:
         if hasattr(self, "_mouse_diagram"):
             self._mouse_diagram.set_led_color(hex_code)
 
-    def _apply_box_background(self, widget: Gtk.Widget, hex_code: str):
-        safe_class = f"color-swatch-{hex_code.replace('#', '').lower()}"
-        swatch_rules: dict[str, str] | None = getattr(self, "_swatch_css_rules", None)
-        if swatch_rules is None:
-            swatch_rules = {}
-            self._swatch_css_rules = swatch_rules
-
-        if safe_class not in swatch_rules:
-            swatch_rules[safe_class] = (
-                f".{safe_class} {{ background-color: {hex_code}; border-radius: 6px; }}"
-            )
-            css_provider = getattr(self, "_swatch_css_provider", None)
-            if css_provider is None:
-                css_provider = Gtk.CssProvider()
-                self._swatch_css_provider = css_provider
-                display = Gdk.Display.get_default()
-                if display:
-                    Gtk.StyleContext.add_provider_for_display(
-                        display,
-                        css_provider,
-                        Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION,
-                    )
-            css_provider.load_from_string("\n".join(swatch_rules.values()))
-
-        widget.set_css_classes([safe_class, "color-preview-box"])
+    def _make_quick_color_handler(self, hex_code: str):
+        return self._lighting_panel.make_quick_color_handler(hex_code)
 
     def _on_profile_dropdown_changed(self, dropdown, _param):
         if self._updating_profile_dropdown:
@@ -1935,33 +1612,8 @@ class MainWindow(Adw.ApplicationWindow):
             self._shift_row.set_title(_('Sniper DPI'))
 
         # Update LED Lighting view
-        if hasattr(self, "_led_group"):
-            self._led_group.set_title(_('LIGHTSYNC RGB Lighting'))
-            self._led_group.set_description(_('Customize the mode, color, and effects of the G logo and DPI indicator'))
-        if hasattr(self, "_led_mode_row"):
-            self._led_mode_row.set_title(_('Lighting Effect'))
-            curr_sel = self._led_mode_row.get_selected()
-            self._updating_lighting_ui = True
-            try:
-                self._led_mode_row.set_model(Gtk.StringList.new([_(name) for _mid, name in LED_MODE_OPTIONS]))
-                self._led_mode_row.set_selected(curr_sel)
-            finally:
-                self._updating_lighting_ui = False
-        if hasattr(self, "_color_row"):
-            self._color_row.set_title(_('Lighting Color'))
-            self._color_row.set_subtitle(_('Click the sample to open the palette or enter the hex code'))
-        if hasattr(self, "_duration_row"):
-            self._duration_row.set_title(_('Effect Speed'))
-            self._duration_row.set_subtitle(_('Duration of each pulse or color cycle'))
-
-        # Update calibrated palette and speed buttons
-        if hasattr(self, "_palette_label"):
-            self._palette_label.set_label(_('Calibrated G502 Colors:'))
-        if hasattr(self, "_color_dialog_btn"):
-            self._color_dialog_btn.set_tooltip_text(_('Interactive color picker'))
-        if hasattr(self, "_duration_preset_buttons"):
-            for d_btn, label_text in self._duration_preset_buttons:
-                d_btn.set_label(_(label_text))
+        if hasattr(self, "_lighting_panel"):
+            self._lighting_panel.update_texts()
         if hasattr(self, "_current_variant") and self._current_variant:
             self._adapt_ui_to_variant(self._current_variant)
 
