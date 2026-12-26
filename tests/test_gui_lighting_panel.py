@@ -90,6 +90,37 @@ class TestLightingPanel(unittest.TestCase):
         self.assertEqual(self.preview_colors, ["#FF0033"])
         self.assertEqual(target.updated_at, original_updated_at)
 
+    def test_load_profile_without_color_resets_visual_preview_without_mutation(self) -> None:
+        colored = Profile(
+            profile_id="p-colored",
+            name="Colored",
+            application_id="steam:230410",
+            dpi=DpiConfiguration(dpi=1600),
+            led_color="#FF0033",
+        )
+        uncolored = Profile(
+            profile_id="p-none",
+            name="Uncolored",
+            application_id="steam:230410",
+            dpi=DpiConfiguration(dpi=1600),
+            led_color=None,
+        )
+        uncolored_updated_at = uncolored.updated_at
+
+        self.profile = colored
+        self.panel.load_profile(colored)
+        self.assertEqual(self.panel.color_hex_entry.get_text(), "#FF0033")
+
+        self.preview_colors.clear()
+        self.profile = uncolored
+        self.panel.load_profile(uncolored)
+
+        self.assertEqual(self.panel.color_hex_entry.get_text(), "#00E5FF")
+        self._assert_dialog_rgba(0.0, 229 / 255, 1.0)
+        self.assertEqual(self.preview_colors, ["#00E5FF"])
+        self.assertIsNone(uncolored.led_color)
+        self.assertEqual(uncolored.updated_at, uncolored_updated_at)
+
     def test_mode_transitions_update_sensitivity_and_profile(self) -> None:
         assert self.profile is not None
 

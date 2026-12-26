@@ -20,6 +20,7 @@ from i18n import _
 logger = logging.getLogger("g502.gui")
 
 _HEX_COLOR_RE = re.compile(r"^#[0-9A-F]{6}$")
+_DEFAULT_LED_COLOR = "#00E5FF"
 
 QUICK_COLORS: list[tuple[str, str]] = [
     ("#00E5FF", "Neon Cyan"),
@@ -68,7 +69,7 @@ class LightingPanel(Gtk.ScrolledWindow):
         self._duration_preset_buttons: list[tuple[Gtk.Button, str]] = []
 
         self._build_ui()
-        self._update_color_preview("#00E5FF")
+        self._update_color_preview(_DEFAULT_LED_COLOR)
         self.update_sensitivity("on")
 
     def _build_ui(self) -> None:
@@ -102,7 +103,7 @@ class LightingPanel(Gtk.ScrolledWindow):
         self.color_dialog_btn.connect("notify::rgba", self._on_color_dialog_rgba_changed)
         self.color_row.add_suffix(self.color_dialog_btn)
 
-        self.color_hex_entry = Gtk.Entry(text="#00E5FF", max_length=7, width_chars=9)
+        self.color_hex_entry = Gtk.Entry(text=_DEFAULT_LED_COLOR, max_length=7, width_chars=9)
         self.color_hex_entry.set_valign(Gtk.Align.CENTER)
         self.color_hex_entry.connect("changed", self._on_color_hex_changed)
         self.color_row.add_suffix(self.color_hex_entry)
@@ -207,9 +208,9 @@ class LightingPanel(Gtk.ScrolledWindow):
             self.duration_adjustment.set_value(duration)
             self.duration_display_label.set_text(f"{duration / 1000:.1f} s ({int(duration)} ms)")
 
-            if profile.led_color:
-                self.color_hex_entry.set_text(profile.led_color)
-                self._update_color_preview(profile.led_color)
+            visual_color = profile.led_color or _DEFAULT_LED_COLOR
+            self.color_hex_entry.set_text(visual_color)
+            self._update_color_preview(visual_color)
 
             self.update_sensitivity(mode)
         finally:
@@ -354,11 +355,12 @@ class LightingPanel(Gtk.ScrolledWindow):
             try:
                 rgba = Gdk.RGBA()
                 if rgba.parse(hex_code):
+                    was_updating = self._updating_ui
                     self._updating_ui = True
                     try:
                         self.color_dialog_btn.set_rgba(rgba)
                     finally:
-                        self._updating_ui = False
+                        self._updating_ui = was_updating
             except Exception as exc:
                 logger.debug("Could not update color dialog preview for '%s': %s", hex_code, exc)
 
