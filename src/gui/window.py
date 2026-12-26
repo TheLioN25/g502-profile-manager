@@ -20,7 +20,7 @@ from adapters.application_discovery_adapter import ApplicationDiscoveryAdapter
 from adapters.notification_adapter import DesktopNotificationAdapter
 from adapters.ratbag_adapter import RatbagDeviceAdapter
 from adapters.systemd_adapter import SystemdServiceAdapter
-from domain import Action, Application, Button, DEFAULT_VARIANT, DeviceVariant, DpiConfiguration, Profile, nearest_supported_dpi
+from domain import Action, Application, Button, DEFAULT_VARIANT, DeviceVariant, Profile
 from i18n import _, get_language, set_language
 
 REDDIT_COMMUNITY_URL = "https://www.reddit.com/r/G502MasterRace/comments/1wwvyk5/i_built_a_native_gtk4_libadwaita_profile_manager/"
@@ -30,6 +30,7 @@ from engine import AutomationEngine
 from gui.dialogs import ActionPickerDialog, NewProfileDialog
 from gui.lighting_panel import LightingPanel
 from gui.mouse_diagram import G502MouseDiagram
+from gui.performance_panel import PerformancePanel
 from gui.tray import TrayIndicator
 from services.action_catalog import ActionCatalogService
 from services.profile_manager import ProfileManager
@@ -59,8 +60,6 @@ BUTTON_DEFINITIONS = [
         ("RIGHT", "Right Click", "input-mouse-symbolic"),
     ]),
 ]
-
-QUICK_DPIS = [1500, 2500, 3800, 5000, 7000, 8500, 9000, 15000]
 
 
 class MainWindow(Adw.ApplicationWindow):
@@ -124,8 +123,6 @@ class MainWindow(Adw.ApplicationWindow):
         self._current_app_profiles: list[Profile] = []
         self._is_closing: bool = False
         self._updating_profile_dropdown: bool = False
-        self._supported_dpis: list[int] = []
-        self._dpi_before_edit: dict[str, int] = {}  # By profile id, until saved
         self._loaded_updated_at: dict[str, str] = {}  # By profile id, as read from storage
         self._app_rows: list[tuple[Gtk.ListBoxRow, Application]] = []
         self._configured_rows: list[tuple[Gtk.ListBoxRow, Application]] = []
@@ -452,9 +449,16 @@ class MainWindow(Adw.ApplicationWindow):
         )
 
         # 2. Performance (DPI) View
-        perf_view = self._build_performance_view()
+        self._performance_panel = PerformancePanel(
+            get_profile=lambda: self._current_profile,
+            on_show_toast=self._show_toast,
+        )
+        self._dpi_group = self._performance_panel.dpi_group
+        self._dpi_row = self._performance_panel.dpi_row
+        self._dpi_entry = self._performance_panel.dpi_entry
+        self._dpi_adjustment = self._performance_panel.dpi_adjustment
         self._perf_stack_page = self._view_stack.add_titled_with_icon(
-            perf_view,
+            self._performance_panel,
             "performance",
             _('Performance (DPI)'),
             "speedometer-symbolic",
@@ -595,84 +599,6 @@ class MainWindow(Adw.ApplicationWindow):
 
         paned.set_end_child(scrolled)
         return paned
-
-    # -------------------------------------------------------------------------
-    # Content Views: Performance (DPI)
-    # -------------------------------------------------------------------------
-    def _build_performance_view(self) -> Gtk.Widget:
-        scrolled = Gtk.ScrolledWindow()
-        pref_page = Adw.PreferencesPage()
-        scrolled.set_child(pref_page)
-
-        self._dpi_group = Adw.PreferencesGroup(
-            title=_('HERO 25K Sensor Sensitivity'),
-            description=_('Adjust dots per inch (DPI) for precise aiming'),
-        )
-        dpi_group = self._dpi_group
-        pref_page.add(dpi_group)
-
-        # Row with large current value
-        self._dpi_row = Adw.ActionRow(title=_('Primary Sensitivity'))
-        dpi_row = self._dpi_row
-        self._dpi_entry = Gtk.Entry(text="8000", max_length=5, width_chars=5, max_width_chars=5, xalign=1.0)
-        self._dpi_entry.set_input_purpose(Gtk.InputPurpose.DIGITS)
-        self._dpi_entry.add_css_class("dpi-value-label")
-        self._dpi_entry.set_valign(Gtk.Align.CENTER)
-        self._dpi_entry.connect("activate", lambda _entry: self._commit_dpi_entry())
-        focus = Gtk.EventControllerFocus()
-        focus.connect("leave", lambda _controller: self._commit_dpi_entry())
-        self._dpi_entry.add_controller(focus)
-        dpi_row.add_suffix(self._dpi_entry)
-        dpi_unit_label = Gtk.Label(label="DPI")
-        dpi_unit_label.add_css_class("dpi-value-label")
-        dpi_row.add_suffix(dpi_unit_label)
-        dpi_group.add(dpi_row)
-
-        # DPI Slider
-        slider_row = Adw.PreferencesRow()
-        slider_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
-        slider_box.set_margin_start(16)
-        slider_box.set_margin_end(16)
-        slider_box.set_margin_top(12)
-        slider_box.set_margin_bottom(12)
-
-        self._dpi_adjustment = Gtk.Adjustment(value=8000, lower=100, upper=25600, step_increment=50, page_increment=500)
-        self._dpi_scale = Gtk.Scale(orientation=Gtk.Orientation.HORIZONTAL, adjustment=self._dpi_adjustment)
-        self._dpi_scale.set_digits(0)
-        self._dpi_scale.set_hexpand(True)
-        self._dpi_scale.connect("value-changed", self._on_dpi_slider_changed)
-        slider_box.append(self._dpi_scale)
-
-        # Quick DPI preset buttons
-        preset_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
-        preset_box.set_halign(Gtk.Align.CENTER)
-        for dpi in QUICK_DPIS:
-            btn = Gtk.Button(label=f"{dpi}")
-            btn.connect("clicked", self._make_quick_dpi_handler(dpi))
-            preset_box.append(btn)
-        slider_box.append(preset_box)
-
-        slider_row.set_child(slider_box)
-        dpi_group.add(slider_row)
-
-        # DPI Shift / Sniper
-        self._shift_group = Adw.PreferencesGroup(
-            title=_('Sniper Button Sensitivity (DPI Shift)'),
-            description=_('Temporary sensitivity activated while holding the thumb button'),
-        )
-        shift_group = self._shift_group
-        pref_page.add(shift_group)
-
-        self._shift_row = Adw.ActionRow(title=_('Sniper DPI'))
-        shift_row = self._shift_row
-        self._shift_dpi_adjustment = Gtk.Adjustment(value=400, lower=100, upper=25600, step_increment=50)
-        self._shift_dpi_spin = Gtk.SpinButton(adjustment=self._shift_dpi_adjustment)
-        self._shift_dpi_spin.set_valign(Gtk.Align.CENTER)
-        self._shift_dpi_spin.connect("value-changed", self._on_shift_dpi_changed)
-        shift_row.add_suffix(self._shift_dpi_spin)
-        shift_group.add(shift_row)
-
-        return scrolled
 
     # -------------------------------------------------------------------------
     # Data and Event Logic
@@ -933,16 +859,8 @@ class MainWindow(Adw.ApplicationWindow):
 
     def _load_profile_into_ui(self, profile: Profile):
         """Loads a profile's data into all UI widgets."""
-        # Update UI fields. DPI controls are moved while no profile is current, so that
-        # loading never rewrites the stored values (or the modification timestamp)
-        self._current_profile = None
-        self._dpi_adjustment.set_value(profile.dpi.dpi)
-        if profile.dpi.shift_dpi:
-            self._shift_dpi_adjustment.set_value(profile.dpi.shift_dpi)
         self._current_profile = profile
-        self._dpi_entry.set_text(str(profile.dpi.dpi))
-        self._update_dpi_hint()
-
+        self._performance_panel.load_profile(profile)
         self._lighting_panel.load_profile(profile)
 
         # Update buttons and vector diagram
@@ -1000,17 +918,13 @@ class MainWindow(Adw.ApplicationWindow):
         )
         dialog.present()
 
-    def _on_dpi_slider_changed(self, adjustment: Gtk.Adjustment):
-        val = int(adjustment.get_value())
-        self._dpi_entry.set_text(str(val))
-        if self._current_profile:
-            self._dpi_before_edit.setdefault(self._current_profile.id, self._current_profile.dpi.dpi)
-            self._current_profile.set_dpi(DpiConfiguration(val, self._current_profile.dpi.shift_dpi))
-            self._update_dpi_hint()
+    @property
+    def _supported_dpis(self) -> list[int]:
+        return self._performance_panel.supported_dpis
 
-    def _usable_dpis(self) -> list[int]:
-        upper = self._dpi_adjustment.get_upper()
-        return [dpi for dpi in self._supported_dpis if dpi <= upper]
+    @_supported_dpis.setter
+    def _supported_dpis(self, value: list[int]) -> None:
+        self._performance_panel.supported_dpis = value
 
     def _dpi_on_mouse(self, profile: Profile) -> int:
         """DPI the engine sent for this profile in auto mode, or the one the mouse would use."""
@@ -1018,75 +932,27 @@ class MainWindow(Adw.ApplicationWindow):
             sent_dpi = self._automation_engine.sent_dpi(profile.id)
             if sent_dpi is not None:
                 return sent_dpi
-        return nearest_supported_dpi(min(profile.dpi.dpi, int(self._dpi_adjustment.get_upper())), self._usable_dpis())
-
-    def _set_supported_dpi(self, requested: int) -> None:
-        """Sets the closest DPI the connected mouse accepts, telling the user if it differs."""
-        lower, upper = self._dpi_adjustment.get_lower(), self._dpi_adjustment.get_upper()
-        target = nearest_supported_dpi(int(min(max(requested, lower), upper)), self._usable_dpis())
-        self._dpi_adjustment.set_value(target)
-        self._dpi_entry.set_text(str(target))
-        # The slider emits nothing if it already shows the target (a saved DPI
-        # above this mouse's maximum), so store the choice explicitly
-        profile = self._current_profile
-        if profile and profile.dpi.dpi != target:
-            profile.set_dpi(DpiConfiguration(target, profile.dpi.shift_dpi))
-            self._update_dpi_hint()
-        if target != requested:
-            self._show_toast(
-                _('{value} DPI is not supported by this mouse; using {nearest}.').format(
-                    value=requested, nearest=target
-                )
-            )
-
-    def _commit_dpi_entry(self) -> None:
-        """Applies a typed DPI. An unchanged saved value is left as it is."""
-        if not self._current_profile:
-            return
-        text = self._dpi_entry.get_text().strip()
-        if not text.isdecimal():
-            self._dpi_entry.set_text(str(self._current_profile.dpi.dpi))
-        elif int(text) != self._current_profile.dpi.dpi:
-            self._set_supported_dpi(int(text))
+        return self._performance_panel.effective_dpi(profile)
 
     def _finish_dpi_edit(self) -> None:
         """Before saving or applying: commits typed text and adjusts a DPI chosen by the user."""
-        self._commit_dpi_entry()
-        profile = self._current_profile
-        if profile and profile.dpi.dpi != self._dpi_before_edit.get(profile.id, profile.dpi.dpi):
-            self._set_supported_dpi(profile.dpi.dpi)
+        self._performance_panel.finish_dpi_edit()
 
     def _forget_supported_dpis(self) -> None:
         """Without a mouse there is no supported list, nor a hint based on it."""
-        self._supported_dpis = []
-        self._dpi_row.set_subtitle("")
+        self._performance_panel.forget_supported_dpis()
 
     def _update_dpi_hint(self) -> None:
         """Shows which DPI the mouse will receive when the profile value is not supported."""
-        if not self._current_profile:
-            return
-        value = self._current_profile.dpi.dpi
-        nearest = nearest_supported_dpi(value, self._usable_dpis())
-        hint = "" if nearest == value else _('Your mouse will use {nearest} DPI').format(nearest=nearest)
-        self._dpi_row.set_subtitle(hint)
+        self._performance_panel.update_hint()
 
     def _make_quick_dpi_handler(self, dpi: int):
-        def handler(_btn):
-            self._set_supported_dpi(dpi)
-        return handler
-
-    def _on_shift_dpi_changed(self, spin: Gtk.SpinButton):
-        val = int(spin.get_value())
-        if self._current_profile:
-            self._current_profile.set_dpi(DpiConfiguration(self._current_profile.dpi.dpi, val))
+        return self._performance_panel.make_quick_dpi_handler(dpi)
 
     def _adapt_ui_to_variant(self, variant: DeviceVariant):
         self._current_variant = variant
-        max_dpi = variant.capabilities.max_dpi
-        if hasattr(self, "_dpi_adjustment"):
-            self._dpi_adjustment.set_upper(max_dpi)
-        if hasattr(self, "_shift_dpi_adjustment"):
-            self._shift_dpi_adjustment.set_upper(max_dpi)
+        if hasattr(self, "_performance_panel"):
+            self._performance_panel.adapt_to_variant(variant)
 
         if hasattr(self, "_lighting_panel"):
             self._lighting_panel.adapt_to_variant(variant)
@@ -1230,7 +1096,7 @@ class MainWindow(Adw.ApplicationWindow):
         """Save the profile; if it changed outside the window, ask before overwriting."""
         try:
             saved_profile = self._profile_manager.save_profile(profile, expected_updated_at=expected_updated_at)
-            self._dpi_before_edit.pop(saved_profile.id, None)
+            self._performance_panel.clear_edit_tracking(saved_profile.id)
             self._populate_profiles_dropdown(self._selected_app.application_id, select_profile_id=saved_profile.id)
             self._load_applications(
                 select_app_id=self._selected_app.application_id,
@@ -1600,16 +1466,8 @@ class MainWindow(Adw.ApplicationWindow):
         self._refresh_button_assignments()
 
         # Update DPI view
-        if hasattr(self, "_dpi_group"):
-            self._dpi_group.set_title(_('HERO 25K Sensor Sensitivity'))
-            self._dpi_group.set_description(_('Adjust dots per inch (DPI) for precise aiming'))
-        if hasattr(self, "_dpi_row"):
-            self._dpi_row.set_title(_('Primary Sensitivity'))
-        if hasattr(self, "_shift_group"):
-            self._shift_group.set_title(_('Sniper Button Sensitivity (DPI Shift)'))
-            self._shift_group.set_description(_('Temporary sensitivity activated while holding the thumb button'))
-        if hasattr(self, "_shift_row"):
-            self._shift_row.set_title(_('Sniper DPI'))
+        if hasattr(self, "_performance_panel"):
+            self._performance_panel.update_texts()
 
         # Update LED Lighting view
         if hasattr(self, "_lighting_panel"):
